@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffc93c">
+<link rel="icon" href="data:,">
+<title>線上點餐</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="alert" role="alert" hidden><span id="alertT"></span><button id="alertB">知道了</button></div>
+<header class="hero">
+  <div class="in">
+    <div class="top">
+      <div class="logo"><span id="logoC">點</span><b id="shopN1"></b></div>
+      <nav class="views" aria-label="後台區塊"><a href="#sec-orders">訂單</a><a href="#sec-report">報表</a><a href="#sec-menu">菜單</a><a href="#sec-qr">QR 立牌</a><a href="#sec-set">店家資料</a></nav>
+    </div>
+    <div>
+      <h1 id="shopN2"></h1>
+      <p><span class="stat" id="open"><i></i><span></span></span>　<span id="hours"></span></p>
+      <p id="addr"></p>
+      <div id="heroMode">
+        <div class="seg" role="group" aria-label="用餐方式"><button data-mode="dine">內用</button><button data-mode="take">外帶自取</button></div>
+        <div class="modeinfo" id="modeinfo"></div>
+      </div>
+    </div>
+    <div class="big" id="big"></div>
+  </div>
+</header>
+
+<section id="landing" hidden>
+  <h2>讓客人用手機點餐，訂單直接跳到店家畫面</h2>
+  <p>客人掃桌上的 QR code 或點 IG 上的連結就能點餐，不用下載 App。店家用手機或平板接單，新訂單會響鈴，廚房有專屬的出餐畫面。</p>
+  <div class="feat">
+    <div><b>即時接單</b><p>客人一送出，店家畫面一秒內出現，響鈴加閃爍，不會漏單。</p></div>
+    <div><b>客人看得到進度</b><p>製作中、可以取餐，客人手機上自動更新，櫃台不用一直喊號。</p></div>
+    <div><b>加購推薦</b><p>點麵自動推小菜飲料，後台直接算出加購多賺了多少。</p></div>
+    <div><b>菜單自己改</b><p>改價、新品、今日售完，按一下就生效，改錯可以復原。</p></div>
+    <div><b>廚房出餐畫面</b><p>平板放廚房，大字顯示待做的單和等了幾分鐘。</p></div>
+    <div><b>桌號 QR 立牌</b><p>一鍵產生每一桌的 QR code，直接列印。</p></div>
+    <div><b>營業報表</b><p>近 7 天營業額、熱銷排行、最忙的時段，可匯出 Excel。</p></div>
+    <div><b>不抽成</b><p>訂單金額不抽成，資料存在店家自己的帳號。</p></div>
+  </div>
+  <p><a class="btn" id="demoLink" href="#">看示範店家</a></p>
+  <p class="sample" id="contact"></p>
+</section>
+
+<div id="gate" hidden>
+  <h2 id="gateT">店家登入</h2>
+  <p class="sample" id="gateP"></p>
+  <div class="err" id="gateErr"></div>
+  <button class="btn gbtn" id="gateIn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.8-2 5.1-4.4 6.7v5.6h7.1c4.2-3.8 6.5-9.5 6.5-16.3z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.3l-7.1-5.6c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.6-3.9-12.3-9.1H4.4v5.7C8 41.1 15.4 46 24 46z"/><path fill="#FBBC05" d="M11.7 28.1c-.4-1.3-.7-2.7-.7-4.1s.3-2.8.7-4.1v-5.7H4.4C2.9 17.1 2 20.4 2 24s.9 6.9 2.4 9.8l7.3-5.7z"/><path fill="#EA4335" d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C34.9 4.2 29.9 2 24 2 15.4 2 8 6.9 4.4 14.2l7.3 5.7c1.7-5.2 6.6-9.1 12.3-9.1z"/></svg>用 Google 帳號登入</button>
+  <button class="btn ghost" id="gateOut" hidden>登出，換一個帳號</button>
+</div>
+
+<div id="missing" hidden><h2>找不到這家店</h2><p class="sample">網址可能打錯了，或店家已經停用線上點餐。請直接跟店員點餐。</p></div>
+
+<div id="shop" hidden>
+  <div id="paused" hidden>店家目前暫停線上接單，可以先看菜單，請稍後再點或直接找店員。</div>
+  <nav id="cats" class="scroll" aria-label="菜單分類"></nav>
+  <div class="wrap">
+    <main>
+      <div id="mine"></div>
+      <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="搜尋餐點，例如 牛肉麵" aria-label="搜尋餐點"></div>
+      <div id="menu"></div>
+    </main>
+    <aside id="cart" class="sheet" aria-label="購物車"></aside>
+  </div>
+</div>
+
+<section id="store" hidden>
+  <div class="bar2"><span class="sample" id="live">連線中…</span><span class="acts"><button class="btn sm" id="acc"></button><button class="btn ghost sm" id="snd"></button><button class="btn ghost sm" id="signout">登出</button></span></div>
+  <div class="stats" id="stats"></div>
+  <div class="st" id="sec-orders"><h2>今日訂單</h2><div class="ocards" id="ocards"></div></div>
+  <div class="st sec"><h2>今日訂單一覽</h2><div class="scroll" id="gsheet"></div>
+    <div class="tools"><button class="btn ghost" id="copyAll">複製今日訂單（貼到 Excel）</button></div></div>
+  <div class="sec" id="sec-report"><h2>營業報表</h2><p class="sample">取消的訂單不算在內，今天的數字會即時更新。客人看到的「本店熱銷」每天自動更新一次。</p><div id="rep"><p class="sample">計算中…</p></div>
+    <div class="tools"><button class="btn ghost" id="csvAll">下載近 30 天訂單（Excel 可開）</button></div></div>
+  <div class="sec" id="sec-menu"><h2>菜單管理</h2>
+    <p class="sample">改完立刻生效，客人的手機會自動更新價格和售完標示。改錯了可以按下方跳出的「復原」。</p>
+    <div class="madd">
+      <div><label for="nn">新品名</label><input id="nn" maxlength="40" placeholder="例如 餛飩湯"></div>
+      <div><label for="nc">分類</label><select id="nc"></select></div>
+      <div><label for="np">價格</label><input id="np" type="number" min="1" inputmode="numeric" placeholder="50"></div>
+      <div><label for="ng">客人要選的項目</label><select id="ng"></select></div>
+      <div><label for="nd">一句話介紹</label><input id="nd" maxlength="80" placeholder="可不填"></div>
+      <div><button class="btn" id="nadd">新增餐點</button></div>
+    </div>
+    <div id="mlist"></div>
+  </div>
+  <div class="sec" id="sec-qr"><h2>桌號 QR 立牌</h2><p class="sample">每桌一張，客人掃了會自動帶入桌號。改了桌數會自動更新。建議用 A4 印出後護貝，或放進壓克力立牌。</p>
+    <div class="tools"><button class="btn" id="printQr">列印全部 QR 立牌</button></div><div id="qrs"></div></div>
+  <div class="sec" id="sec-set"><h2>店家資料</h2>
+    <div class="setf">
+      <div><label for="set-name">店名</label><input id="set-name" maxlength="40"></div>
+      <div><label for="set-open">開始營業</label><input id="set-open" placeholder="11:00"></div>
+      <div><label for="set-close">結束營業</label><input id="set-close" placeholder="20:30"></div>
+      <div><label for="set-tables">桌數</label><input id="set-tables" type="number" min="0" max="200" inputmode="numeric"></div>
+      <div><label for="set-addr">地址</label><input id="set-addr" maxlength="80"></div>
+      <div><label for="set-tel">電話</label><input id="set-tel" maxlength="30"></div>
+      <div><button class="btn" id="saveSet">儲存店家資料</button></div>
+    </div>
+    <h3 style="margin:20px 0 4px">這家店的網址</h3><div id="links"></div>
+  </div>
+</section>
+
+<section id="kds" hidden>
+  <div class="khd"><h1><span id="kname"></span> 廚房</h1><span id="kcount"></span><span class="acts"><button class="btn sm" id="fs">全螢幕</button></span></div>
+  <div id="kgrid"></div>
+</section>
+
+<section id="plat" hidden>
+  <h2 style="font-size:26px;font-weight:900">開一家新店</h2>
+  <div class="setf">
+    <div><label for="p-id">店家代號（網址用）</label><input id="p-id" maxlength="30" placeholder="例如 haorizi"></div>
+    <div><label for="p-name">店名</label><input id="p-name" maxlength="40"></div>
+    <div><label for="p-owners">店主的 Gmail（可多個，用逗號分開）</label><input id="p-owners" type="email" placeholder="boss@gmail.com"></div>
+    <label class="sw"><input type="checkbox" id="p-sample" checked>先放範例菜單</label>
+    <div><button class="btn" id="pAdd">建立店家</button></div>
+  </div>
+  <h2 style="font-size:22px;font-weight:900;margin-top:32px">所有店家</h2>
+  <div id="plist"></div>
+  <p><button class="btn ghost sm" id="signout2">登出</button></p>
+</section>
+
+<div id="bar" hidden><button class="btn" id="barbtn"></button></div>
+<div id="bd"></div>
+<section id="opt" class="sheet" role="dialog" aria-modal="true" aria-label="選擇餐點"></section>
+<section id="done" class="sheet" role="dialog" aria-modal="true" aria-label="訂單已送出"></section>
+<section id="up" class="sheet" role="dialog" aria-modal="true" aria-label="加點推薦"></section>
+<div id="toast" role="status"></div>
+<div id="undo" role="status"><span id="undoT"></span><button id="undoB">復原</button></div>
+<div id="qrprint"></div>
+
+<script src="vendor/firebase-app-compat.js"></script>
+<script src="vendor/firebase-auth-compat.js"></script>
+<script src="vendor/firebase-firestore-compat.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
