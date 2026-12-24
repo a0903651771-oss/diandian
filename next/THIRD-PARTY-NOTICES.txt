@@ -1,0 +1,16 @@
+點點單使用了以下開源元件，依各自授權條款使用與散布。
+This site includes the following open-source components.
+
+1. Firebase JavaScript SDK (vendor/firebase-*-compat.js)
+   Copyright Google LLC
+   Licensed under the Apache License, Version 2.0
+   https://www.apache.org/licenses/LICENSE-2.0
+   https://github.com/firebase/firebase-js-sdk
+
+2. QR Code Generator for JavaScript (vendor/qrcode.js)
+   Copyright (c) 2009 Kazuhiko Arase
+   Licensed under the MIT license
+   https://github.com/kazuhikoarase/qrcode-generator
+   The word "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
+
+點點單自己的程式碼（app.js、index.html、style.css）不屬於開源，© 2026 點點單 版權所有。

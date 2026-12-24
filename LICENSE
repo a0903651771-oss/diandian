@@ -1,0 +1,7 @@
+Copyright (c) 2026 點點單. All rights reserved.
+
+本儲存庫中點點單自己撰寫的程式碼、介面設計與文字（不含 vendor/ 資料夾內的第三方元件）
+版權所有，未經書面同意，不得重製、修改、散布或用於商業用途。
+公開放在 GitHub 只是為了提供網頁服務，不代表授權他人使用。
+
+vendor/ 內的第三方元件依各自的開源授權使用，見 next/THIRD-PARTY-NOTICES.txt。
