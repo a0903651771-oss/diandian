@@ -181,6 +181,11 @@ let ac = null;
 function unlock() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); } catch (e) { } }
 function ding(on = true) { if (!on || !ac) return; try { const t = ac.currentTime + .05;[[880, 0], [1320, .16], [880, .55], [1320, .71]].forEach(([f, d]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(.35, t + d + .02); g.gain.exponentialRampToValueAtTime(.001, t + d + .4); o.connect(g); g.connect(ac.destination); o.start(t + d); o.stop(t + d + .45); }); } catch (e) { } }
 addEventListener('pointerdown', unlock, true);
+/* 後台、廚房：螢幕不自動變暗，免得漏單 */
+const OWNV = !!SID && (VIEW === 'admin' || VIEW === 'kitchen');
+let wlock = null;
+async function keepAwake() { if (!OWNV || wlock || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return; try { wlock = await navigator.wakeLock.request('screen'); wlock.addEventListener('release', () => { wlock = null; }); } catch (e) { } }
+if (OWNV) { document.addEventListener('visibilitychange', keepAwake); addEventListener('pointerdown', keepAwake, true); }
 
 function hero(name, sub1, sub2) {
   $('#logoC').textContent = (name || '點')[0]; $('#shopN1').textContent = name; $('#shopN2').textContent = name;
@@ -334,6 +339,8 @@ async function send() {
   const err = $('#err'), btn = $('#send');
   if (!S.cart.length || STORE.accepting === false) return;
   unlock();
+  const wait = Math.ceil((20000 - (Date.now() - (+S.lastSent || 0))) / 1000);
+  if (wait > 0) { err.textContent = `剛剛已經送出一張訂單，${wait} 秒後才能再送（避免重複下單）`; return; }
   const gone = S.cart.map(l => B(l.id)).find(m => m.out);
   if (gone) { err.textContent = `${gone.n} 剛賣完了，請先移除`; return; }
   if (S.mode === 'take') {
@@ -350,7 +357,7 @@ async function send() {
   const base = {
     mode: S.mode, table: S.mode === 'dine' ? String(S.table).slice(0, 6) : '', pickL: S.mode === 'take' ? (S.pick && s.includes(S.pick) ? S.pick : s[0]) : '',
     name: S.mode === 'take' ? S.name.trim().slice(0, 30) : '', phone: S.mode === 'take' ? S.phone.trim().slice(0, 20) : '', note: S.note.trim().slice(0, 300), st: 0, day,
-    lines: S.cart.map(l => ({ n: B(l.id).n, o: [optTxt(l), l.nt ? '備註：' + l.nt : ''].filter(Boolean).join('、').slice(0, 160), q: l.q, s: unit(l) * l.q, up: l.up ? 1 : 0 })),
+    lines: S.cart.map(l => ({ i: l.id, c: l.ch, n: B(l.id).n, o: [optTxt(l), l.nt ? '備註：' + l.nt : ''].filter(Boolean).join('、').slice(0, 160), q: l.q, s: unit(l) * l.q, up: l.up ? 1 : 0 })),
     total: total()
   };
   if (lp) base.lp = lp;
@@ -370,7 +377,7 @@ async function send() {
     btn.disabled = false; btn.textContent = `送出訂單 $${total()}`; return;
   }
   const o = { ...base, no, id: oref.id };
-  S.cart = []; S.note = '';
+  S.cart = []; S.note = ''; S.lastSent = Date.now();
   if (lp) S.lk = lp;
   S.mine = [{ id: o.id, no, mode: o.mode, pickL: o.pickL, table: o.table, day }, ...(S.mine || []).filter(m => m.id !== o.id)].slice(0, 5);
   trk[o.id] = 0; saveC();
@@ -492,6 +499,20 @@ function sheetHTML(list) {
   const h = ['時間', '單號', '方式', '顧客', '品項', '金額', '狀態'];
   return `<table class="sheetT"><tr><th></th>${h.map((_, i) => `<th>${'ABCDEFG'[i]}</th>`).join('')}</tr><tr><td>1</td>${h.map(x => `<td>${x}</td>`).join('')}</tr>${list.map((o, i) => `<tr><td>${i + 2}</td>${rowCells(o).map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`;
 }
+/* 金額核對：價格是客人手機算的，有心人可能改；後台用目前的菜單再算一次，不一樣就提醒老闆 */
+function expectLine(l) {
+  const m = l.i && STORE.menu.find(x => x.id === l.i); if (!m) return null;
+  let p = +m.p || 0; const c = l.c || {};
+  (m.gs || []).forEach(gid => { const g = GR[gid]; if (!g) return; const v = c[gid]; g.o.forEach(op => { if (g.m ? (Array.isArray(v) && v.includes(op.n)) : v === op.n) p += op.p; }); });
+  return p * l.q;
+}
+function checkOrder(o) {
+  if (o.st === 4) return null;
+  const sum = o.lines.reduce((a, l) => a + l.s, 0); let exp = 0;
+  o.lines.forEach(l => { const e = expectLine(l); exp += e == null ? Math.max(0, l.s) : e; });
+  exp = Math.round(exp);
+  return Math.round(sum) !== Math.round(o.total) || o.lines.some(l => l.s < 0) || exp !== Math.round(o.total) ? { exp } : null;
+}
 function renderOwner() {
   pushWait();
   if (VIEW === 'kitchen') return renderKds();
@@ -501,11 +522,12 @@ function renderOwner() {
   $('#acc').className = 'btn sm' + (STORE.accepting === false ? '' : ' ghost');
   $('#stats').innerHTML = `<div><b>${A.length}</b><span>今日訂單</span></div><div><b>${money(A.reduce((a, o) => a + o.total, 0))}</b><span>今日營業額</span></div><div><b>${A.filter(o => o.st < 2).length}</b><span>待處理</span></div><div><b>${money(A.reduce((a, o) => a + o.lines.reduce((b, l) => b + (l.up ? l.s : 0), 0), 0))}</b><span>加購推薦帶來</span></div><div><b>${calcWait().m} 分</b><span>客人看到的等候${calcWait().auto ? '（依今天出餐速度）' : '（依你設定的時間）'}</span></div>`;
   $('#ocards').innerHTML = L.map(o => {
-    const ed = editNo === o.id, id = esc(o.id);
-    return `<article class="oc s${o.st}${NEW.has(o.id) ? ' new' : ''}"><div class="och"><b>${esc(o.no)}</b><span class="pill">${o.mode === 'dine' ? `內用 ${esc(o.table)} 號桌` : `外帶 ${esc(o.pickL)} 取`}</span>${o.edited ? '<span class="pill">已修改</span>' : ''}${o.lp ? `<span class="pill">${o.lpd ? '已集點' : '要集點'}</span>` : ''}<span class="pill s${o.st}">${ST[o.st]}</span></div>
+    const ed = editNo === o.id, id = esc(o.id), ck = checkOrder(o);
+    return `<article class="oc s${o.st}${NEW.has(o.id) ? ' new' : ''}"><div class="och"><b>${esc(o.no)}</b><span class="pill">${o.mode === 'dine' ? `內用 ${esc(o.table)} 號桌` : `外帶 ${esc(o.pickL)} 取`}</span>${o.edited ? '<span class="pill">已修改</span>' : ''}${o.lp ? `<span class="pill">${o.lpd ? '已集點' : '要集點'}</span>` : ''}${ck ? '<span class="pill bad">金額不符</span>' : ''}<span class="pill s${o.st}">${ST[o.st]}</span></div>
     ${o.mode === 'take' ? `<div class="who">${esc(o.name)} · ${esc(o.phone)}</div>` : ''}
     <ul>${o.lines.map((l, j) => `<li><span>${esc(l.n)} ×${l.q}${l.o ? ` <small>${esc(l.o)}</small>` : ''}</span>${ed ? `<span class="step"><button data-lq="${id}|${j}|-1" aria-label="減少">−</button><b>${l.q}</b><button data-lq="${id}|${j}|1" aria-label="增加">+</button></span>` : `<span>$${l.s}</span>`}</li>`).join('')}</ul>
     ${o.note ? `<div class="nt">備註：${esc(o.note)}</div>` : ''}
+    ${ck ? `<div class="warn">這張單的金額跟菜單算出來的不一樣：客人送出 $${o.total}，照目前菜單應收 <b>$${ck.exp}</b>。結帳時請照應收金額收；如果你剛改過價格，可以忽略。</div>` : ''}
     ${askNo === o.id ? `<div class="ask"><p>確定要取消 ${esc(o.no)} 嗎？記得另外通知客人。</p><div class="acts" style="justify-content:flex-start"><button class="btn sm" data-cancel-ok="${id}">確定取消</button><button class="btn ghost sm" data-cancel-no>不要取消</button></div></div>` : ''}
     <div class="ocf"><span><b>$${o.total}</b> <span class="sample">${hm(o.t)} 下單</span></span><span class="acts">${ed ? `<button class="btn" data-edit-done="${id}">完成修改</button>` : o.st === 4 ? `<button class="btn ghost" data-restore="${id}">恢復訂單</button>` : `${o.st > 0 ? `<button class="btn ghost" data-back="${id}">退回上一步</button>` : ''}${o.st < 3 ? `<button class="btn${o.st ? ' ghost' : ''}" data-adv="${id}">${NEXT[o.st]}</button>` : ''}`}</span></div>
     ${!ed && o.st < 3 && askNo !== o.id ? `<div class="more"><button class="lnk" data-edit-o="${id}">修改品項</button><button class="lnk red" data-cancel="${id}">取消訂單</button></div>` : ''}</article>`;
@@ -675,7 +697,8 @@ async function purgeOld() {
 /* 訂單資料可能被人亂塞，讀進來時先整理成安全的格式 */
 function norm(id, x) {
   const n = v => Number.isFinite(+v) ? +v : 0;
-  const lines = (Array.isArray(x.lines) ? x.lines : []).slice(0, 60).map(l => ({ n: String(l?.n ?? '').slice(0, 40), o: String(l?.o ?? '').slice(0, 160), q: Math.max(0, Math.round(n(l?.q))), s: n(l?.s), up: l?.up ? 1 : 0 }));
+  const cleanC = c => { if (!c || typeof c !== 'object' || Array.isArray(c)) return null; const out = {}; Object.entries(c).slice(0, 40).forEach(([k, v]) => { k = String(k).replace(/[^\w-]/g, '').slice(0, 30); if (!k || v == null) return; out[k] = Array.isArray(v) ? v.slice(0, 20).map(y => String(y).slice(0, 20)) : String(v).slice(0, 20); }); return out; };
+  const lines = (Array.isArray(x.lines) ? x.lines : []).slice(0, 60).map(l => ({ ...(l?.i ? { i: String(l.i).replace(/[^\w-]/g, '').slice(0, 30) } : {}), ...(cleanC(l?.c) ? { c: cleanC(l.c) } : {}), n: String(l?.n ?? '').slice(0, 40), o: String(l?.o ?? '').slice(0, 160), q: Math.max(0, Math.round(n(l?.q))), s: n(l?.s), up: l?.up ? 1 : 0 }));
   const o = { id, no: String(x.no ?? '').slice(0, 8), day: String(x.day ?? ''), t: toMs(x.t), st: [0, 1, 2, 3, 4].includes(x.st) ? x.st : 0, mode: x.mode === 'take' ? 'take' : 'dine', table: String(x.table ?? ''), pickL: String(x.pickL ?? ''), name: String(x.name ?? ''), phone: String(x.phone ?? ''), note: String(x.note ?? ''), lines, total: n(x.total) };
   if (x.edited) o.edited = 1; if (x.prevSt != null) o.prevSt = x.prevSt;
   if (/^[0-9a-f]{40}$/.test(String(x.lp || ''))) o.lp = x.lp; if (x.lpd) o.lpd = 1; if (x.rt && x.rt.toMillis) o.rt = x.rt.toMillis();
@@ -689,7 +712,7 @@ function subscribeOrders() {
     const nw = first ? [] : snap.docChanges().filter(c => c.type === 'added' && c.doc.data().st === 0).map(c => ({ id: c.doc.id }));
     ORD = snap.docs.map(d => norm(d.id, d.data())).map(o => o.id === editNo ? (O(editNo) || o) : o);
     first = false; if (nw.length) alertNew(nw);
-    $('#live').textContent = `即時連線中 · ${hm(Date.now())} 更新`;
+    $('#live').textContent = `即時連線中 · ${hm(Date.now())} 更新${wlock ? ' · 螢幕不會自動變暗' : ''}`;
     renderOwner();
   }, e => { console.error(e); $('#live').textContent = '連線中斷，正在重新連線…'; });
   setInterval(() => { if (tzDay() !== curDay) { ack(); subscribeOrders(); loadReport(); } }, 60000);
@@ -724,6 +747,7 @@ function bindOwner() {
       return setUndo(`${o.no} 已修改，合計 $${o.total}`, () => { const i = ORD.findIndex(x => x.id === id); if (i >= 0) { ORD[i] = prev; commit(prev); renderOwner(); } });
     }
     if (t.id === 'undoB') { if (undo) { undo(); undo = null; } $('#undo').classList.remove('on'); return toast('已復原'); }
+    if (t.id === 'sndtip') { unlock(); keepAwake(); setTimeout(() => ding(true), 120); $('#sndtip').hidden = true; return toast('提醒聲已開啟，有新訂單會響'); }
     if (t.id === 'alertB') { ack(); return renderOwner(); }
     if (t.id === 'snd') { sound = !sound; try { localStorage.setItem('dd-sound', sound ? '1' : '0'); } catch (e) { } unlock(); ding(sound); return renderOwner(); }
     if (t.id === 'acc') { const v = STORE.accepting === false; return db.doc('stores/' + SID).update({ accepting: v }).then(() => toast(v ? '已恢復接單' : '已暫停接單，客人那邊會看到提示')).catch(() => toast('沒存到，請檢查網路')); }
@@ -852,7 +876,7 @@ function bootOwner() {
       if (VIEW === 'kitchen') { only('#kds'); $('#kname').textContent = STORE.name; }
       else { only('#store'); if (!$('#sec-menu').contains(document.activeElement) || document.activeElement.tagName === 'BUTTON') renderMenuAdmin(); renderSettings(); renderQr(); }
       renderOwner();
-      if (fresh) { bindOwner(); subscribeOrders(); if (VIEW !== 'kitchen') { loadReport(); watchPics(() => renderMenuAdmin()); } setInterval(() => { if (VIEW === 'kitchen') renderKds(); pushWait(); }, 30000); }
+      if (fresh) { keepAwake(); setInterval(() => { $('#sndtip').hidden = !sound || !!(ac && ac.state === 'running'); }, 1500); bindOwner(); subscribeOrders(); if (VIEW !== 'kitchen') { loadReport(); watchPics(() => renderMenuAdmin()); } setInterval(() => { if (VIEW === 'kitchen') renderKds(); pushWait(); }, 30000); }
     });
   });
 }

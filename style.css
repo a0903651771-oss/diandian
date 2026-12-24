@@ -360,3 +360,9 @@ body:not(.boss) .views,body:not(.cust) #heroMode,body.land #open,body.plat #open
 #legal h3{font-size:18px;font-weight:900;margin:24px 0 4px}
 #legal ul{padding-left:22px}
 #legal .btn{width:auto;display:inline-flex;align-items:center;padding:0 22px;text-decoration:none;margin-top:20px}
+
+/* 12/25 金額核對、提醒聲 */
+.pill.bad{background:var(--red);color:var(--onred);border-color:var(--red)}
+.warn{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:var(--soft);border:2px solid var(--red);font-size:14px;line-height:1.5}
+#sndtip{position:sticky;top:0;z-index:50;display:block;width:100%;min-height:48px;border:0;background:#1d1a16;color:#ffc93c;font-weight:900;font-size:15px;cursor:pointer;padding:8px 12px}
+#sndtip[hidden]{display:none}
