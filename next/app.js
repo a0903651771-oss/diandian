@@ -38,7 +38,12 @@ const isOut = m => !!m.out && (!m.outD || m.outD === tzDay());
 const oOut = o => !!o.x && o.x === tzDay();
 const DEMO = SID === (CFG.demoStore || 'demo');
 let HB = null;
-const offlineNow = () => !DEMO && HB !== null && Date.now() - HB > 180000;
+/* 手機時鐘可能不準：用網站回應的 Date 標頭估計誤差（不花資料庫額度） */
+let SKEW = 0;
+const nowS = () => Date.now() + SKEW;
+async function syncClock() { try { const t0 = Date.now(), r = await fetch('config.js?clk=' + t0, { method: 'HEAD', cache: 'no-store' }), t1 = Date.now(), d = Date.parse(r.headers.get('date') || ''); if (d && t1 - t0 < 4000) { const k = d + 500 - (t0 + t1) / 2; SKEW = Math.abs(k) > 5000 ? k : 0; } } catch (e) { } }
+const CLK = SID ? syncClock() : Promise.resolve();
+const offlineNow = () => !DEMO && HB !== null && nowS() - HB > 180000;
 const base = location.origin + location.pathname;
 const link = (sid, extra = '') => `${base}?s=${encodeURIComponent(sid)}${extra}${EMU ? '&emu=1' : ''}`;
 /* 外文菜單：客人手機不是中文時自動切英文／日文，也可以自己切。
@@ -374,7 +379,7 @@ const recs = () => STORE.menu.filter(m => m.rec && !isOut(m) && !S.cart.some(l =
 
 /* 店員點餐（?v=pos）：同一套點餐畫面，但不擋營業時間、不用填電話，外帶可以選「現場」 */
 const pickList = () => POS ? ['現場', ...slots()] : slots();
-const pickLabel = v => v === '現場' ? T('現場') : String(v).startsWith('明天') ? T('明天') + ' ' + String(v).slice(3) : v;
+const pickLabel = v => v === '現場' ? T('現場') : String(v).startsWith('最快 ') ? T('最快 {t}', { t: String(v).slice(3) }) : String(v).startsWith('明天') ? T('明天') + ' ' + String(v).slice(3) : v;
 const optTxtL = l => { const m = B(l.id); if (!m) return ''; return gsOf(m).flatMap(g => { const v = l.ch[g.id]; return g.m ? (Array.isArray(v) ? v : []) : [v]; }).filter(v => v && !HIDE.includes(v)).map(TX).join(LANG === 'en' ? ', ' : '、'); };
 function modeLine() {
   if (S.mode === 'dine') return T('內用 · {n} 號桌', { n: esc(S.table) });
@@ -531,7 +536,7 @@ async function send() {
   }
   const s = pickList(), pk = S.mode === 'take' ? (S.pick && s.includes(S.pick) ? S.pick : s[0]) : '', day = S.mode === 'take' ? slotDay(pk) : tzDay(), w = POS ? null : waitNow();
   const base = {
-    mode: S.mode, table: S.mode === 'dine' ? String(S.table).slice(0, 6) : '', pickL: pk,
+    mode: S.mode, table: S.mode === 'dine' ? String(S.table).slice(0, 6) : '', pickL: !POS && S.mode === 'take' && pk === s[0] && !String(pk).startsWith('明天') ? '最快 ' + pk : pk,
     name: S.mode === 'take' ? S.name.trim().slice(0, 30) : '', phone: S.mode === 'take' ? S.phone.trim().slice(0, 20) : '', note: S.note.trim().slice(0, 300), st: 0, day,
     lines: S.cart.map(l => ({ i: l.id, c: l.ch, n: B(l.id).n, o: [optTxt(l), l.nt ? '備註：' + l.nt : ''].filter(Boolean).join('、').slice(0, 160), q: l.q, s: unit(l) * l.q, up: l.up ? 1 : 0 })),
     total: total()
@@ -661,7 +666,7 @@ function bootCustomer() {
     S.cart = S.cart.filter(l => B(l.id)).map(l => chOk(l) ? l : { ...l, ch: defCh(B(l.id)) });
     only('#shop'); renderHeroC(); renderMenu(); renderCart(); renderMine(); watchLoy();
     loadPics(() => { renderMenu(); renderCart(); });
-    if (first) { first = false; bindCustomer(); setInterval(renderHeroC, 30000); db.doc(`stores/${SID}/hb/live`).onSnapshot(h => { HB = h.exists && h.data().at ? toMs(h.data().at) : 0; renderHeroC(); }, () => { }); }
+    if (first) { first = false; bindCustomer(); setInterval(renderHeroC, 30000); db.doc(`stores/${SID}/hb/live`).onSnapshot(h => { HB = h.exists && h.data().at ? toMs(h.data().at) : 0; renderHeroC(); CLK.then(renderHeroC); }, () => { }); }
   }, e => { console.error(e); only('#missing'); });
 }
 
@@ -694,6 +699,7 @@ const stab = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Arr
 const nv = (k, v) => k === 'paid' || k === 'edited' ? !!v : k === 'prevSt' ? (v ?? null) : k === 'lines' ? (v || []).map(({ u, ...l }) => l) : v;
 const sameF = (k, a, b) => stab(nv(k, a)) === stab(nv(k, b));
 let PENDING = 0;
+const FAILM = {};
 async function saveOrder(id, from, to) {
   const ks = OF.filter(k => !sameF(k, from[k], to[k])); if (!ks.length) return true;
   if (netOff()) { toast('現在沒有連線，這個動作沒有存到。網路恢復後請再按一次'); const i = ORD.findIndex(o => o.id === id); if (i >= 0) ORD[i] = { ...ORD[i], ...Object.fromEntries(OF.map(k => [k, from[k]])) }; renderOwner(); return false; }
@@ -702,16 +708,19 @@ async function saveOrder(id, from, to) {
   try {
     await Promise.race([new Promise((_, rj) => setTimeout(() => rj(new Error('timeout')), 12000)), db.runTransaction(async tx => {
       const sn = await tx.get(ref); if (!sn.exists) throw Object.assign(new Error('gone'), { stale: 1 });
-      const cur = sn.data();
-      if (ks.some(k => k !== 'edited' && k !== 'prevSt' && !sameF(k, cur[k], from[k]))) throw Object.assign(new Error('stale'), { stale: 1 });
+      const cur = sn.data(), cancel = to.st === 4 && from.st !== 4 && [0, 1, 2].includes(cur.st);
+      if (ks.some(k => k !== 'edited' && k !== 'prevSt' && !(cancel && k === 'st') && !sameF(k, cur[k], from[k]))) throw Object.assign(new Error('stale'), { stale: 1 });
       const u = {}; ks.forEach(k => { const v = nv(k, to[k]); u[k] = k === 'edited' ? (v ? 1 : FV.delete()) : k === 'prevSt' ? (v != null ? v : FV.delete()) : v; });
+      if (cancel) { u.prevSt = cur.st; delete x.rt; }
       tx.update(ref, { ...u, ...x });
       if (pts) tx.set(db.doc(`stores/${SID}/pts/${pts}`), { p: FV.increment(1), t: FV.serverTimestamp() }, { merge: true });
     })]);
+    if (FAILM[id]) { delete FAILM[id]; renderOwner(); }
     return true;
   } catch (e) {
     console.error(e); if (pts) AWD.delete(id); if (x.rt) RTD.delete(id);
-    toast(e.stale ? '這張單剛剛被別台改過，畫面已更新成最新的，請再確認一次' : '沒存到：網路好像斷了，請確認連線後再按一次');
+    const msg = e.stale ? '這張單剛剛被別台改過，畫面已更新成最新的，請再確認一次' : '沒存到：網路好像斷了，請確認連線後再按一次';
+    toast(msg); FAILM[id] = (to.st === 4 && from.st !== 4 ? '取消沒有成功。' : '') + msg;
     try { const sn = await Promise.race([ref.get({ source: 'server' }), new Promise((_, rj) => setTimeout(() => rj(new Error('timeout')), 4000))]); const i = ORD.findIndex(o => o.id === id); if (i >= 0 && sn.exists) ORD[i] = norm(id, sn.data()); }
     catch (e2) { const i = ORD.findIndex(o => o.id === id); if (i >= 0) ORD[i] = clone(from); }
     renderOwner(); return false;
@@ -720,9 +729,9 @@ async function saveOrder(id, from, to) {
 /* 客人看到的等候時間：今天最近 10 張單的出餐時間取中位數（不到 3 張用店家設定），再加上前面還在做的單 */
 let wt = 0, lastWaitW = 0;
 /* 預約外帶：取餐時間（台灣時間）；沒有指定時間的回傳 0 */
-const dueMs = o => { const m = o.mode === 'take' && String(o.pickL || '').match(/(\d{1,2}):(\d{2})/); return m ? Date.parse(`${o.day}T${m[1].padStart(2, '0')}:${m[2]}:00+08:00`) : 0; };
+const dueMs = o => { const p = String(o.pickL || ''), m = o.mode === 'take' && !p.startsWith('最快') && p.match(/(\d{1,2}):(\d{2})/); if (!m) return 0; const d = Date.parse(`${o.day}T${m[1].padStart(2, '0')}:${m[2]}:00+08:00`); return d - o.t > 35 * 60000 ? d : 0; }; /* 「最快」或下單 35 分鐘內就要取的，照一般單排 */
 const prepM = () => Math.round(+STORE.prep) || 8;
-const isLater = o => { const d = dueMs(o); return d && d - Date.now() > (prepM() + 10) * 60000; }; /* 太早的預約單：先放「稍後」 */
+const isLater = o => { const d = o.st === 0 && dueMs(o); return d && d - nowS() > (prepM() + 10) * 60000; }; /* 太早的預約單：先放「稍後」 */
 const startAt = o => { const d = dueMs(o); return d ? Math.max(o.t, d - prepM() * 60000) : o.t; };
 function calcWait() {
   /* 只看現點現做的單（排除預約）：做一張的時間取下四分位，出餐間隔取中位數，前面每多一張就多一個間隔 */
@@ -766,11 +775,15 @@ function checkOrder(o) {
   exp = Math.round(exp);
   return Math.round(sum) !== Math.round(o.total) || o.lines.some(l => l.s < 0) || exp !== Math.round(o.total) ? { exp } : null;
 }
+const KLOPEN = new Set();
+document.addEventListener('toggle', e => { const id = e.target.dataset?.kl; if (id) e.target.open ? KLOPEN.add(id) : KLOPEN.delete(id); }, true);
 let finOpen = false, PDOWN = false, RDEF = false;
 document.addEventListener('toggle', e => { if (e.target.classList?.contains('fin')) finOpen = e.target.open; }, true);
-addEventListener('pointerdown', () => { PDOWN = true; }, true);
-addEventListener('pointerup', () => { PDOWN = false; if (RDEF) { RDEF = false; setTimeout(renderOwner, 0); } }, true);
-addEventListener('pointercancel', () => { PDOWN = false; }, true);
+let PDT = 0;
+const pUp = () => { PDOWN = false; clearTimeout(PDT); if (RDEF) { RDEF = false; setTimeout(renderOwner, 0); } };
+addEventListener('pointerdown', () => { PDOWN = true; clearTimeout(PDT); PDT = setTimeout(pUp, 3000); }, true);
+addEventListener('pointerup', pUp, true);
+addEventListener('pointercancel', pUp, true);
 function renderOwner() {
   if (PDOWN && OWNV) { RDEF = true; return; } /* 手指按著的時候先不重畫，免得按到別張單 */
   pushWait();
@@ -787,7 +800,7 @@ function renderOwner() {
   [['#bdgO', pend], ['#bdgP', upT]].forEach(([q, n]) => { const e = $(q); if (e) { e.hidden = !n; e.textContent = n; } });
   const card = o => {
     const ed = editNo === o.id, id = esc(o.id), ck = checkOrder(o);
-    return `<article class="oc s${o.st}${NEW.has(o.id) ? ' new' : ''}"><div class="och"><b>${esc(o.no)}</b><span class="pill">${o.mode === 'dine' ? `內用 ${esc(o.table)} 號桌` : `外帶 ${esc(o.pickL)} 取`}</span>${o.day > curDay ? '<span class="pill fut">明天的預約</span>' : o.day < curDay ? '<span class="pill">昨天的單</span>' : ''}${o.edited ? '<span class="pill">已修改</span>' : ''}${o.src === 'pos' ? '<span class="pill">店員點的</span>' : ''}${o.paid ? '<span class="pill paid">已收款</span>' : ''}${o.lp ? `<span class="pill">${o.lpd ? '已集點' : '要集點'}</span>` : ''}${ck ? '<span class="pill bad">金額不符</span>' : ''}<span class="pill s${o.st}">${ST[o.st]}</span></div>
+    return `<article class="oc s${o.st}${NEW.has(o.id) ? ' new' : ''}">${FAILM[o.id] ? `<p class="ofail">${esc(FAILM[o.id])} <button class="lnk" data-fok="${esc(o.id)}">知道了</button></p>` : ''}<div class="och"><b>${esc(o.no)}</b><span class="pill">${o.mode === 'dine' ? `內用 ${esc(o.table)} 號桌` : `外帶 ${esc(o.pickL)} 取`}</span>${o.day > curDay ? '<span class="pill fut">明天的預約</span>' : o.day < curDay ? '<span class="pill">昨天的單</span>' : ''}${o.edited ? '<span class="pill">已修改</span>' : ''}${o.src === 'pos' ? '<span class="pill">店員點的</span>' : ''}${o.paid ? '<span class="pill paid">已收款</span>' : ''}${o.lp ? `<span class="pill">${o.lpd ? '已集點' : '要集點'}</span>` : ''}${ck ? '<span class="pill bad">金額不符</span>' : ''}<span class="pill s${o.st}">${ST[o.st]}</span></div>
     ${o.mode === 'take' && (o.name || o.phone) ? `<div class="who">${[o.name, o.phone].filter(Boolean).map(esc).join(' · ')}</div>` : ''}
     <ul>${o.lines.map((l, j) => `<li><span>${esc(l.n)} ×${l.q}${l.o ? ` <small>${esc(l.o)}</small>` : ''}</span>${ed ? `<span class="step"><button data-lq="${id}|${j}|-1" aria-label="減少">−</button><b>${l.q}</b><button data-lq="${id}|${j}|1" aria-label="增加">+</button></span>` : `<span>$${l.s}</span>`}</li>`).join('')}</ul>
     ${o.note ? `<div class="nt">備註：${esc(o.note)}</div>` : ''}
@@ -797,7 +810,7 @@ function renderOwner() {
     <div class="ocf"><span><b>$${o.total}</b> <span class="sample">${hm(o.t)} 下單</span></span><span class="acts">${ed ? `<button class="btn" data-edit-done="${id}">完成修改</button>` : o.st === 4 ? `<button class="btn ghost" data-restore="${id}">恢復訂單</button>` : `${o.st > 0 ? `<button class="btn ghost" data-back="${id}">退回上一步</button>` : ''}${o.st < 3 ? (o.st === 0 && !kOk(o) && FLOW() === 'pay' ? `<button class="btn" data-advpay="${id}">收款並接單 $${payAmt(o)}</button>` : `<button class="btn${o.st ? ' ghost' : ''}" data-adv="${id}">${NEXT[o.st]}</button>`) : ''}`}</span></div>
     ${!ed && o.st !== 4 && askNo !== o.id ? `<div class="more">${o.st < 3 ? `<button class="lnk" data-edit-o="${id}">修改品項</button>` : ''}<button class="lnk" data-paid="${id}">${o.paid ? '改回還沒收款' : '標記已收款'}</button>${o.st < 3 ? `<button class="lnk red" data-cancel="${id}">取消訂單</button>` : ''}</div>` : ''}</article>`;
   };
-  const act = L.filter(o => o.st < 3).sort((a, b) => (a.day > curDay) - (b.day > curDay) || startAt(a) - startAt(b)), fin = L.filter(o => o.st >= 3);
+  const act = L.filter(o => o.st < 3).sort((a, b) => (a.day > curDay) - (b.day > curDay) || (a.st === 2) - (b.st === 2) || startAt(a) - startAt(b)), fin = L.filter(o => o.st >= 3);
   $('#ocards').innerHTML = act.map(card).join('') + (fin.length ? `<details class="fin"${finOpen ? ' open' : ''}><summary>已完成和已取消 ${fin.length} 張</summary>${fin.map(card).join('')}</details>` : '') || '<p class="none">今天還沒有訂單。</p>';
   renderPay();
   $('#flowNote').textContent = { auto: '目前設定：客人下單後直接送進廚房。', confirm: '目前設定：店員按「接單」後才送進廚房。', pay: '目前設定：收款後才送進廚房。' }[FLOW()] + '（可以在「店家資料」改）';
@@ -1014,6 +1027,7 @@ function subscribeOrders() {
     if (VIEW === 'kitchen' && !wasFirst) {
       let bell = false;
       VIS.forEach(id => { const o = O(id); if (o && o.st === 4 && !KGONE[id]) { KGONE[id] = o; bell = true; } });
+      vis.forEach(id => { delete KGONE[id]; });
       vis.forEach(id => { const o = O(id), k = stab(nv('lines', o.lines)); if (KL[id] && KL[id] !== k) { KCHG.add(id); bell = true; } });
       if (bell) ding(sound);
     }
@@ -1023,17 +1037,19 @@ function subscribeOrders() {
   }, e => { console.error(e); cacheMode = true; renderNet(); });
   setInterval(() => { if (tzDay() !== curDay) { ack(); subscribeOrders(); loadReport(); } }, 60000);
 }
-const KGONE = {}, KCHG = new Set(); let KL = {};
+const KGONE = {}, KCHG = new Set(); let KL = {}, KLATER = new Set();
+setInterval(() => { if (VIEW === 'kitchen' && STORE) renderKds(); }, 20000);
 function renderKds() {
   const all = ORD.filter(o => o.st <= 1 && o.day <= curDay && kOk(o)), later = all.filter(isLater).sort((a, b) => startAt(a) - startAt(b));
   const L = all.filter(o => !isLater(o)).sort((a, b) => startAt(a) - startAt(b)), held = ORD.filter(o => o.st === 0 && o.day <= curDay && !kOk(o)).length;
-  const gone = Object.values(KGONE);
+  const due = L.filter(o => KLATER.has(o.id) && o.st === 0); KLATER = new Set(later.map(o => o.id)); if (due.length) alertNew(due);
+  const gone = Object.values(KGONE), recent = ORD.filter(o => o.st === 2 && kOk(o) && o.rt && Date.now() - o.rt < 15 * 60000).sort((a, b) => b.rt - a.rt).slice(0, 6);
   $('#kgrid').innerHTML = gone.map(o => `<article class="kc kgone"><div class="kh"><b>${esc(o.no)}</b><span>${o.mode === 'dine' ? `內用 ${esc(o.table)} 桌` : `外帶 ${esc(o.pickL)}`}</span></div><p class="kwhy">已取消，不用做了</p><ul>${o.lines.map(l => `<li><b>${l.q}</b><span>${esc(l.n)}</span></li>`).join('')}</ul><button class="btn" data-kack="${esc(o.id)}">知道了</button></article>`).join('') + L.map(o => {
-    const mins = Math.floor((Date.now() - startAt(o)) / 60000);
+    const mins = Math.max(0, Math.floor((nowS() - startAt(o)) / 60000));
     return `<article class="kc${o.st === 0 ? ' k0' : ''}${mins >= 15 ? ' late' : ''}${NEW.has(o.id) ? ' new' : ''}${KCHG.has(o.id) ? ' kchg' : ''}">${KCHG.has(o.id) ? '<p class="kwhy">這張單剛改過，請看清楚數量 <button class="lnk" data-kack="' + esc(o.id) + '">知道了</button></p>' : ''}<div class="kh"><b>${esc(o.no)}</b><span>${o.mode === 'dine' ? `內用 ${esc(o.table)} 桌` : `外帶 ${esc(o.pickL)}`}</span><em>${mins} 分鐘</em></div>
       <ul>${o.lines.map(l => `<li><b>${l.q}</b><span>${esc(l.n)}${l.o ? `<small>${esc(l.o)}</small>` : ''}</span></li>`).join('')}</ul>${o.note ? `<div class="nt">${esc(o.note)}</div>` : ''}
       <button class="btn" data-adv="${esc(o.id)}">${o.st === 0 ? '開始做' : '出餐'}</button></article>`;
-  }).join('') + (later.length ? `<div class="klater"><b>稍後要做的預約單</b>${later.map(o => `<span>${esc(o.no)} · ${esc(o.pickL)} 取</span>`).join('')}</div>` : '') || '<p class="kempty">目前沒有要做的單</p>';
+  }).join('') + (recent.length ? `<div class="klater krecent"><b>剛做好（按錯可以叫回）</b>${recent.map(o => `<button class="btn ghost sm" data-krec="${esc(o.id)}">${esc(o.no)} 叫回</button>`).join('')}</div>` : '') + (later.length ? `<div class="klater"><b>稍後要做的預約單（時間到會響）</b>${later.map(o => `<details class="kl" data-kl="${esc(o.id)}"${KLOPEN.has(o.id) ? ' open' : ''}><summary>${esc(o.no)} · ${esc(o.pickL)} 取 · ${o.lines.reduce((a, l) => a + l.q, 0)} 份</summary><ul>${o.lines.map(l => `<li><b>${l.q}</b> ${esc(l.n)}${l.o ? ` <small>${esc(l.o)}</small>` : ''}</li>`).join('')}</ul><button class="btn sm" data-adv="${esc(o.id)}">提早開始做</button></details>`).join('')}</div>` : '') || '<p class="kempty">目前沒有要做的單</p>';
   $('#kcount').textContent = `待做 ${L.length} 張${later.length ? `・預約 ${later.length} 張` : ''}${held ? `・另有 ${held} 張${FLOW() === 'pay' ? '等客人付款' : '等店員接單'}` : ''}`;
   showAlert();
 }
@@ -1081,6 +1097,7 @@ function saveI18n() {
   }, 600);
 }
 /* 店員點餐：要用店家帳號登入 */
+const POSN = [];
 function bootPos() {
   let started = false;
   document.body.classList.add('pos');
@@ -1095,7 +1112,8 @@ function bootPos() {
     bootCustomer();
     /* 只開店員點餐頁也算「有人在接單」，線上來的新單會響並提示 */
     const beat = () => db.doc(`stores/${SID}/hb/live`).set({ at: FV.serverTimestamp() }).then(() => { lastBeatOk = Date.now(); }).catch(e => console.error(e)); beat(); setInterval(beat, 60000);
-    let pf = true; db.collection(`stores/${SID}/orders`).where('day', '==', tzDay()).onSnapshot(sn => { if (pf) { pf = false; return; } sn.docChanges().filter(c => c.type === 'added' && c.doc.data().src !== 'pos' && !c.doc.metadata.hasPendingWrites).forEach(c => { ding(true); toast(`新的線上訂單 ${c.doc.data().no}，請到後台看`); }); }, e => console.error(e));
+    let pf = true; db.collection(`stores/${SID}/orders`).where('day', '==', tzDay()).onSnapshot(sn => { if (pf) { pf = false; return; } sn.docChanges().filter(c => c.type === 'added' && c.doc.data().src !== 'pos' && !c.doc.metadata.hasPendingWrites).forEach(c => { ding(true); POSN.push(c.doc.data().no); $('#alertT').textContent = `新的線上訂單 ${POSN.join('、')}，請到後台看`; $('#alert').hidden = false; }); }, e => console.error(e));
+    $('#alertB').addEventListener('click', () => { POSN.length = 0; $('#alert').hidden = true; });
   });
 }
 /* 開店範本：店家只要改店名、價格、營業時間就能開始用 */
@@ -1254,6 +1272,8 @@ let lastAdv = 0, lastAdvId = '', advXY = [-99, -99];
 function bindOwner() {
   document.addEventListener('click', e => {
     const t = e.target.closest('button,a'); if (!t) return; const ds = t.dataset;
+    if (ds.fok) { delete FAILM[ds.fok]; return renderOwner(); }
+    if (ds.krec) { const o = O(ds.krec); if (!o || o.st !== 2) return; return change(ds.krec, x => x.st = 1, `${o.no} 叫回「${ST[1]}」`); }
     if (ds.kack) { delete KGONE[ds.kack]; KCHG.delete(ds.kack); return renderKds(); }
     if (ds.adv || ds.advpay) { const id = ds.adv || ds.advpay, near = Math.abs(e.clientX - advXY[0]) < 40 && Math.abs(e.clientY - advXY[1]) < 40; if (Date.now() - lastAdv < 800 && (id === lastAdvId || near)) return; lastAdv = Date.now(); lastAdvId = id; advXY = [e.clientX, e.clientY]; }
     if (ds.adv) { const o = O(ds.adv); if (!o) return; const n = Math.min(3, o.st + 1); return change(ds.adv, x => x.st = n, `${o.no} 改成「${ST[n]}」`); }

@@ -628,3 +628,11 @@ body.netoff #kgrid,body.netoff #ocards{opacity:.55}
 details.fin{grid-column:1/-1;margin-top:8px}
 details.fin>summary{cursor:pointer;font-weight:900;color:var(--mut);min-height:44px;display:flex;align-items:center}
 details.fin[open]{display:grid;gap:12px}
+.krecent{background:#1f2a22}
+.krecent .btn{color:#d9f2df;border-color:rgba(255,255,255,.25)}
+
+.klater details.kl{background:rgba(255,255,255,.06);border-radius:12px;padding:6px 12px}
+.klater details.kl summary{cursor:pointer;min-height:36px;display:flex;align-items:center}
+.klater details.kl ul{margin:6px 0;padding-left:18px}
+.klater details.kl[open]{flex-basis:100%}
+.ofail{margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#ffe3df;color:#9b1c10;font-weight:800}
