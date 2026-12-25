@@ -1,0 +1,152 @@
+rules_version = '2';
+// 線上點餐平台的資料庫安全規則
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() {
+      return request.auth != null && request.auth.token.email is string && request.auth.token.email_verified == true;
+    }
+    function email() { return request.auth.token.email.lower(); }
+    function isAdmin() { return signedIn() && exists(/databases/$(db)/documents/admins/$(email())); }
+    function isOwner(sid) {
+      return signedIn() && exists(/databases/$(db)/documents/acl/$(sid))
+        && email() in get(/databases/$(db)/documents/acl/$(sid)).data.owners;
+    }
+    function canManage(sid) { return isOwner(sid) || isAdmin(); }
+    function str(v, max) { return v is string && v.size() <= max; }
+    function isDay(v) { return v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
+    function validStore(d) {
+      return str(d.name, 40) && d.name.size() > 0 && str(d.open, 5) && str(d.close, 5)
+        && str(d.addr, 80) && str(d.tel, 30) && d.tables is int && d.tables >= 0 && d.tables <= 200
+        && d.accepting is bool && d.menu is list && d.menu.size() <= 150
+        && (!('cats' in d) || (d.cats is list && d.cats.size() <= 30))
+        && (!('groups' in d) || (d.groups is list && d.groups.size() <= 40))
+        && (!('prep' in d) || (d.prep is int && d.prep >= 1 && d.prep <= 60))
+        && (!('loy' in d) || (d.loy is map && d.loy.keys().hasOnly(['on', 'need', 'gift'])))
+        && (!('wait' in d) || (d.wait is map && d.wait.keys().hasOnly(['m', 'n', 'at'])))
+        && (!('open2' in d) || str(d.open2, 5)) && (!('close2' in d) || str(d.close2, 5))
+        && (!('off' in d) || (d.off is list && d.off.size() <= 6))
+        && (!('picV' in d) || d.picV is int)
+        && (!('i18n' in d) || (d.i18n is map && d.i18n.keys().hasOnly(['en', 'ja'])))
+        && (!('flow' in d) || d.flow in ['auto', 'confirm', 'pay'])
+        && (!('ob' in d) || (d.ob is list && d.ob.size() <= 20))
+        && (!('cap' in d) || (d.cap is int && d.cap >= 0 && d.cap <= 99))
+        && (!('pu' in d) || d.pu is timestamp);
+    }
+    function validNewOrder(d) {
+      return d.keys().hasOnly(['no', 'day', 't', 'st', 'mode', 'table', 'pickL', 'name', 'phone', 'note', 'lines', 'total', 'lp', 'src', 'paid', 'pa', 'pm'])
+        && d.keys().hasAll(['no', 'day', 't', 'st', 'mode', 'table', 'pickL', 'name', 'phone', 'note', 'lines', 'total'])
+        && d.st == 0 && d.t == request.time && d.mode in ['dine', 'take']
+        && str(d.no, 8) && isDay(d.day) && str(d.table, 6) && str(d.pickL, 16)
+        && str(d.name, 30) && str(d.phone, 20) && str(d.note, 300)
+        && d.lines is list && d.lines.size() >= 1 && d.lines.size() <= 60
+        && d.total is int && d.total >= 0 && d.total <= 200000
+        && (!('lp' in d) || (d.lp is string && d.lp.matches('^[0-9a-f]{40}$')));
+    }
+
+    // 客人能不能下單：接單中，或定時暫停的時間已經過了
+    function storeOpen(sid) {
+      let s = get(/databases/$(db)/documents/stores/$(sid)).data;
+      return s.accepting == true || ('pu' in s && s.pu is timestamp && s.pu < request.time);
+    }
+
+    // 單號一定要跟當天的計數器一起 +1，不能自己編單號、也不能不拿號碼就塞單
+    function validNumber(sid, d) {
+      let c = /databases/$(db)/documents/stores/$(sid)/counters/$(d.day);
+      return d.no.matches('^A[0-9]{3,5}$')
+        && getAfter(c).data.n == int(d.no.replace('A', ''))
+        && (!exists(c) || get(c).data.n + 1 == getAfter(c).data.n);
+    }
+
+    // 平台管理員：只能在 Firebase 主控台手動新增
+    match /admins/{e} {
+      allow get: if signedIn() && e == email();
+      allow list, write: if false;
+    }
+
+    // 每家店的店主名單
+    match /acl/{sid} {
+      allow read: if canManage(sid);
+      allow create, update: if isAdmin() && request.resource.data.keys().hasOnly(['owners'])
+        && request.resource.data.owners is list && request.resource.data.owners.size() <= 10;
+      allow delete: if isAdmin();
+    }
+
+    match /stores/{sid} {
+      allow read: if true;
+      allow create: if isAdmin() && sid.matches('^[a-z0-9-]{3,30}$') && validStore(request.resource.data);
+      allow update: if canManage(sid) && validStore(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name', 'open', 'close', 'addr', 'tel', 'tables', 'accepting', 'menu', 'cats', 'groups', 'hot', 'hotDay', 'updatedAt', 'prep', 'loy', 'wait', 'open2', 'close2', 'off', 'picV', 'i18n', 'flow', 'ob', 'cap', 'pu']);
+      allow delete: if isAdmin();
+
+      // 每日單號計數器（A001、A002…）
+      match /counters/{day} {
+        allow get: if true;
+        allow create: if isDay(day) && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1;
+        allow update: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1;
+      }
+
+      // 菜色照片（壓縮過的圖片，每份文件放多張）
+      match /pics/{pid} {
+        allow read: if true;
+        allow write: if canManage(sid) && pid.matches('^p[0-9]{1,3}$');
+      }
+
+      // 每日結算（報表用）
+      match /days/{d} {
+        allow read, delete: if canManage(sid);
+        allow create, update: if canManage(sid) && isDay(d);
+      }
+
+      // 集點卡：文件名稱是手機號碼轉成的代碼；客人只能讀自己那一份，只有店家能加點、兌換
+      match /pts/{k} {
+        allow get: if true;
+        allow list, delete: if canManage(sid);
+        allow create, update: if canManage(sid) && k.matches('^[0-9a-f]{40}$')
+          && request.resource.data.keys().hasOnly(['p', 't', 'r'])
+          && request.resource.data.p is int && request.resource.data.p >= 0 && request.resource.data.p <= 1000;
+      }
+
+      // 店家後台開著時每 2 分鐘寫一次（順便帶等候時間 m 分鐘、前面 n 張），客人端用來判斷「店家有沒有在看單」
+      match /hb/{x} {
+        allow read: if true;
+        allow write: if canManage(sid) && x == 'live'
+          && request.resource.data.keys().hasOnly(['at', 'm', 'n']) && request.resource.data.at == request.time
+          && (!('m' in request.resource.data) || (request.resource.data.m is int && request.resource.data.m >= 0 && request.resource.data.m <= 600))
+          && (!('n' in request.resource.data) || (request.resource.data.n is int && request.resource.data.n >= 0 && request.resource.data.n <= 999));
+      }
+
+      match /orders/{oid} {
+        allow get: if true;                 // 訂單編號是隨機長字串，只有下單的客人知道
+        allow list: if canManage(sid);      // 只有店主看得到全部訂單
+        // 暫停線上接單只擋客人；店家帳號（店員點餐）照常可以送
+        allow create: if (storeOpen(sid) || canManage(sid))
+          && validNewOrder(request.resource.data)
+          && validNumber(sid, request.resource.data)
+          // 店員點的單（src、paid）只有店家帳號能送
+          && (!('src' in request.resource.data) || (request.resource.data.src == 'pos' && canManage(sid)))
+          && (!('paid' in request.resource.data) || (request.resource.data.paid is bool && canManage(sid)))
+          && (!('pa' in request.resource.data) || (request.resource.data.pa is int && request.resource.data.pa >= 0 && request.resource.data.pa <= 200000 && canManage(sid)))
+          && (!('pm' in request.resource.data) || (request.resource.data.pm in ['cash', 'other'] && canManage(sid)));
+        allow update: if canManage(sid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'lines', 'total', 'edited', 'prevSt', 'name', 'phone', 'rt', 'lpd', 'paid', 'pa', 'table', 'pm', 'cby', 'cat', 'rby', 'rat'])
+          && (!('paid' in request.resource.data) || request.resource.data.paid is bool)
+          && (!('pa' in request.resource.data) || (request.resource.data.pa is int && request.resource.data.pa >= 0 && request.resource.data.pa <= 200000))
+          && str(request.resource.data.table, 6)
+          && (!('pm' in request.resource.data) || request.resource.data.pm in ['cash', 'other'])
+          // 取消、退款留下是哪個帳號、什麼時間（只能寫自己、只能寫現在）
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['cby', 'cat']) || (request.resource.data.cby == email() && request.resource.data.cat == request.time))
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['rby', 'rat']) || (request.resource.data.rby == email() && request.resource.data.rat == request.time))
+          && (!('rt' in request.resource.data) || request.resource.data.rt is timestamp)
+          && (!('lpd' in request.resource.data) || request.resource.data.lpd == 1)
+          && (request.resource.data.name == resource.data.name || request.resource.data.name == '')
+          && (request.resource.data.phone == resource.data.phone || request.resource.data.phone == '')
+          && request.resource.data.st is int && request.resource.data.st >= 0 && request.resource.data.st <= 4
+          && request.resource.data.lines is list && request.resource.data.lines.size() <= 60
+          && request.resource.data.total is int;
+        allow delete: if false;
+      }
+    }
+  }
+}
