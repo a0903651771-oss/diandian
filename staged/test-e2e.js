@@ -722,7 +722,7 @@ const txt = (page, s) => page.$eval(s, e => e.innerText).catch(() => '');
   await O.evaluate(() => document.querySelector('[data-cancel-ok="pa1"]').click()); await sleep(2500);
   ok((await txt(O, '#paylist')).includes('要退 $80'), 'cancelled paid order shows the refund on the checkout page');
   await O.evaluate(() => document.querySelector('#paylist [data-settle="pa1"]').click()); await sleep(2500);
-  { const d = await fsGet('pa1'); ok(d.st === 4 && !d.paid && d.pa == null, '已退款 marks it unpaid'); }
+  { const d = await fsGet('pa1'); ok(d.st === 4 && !d.paid && d.pa == null, '已退款 marks it unpaid'); if (!(d.st === 4 && !d.paid && d.pa == null)) console.log('DBG refund', JSON.stringify(d), await txt(O, '#toast'), (await txt(O, '#paylist')).slice(0, 200)); }
   // change table
   await O.evaluate(() => document.querySelector('[data-mv="mv1"]').click()); await sleep(400);
   const mvTo = await O.evaluate(() => { const s = document.getElementById('mvSel'); s.value = [...s.options].map(o => o.value).filter(v => v !== '4').pop(); const v = s.value; document.querySelector('[data-mv-ok="mv1"]').click(); return v; }); await sleep(2500);
