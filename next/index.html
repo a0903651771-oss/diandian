@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffc93c">
 <link rel="icon" href="data:,">
 <title>線上點餐</title>
-<link rel="stylesheet" href="style.css?v=585b0cd1">
+<link rel="stylesheet" href="style.css?v=6878e852">
 </head>
 <body>
 <button id="sndtip" hidden>🔔 點這裡開啟新訂單提醒聲（手機瀏覽器要先點一下才會響）</button>
@@ -217,6 +217,19 @@
     <div class="tools"><button class="btn ghost" id="csvAll">下載近 30 天訂單（Excel 可開）</button></div></div>
   <div class="sec" id="sec-menu" data-tab="menu"><h2>菜單管理</h2>
     <p class="sample">改完立刻生效，客人的手機會自動更新。改錯了可以按下方跳出的「復原」。</p>
+    <details class="box imp" id="impbox"><summary>拍菜單匯入：用照片一次建好整份菜單</summary>
+      <ol class="impsteps">
+        <li><b>拍下你的菜單</b><span class="sample">紙本菜單、牆上的價目表都可以，字要拍清楚。</span></li>
+        <li><b>把照片和指令一起傳給 AI</b><span class="sample">ChatGPT、Gemini、Claude 的免費版都可以。先按「複製指令」，到 AI 的對話框貼上，再附上菜單照片送出。</span>
+          <span class="impbtns"><button class="btn ghost sm" id="impCopy">複製指令</button><a class="btn ghost sm" href="https://chatgpt.com/" target="_blank" rel="noopener">打開 ChatGPT</a><a class="btn ghost sm" href="https://gemini.google.com/" target="_blank" rel="noopener">打開 Gemini</a></span>
+          <textarea id="impPrompt" rows="6" readonly hidden></textarea></li>
+        <li><b>把 AI 回覆的文字整段貼到下面</b><span class="sample">也可以自己打，或從 Excel 複製「分類、品名、價格」三欄貼上。</span></li>
+      </ol>
+      <textarea id="impText" rows="8" aria-label="貼上整理好的菜單文字" placeholder="# 麵類&#10;紅燒牛肉麵 小 150 大 180 | 燉 6 小時的牛腱&#10;陽春麵 40&#10;# 小菜&#10;燙青菜 35"></textarea>
+      <div id="impPrev"></div>
+      <div class="impacts"><button class="btn" id="impAdd" disabled>加到現有菜單</button><button class="btn ghost" id="impRep" disabled>整份取代</button></div>
+      <p class="sample">照片只會傳到你自己選的 AI，不會傳到我們這裡。匯入後按錯了，可以按下方跳出的「復原」。</p>
+    </details>
     <details class="box" id="catbox"><summary>菜單分類</summary>
       <p class="sample">客人看到的分類和順序，例如「主餐、小菜、飲料」或「招牌麵、飯類」。</p>
       <div id="catlist"></div>
@@ -319,6 +332,6 @@
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=585b0cd1"></script>
+<script src="app.js?v=6878e852"></script>
 </body>
 </html>

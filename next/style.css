@@ -584,3 +584,25 @@ body.land .hero{padding-bottom:34px}
 .srow.rev{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
 body.land .hero .big.ph{margin-bottom:-36px}
 @media(max-width:760px){.srow.rev{grid-template-columns:1fr}}
+
+/* 拍菜單匯入 */
+.imp{border:1.5px solid light-dark(#f1d888,#4a3d18);background:var(--soft)}
+.imp>summary{font-size:18px}
+.impsteps{margin:4px 0 12px;padding-left:22px;display:grid;gap:10px}
+.impsteps li b{display:block}
+.impsteps .sample{display:block}
+.impbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.impbtns .btn{width:auto;text-decoration:none;display:inline-grid;place-items:center}
+#impText,#impPrompt{width:100%;font:15px/1.6 ui-monospace,"Noto Sans TC",monospace;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);color:var(--ink)}
+#impPrompt{margin-top:8px;font-size:13px}
+.impsum{margin:10px 0 6px}
+.impcat{margin:10px 0}
+.impcat h4{margin:0 0 6px;font-size:16px}
+.impcat .sheetT td.r{text-align:right;white-space:nowrap;font-weight:700}
+.impcat .sheetT td{white-space:normal}
+.impacts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.impacts .btn{width:auto;padding:0 20px}
+.imp .warn ul{margin:6px 0;padding-left:20px}
+.flowbox .sw{white-space:normal;align-items:flex-start}
+.flowbox .sw input{flex:none;margin-top:3px}
+.sw input{flex:none}

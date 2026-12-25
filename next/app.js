@@ -1031,7 +1031,7 @@ const TPL = {
 const OB = [
   { k: 'info', t: '填地址和電話', d: '客人看得到，也方便外帶客人找到店。', go: '#sec-set', done: () => !!(STORE.addr && STORE.tel) },
   { k: 'hours', t: '確認營業時間、午休和公休日', d: '打烊時客人就不能點內用，外帶只能預約營業時間。', go: '#sec-set' },
-  { k: 'menu', t: '把菜單和價格改成你家的', d: '範本菜單只是參考，改一道菜就算完成；價格都對的話按「價格都對」。', go: '#sec-menu', btn: '價格都對' },
+  { k: 'menu', t: '把菜單和價格改成你家的', d: '可以拍菜單照片一次匯入（在「菜單」最上面），或一道一道改。價格都對的話按「價格都對」。', go: '#sec-menu', btn: '價格都對' },
   { k: 'flow', t: '選接單方式', d: '直接進廚房、店員接單才進廚房，或先付款才進廚房。', go: '#sec-set' },
   { k: 'qr', t: '印桌上的 QR 立牌', d: '每桌一張，掃了會自動帶入桌號。', go: '#sec-qr', btn: '印好了' },
   { k: 'test', t: '用自己的手機試點一張', d: '掃 1 號桌的 QR 點一樣東西，看後台有沒有響、廚房有沒有出現。', go: '#sec-qr' }
@@ -1062,6 +1062,101 @@ function renderBoard() {
   $('#bready').innerHTML = ready.slice(0, 12).map(o => num(o, Date.now() - (BHOT[o.id] || 0) < 15000)).join('') || '<p class="bempty">做好的號碼會顯示在這裡</p>';
   const w = calcWait(); $('#bwait').textContent = cook.length ? `現在點餐大約 ${w.m} 分鐘` : '現在點餐很快就好';
 }
+/* 拍菜單匯入：店家把菜單照片交給免費的 AI（ChatGPT、Gemini、Claude），
+   照指令整理成文字，貼回來就能一次建好整份菜單。照片不會傳到我們這裡。 */
+const IMP_PROMPT = `請把這張菜單照片整理成文字，照下面的格式，只輸出整理好的結果，不要加任何說明：
+# 分類名稱
+品名 價格
+
+規則：
+1. 每道菜一行，品名和價格中間空一格，價格只寫數字。
+2. 同一道菜有大小份量、不同價格，寫成：品名 小 40 大 60
+3. 有說明文字的話寫在最後，用 | 隔開，例如：紅燒牛肉麵 180 | 燉 6 小時的牛腱
+4. 照片上的分類（例如 麵類、飯類、小菜、飲料）用 # 開頭，自己一行。
+5. 看不清楚的字用 ? 代替，不要自己猜價格。`;
+const IMP_ART = [[/湯麵|牛肉麵|拉麵|麵線|烏龍|米粉湯|粄條|河粉|麵$/, { t: 'bowl', a: '#c2702f', c: '#7a3a17' }], [/湯/, { t: 'bowl', a: '#e9dcc0', c: '#bfa57a' }], [/便當|套餐|定食|排骨|雞腿|飯糰/, { t: 'plate', a: '#c9782d', c: '#5aa04a' }], [/飯|粥|丼/, { t: 'rice', a: '#7a3a17', c: '#f5c542' }], [/茶|咖啡|奶|豆漿|汁|飲|可樂|汽水|冰沙|拿鐵|養樂多/, { t: 'cup', a: '#b8742c' }], [/蛋/, { t: 'small', a: '#8a4a1e', c: '#f5c542', k: 'egg' }], [/海帶|豆干|豆腐|小菜|皮蛋|黃瓜|泡菜/, { t: 'small', a: '#34502a', c: '#a8763e', k: 'kelp' }], [/青菜|菜|筍|地瓜葉|高麗/, { t: 'small', a: '#4f9a3c', c: '#7a3a17', k: 'veg' }], [/乾麵|麵/, { t: 'bowl', a: '#e0b25a', c: '#7a3a17' }]];
+const impArt = n => { for (const [re, a] of IMP_ART) if (re.test(n)) return { ...a }; return null; };
+const SIZE_L = { 2: ['小', '大'], 3: ['小', '中', '大'] };
+function parseMenuText(text) {
+  const norm = s => s.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/[＄]/g, '$').replace(/[｜]/g, '|').replace(/\u3000/g, ' ').replace(/\*\*/g, '').trim();
+  const cats = [], items = [], bad = []; let cur = null;
+  const priceTok = /^([^\d$|]{0,4}?)[:：]?\$?(\d{1,5})(?:元|塊)?$/;
+  for (let raw of String(text || '').split(/\r?\n/)) {
+    let s = norm(raw); if (!s || /^\|?\s*:?-{2,}/.test(s) || /^(品名|名稱|菜名)\s/.test(s)) continue;
+    s = s.replace(/^([-*•・]\s+|\d{1,3}[.、)]\s+)/, '');
+    let cells = null;
+    if (s.includes('\t')) cells = s.split('\t').map(x => x.trim()).filter(Boolean);
+    else if (/^\|.*\|$/.test(s)) cells = s.slice(1, -1).split('|').map(x => x.trim()).filter(Boolean);
+    if (cells && cells.some(c => /^(品名|名稱|菜名|價格|售價|分類)$/.test(c))) continue;
+    let cat = (s.match(/^#+\s*(.+)$/) || s.match(/^[【\[](.+?)[】\]]$/) || [])[1];
+    if (!cat && !cells && !/\d/.test(s) && !s.includes('|') && s.length <= 20 && !s.includes('?')) cat = s.replace(/[:：]$/, '');
+    if (cat) { cur = cat.replace(/[:：]$/, '').trim().slice(0, 20); if (cur && !cats.includes(cur)) cats.push(cur); continue; }
+    let main = s, d = '', icat = cur;
+    if (cells) {
+      const pi = cells.findIndex((c, i) => i > 0 && /^\$?\d{1,5}(元)?([\/、]\$?\d{1,5}(元)?)*$/.test(c));
+      if (pi < 1) { bad.push(raw.trim()); continue; }
+      if (pi >= 2) { icat = cells[pi - 2].slice(0, 20); if (!cats.includes(icat)) cats.push(icat); }
+      main = cells[pi - 1] + ' ' + cells[pi]; d = cells.slice(pi + 1).join(' ');
+    } else { const k = s.indexOf('|'); if (k >= 0) { main = s.slice(0, k).trim(); d = s.slice(k + 1).replace(/\|/g, ' ').trim(); } }
+    const parts = main.split(/\s+/).flatMap(p => /^\$?\d{1,5}(元)?(\/\$?\d{1,5}(元)?)+$/.test(p) ? p.split('/') : [p]);
+    const pr = []; let lab = null;
+    while (parts.length > 1) {
+      const p = parts[parts.length - 1], m = p.match(priceTok);
+      if (m) { pr.unshift({ l: (m[1] || '').trim(), p: +m[2] }); parts.pop(); const q = parts[parts.length - 1]; if (parts.length > 1 && q && q.length <= 3 && !/\d/.test(q) && !m[1] && /^(小|中|大|特大|超大|M|L|XL|S|單|雙|一般|加大|大碗|小碗|半份|全份|冷|熱|冰)$/i.test(q)) { pr[0].l = q; parts.pop(); } continue; }
+      break;
+    }
+    let name = parts.join(' ').replace(/[.…·\-_:：$]+$/, '').trim();
+    if (!pr.length) { const m = main.match(/^(.*?[^\d\s])[\s.…·\-_:：]*\$?(\d{1,5})(?:元)?$/); if (m) { name = m[1].replace(/[.…·\-_:：$]+$/, '').trim(); pr.push({ l: '', p: +m[2] }); } }
+    if (!name || !pr.length || name.includes('?') || pr.some(x => !(x.p > 0))) { bad.push(raw.trim()); continue; }
+    if (pr.length > 1 && pr.some(x => !x.l)) { const L = SIZE_L[pr.length] || pr.map((_, i) => `${i + 1} 號`); pr.forEach((x, i) => { if (!x.l) x.l = L[i]; }); }
+    if (!icat) { icat = '其他'; if (!cats.includes(icat)) cats.push(icat); }
+    items.push({ c: icat, n: name.slice(0, 40), d: d.slice(0, 80), pr });
+  }
+  return { cats, items, bad };
+}
+function applyImport(res, replace) {
+  const st = { menu: replace ? [] : clone(STORE.menu), cats: replace ? [] : clone(STORE.cats), groups: replace ? [] : clone(STORE.groups) };
+  let add = 0, upd = 0, skip = 0; const ts = Date.now().toString(36);
+  const catId = n => { let c = st.cats.find(x => x.n === n); if (!c) { if (st.cats.length >= 30) return st.cats[st.cats.length - 1].id; c = { id: 'c' + ts + st.cats.length, n }; st.cats.push(c); } return c.id; };
+  const sizeG = pr => { const base = Math.min(...pr.map(x => x.p)), o = pr.map(x => ({ n: x.l.slice(0, 20), p: x.p - base })), key = JSON.stringify(o); let g = st.groups.find(x => !x.m && JSON.stringify(x.o.map(y => ({ n: y.n, p: y.p }))) === key); if (!g) { if (st.groups.length >= 40) return null; g = { id: 'g' + ts + st.groups.length, n: '份量', m: false, d: true, o }; st.groups.push(g); } return g.id; };
+  res.cats.forEach(catId);
+  res.items.forEach((it, i) => {
+    const c = catId(it.c), p = Math.min(...it.pr.map(x => x.p)), gid = it.pr.length > 1 ? sizeG(it.pr) : null;
+    const ex = st.menu.find(m => m.c === c && m.n === it.n);
+    if (ex) { ex.p = p; if (it.d) ex.d = it.d; if (gid && !(ex.gs || []).includes(gid)) ex.gs = [gid, ...(ex.gs || [])]; upd++; return; }
+    if (st.menu.length >= 150) { skip++; return; }
+    const m = { id: 'i' + ts + i.toString(36), c, n: it.n, d: it.d, p, gs: gid ? [gid] : [] }, a = impArt(it.n); if (a) m.a = a;
+    st.menu.push(m); add++;
+  });
+  if (replace) st.cats = st.cats.filter(c => st.menu.some(m => m.c === c.id));
+  editMenu(() => { STORE.menu = st.menu; STORE.cats = st.cats.length ? st.cats : STORE.cats; STORE.groups = st.groups; }, `已匯入：新增 ${add} 道${upd ? `、更新 ${upd} 道價格` : ''}${skip ? `（超過 150 道，${skip} 道沒加）` : ''}`);
+  return { add, upd, skip };
+}
+let impRes = null, impT = 0, impSure = false;
+function renderImp() {
+  const el = $('#impPrev'); if (!el) return;
+  impRes = parseMenuText($('#impText').value); impSure = false;
+  const { cats, items, bad } = impRes, ok = items.length > 0;
+  $('#impAdd').disabled = $('#impRep').disabled = !ok; $('#impRep').textContent = '整份取代';
+  if (!$('#impText').value.trim()) { el.innerHTML = ''; return; }
+  const by = cats.map(c => [c, items.filter(i => i.c === c)]).filter(x => x[1].length);
+  el.innerHTML = `<p class="impsum">${ok ? `看懂了 <b>${items.length}</b> 道菜、<b>${by.length}</b> 個分類。請對一下品名和價格，沒問題再按下面的按鈕。` : '還沒看到可以匯入的菜。每行要有品名和價格，例如「滷肉飯 40」。'}</p>
+    ${bad.length ? `<div class="warn">這 ${bad.length} 行看不懂，不會匯入（常見原因：沒有價格、價格看不清楚寫成 ?）：<ul>${bad.slice(0, 12).map(b => `<li>${esc(b)}</li>`).join('')}</ul>改好再貼一次，或匯入後到下面自己加。</div>` : ''}
+    ${by.map(([c, L]) => `<div class="impcat"><h4>${esc(c)} <span class="sample">${L.length} 道</span></h4><table class="sheetT"><tbody>${L.map(i => `<tr><td>${esc(i.n)}${i.d ? `<br><small class="sample">${esc(i.d)}</small>` : ''}</td><td class="r">${i.pr.length > 1 ? i.pr.map(x => `${esc(x.l)} $${x.p}`).join('　') : '$' + i.pr[0].p}</td></tr>`).join('')}</tbody></table></div>`).join('')}`;
+}
+document.addEventListener('input', e => { if (e.target.id === 'impText') { clearTimeout(impT); impT = setTimeout(renderImp, 250); } });
+document.addEventListener('click', async e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.id === 'impCopy') { try { await navigator.clipboard.writeText(IMP_PROMPT); toast('指令已複製，貼到 AI 的對話框，再附上菜單照片'); } catch (er) { const ta = $('#impPrompt'); ta.hidden = false; ta.select(); toast('請長按上面的文字，全選後複製'); } return; }
+  if (t.id === 'impAdd' || t.id === 'impRep') {
+    if (!impRes || !impRes.items.length) return;
+    if (t.id === 'impRep' && !impSure) { impSure = true; t.textContent = '會刪掉現在的整份菜單，確定就再按一次'; return; }
+    const r = applyImport(impRes, t.id === 'impRep');
+    $('#impText').value = ''; renderImp(); $('#impbox').open = false;
+    $('#mlist').scrollIntoView({ behavior: 'smooth' });
+    toast(`匯入完成：新增 ${r.add} 道${r.upd ? `、更新 ${r.upd} 道` : ''}。照片和選項可以在下面每道菜補上`);
+  }
+});
 function bindOwner() {
   document.addEventListener('click', e => {
     const t = e.target.closest('button,a'); if (!t) return; const ds = t.dataset;
@@ -1216,6 +1311,7 @@ document.addEventListener('click', e => {
 });
 function bootOwner() {
   document.body.classList.add(VIEW === 'kitchen' ? 'kitchen' : VIEW === 'board' ? 'board' : 'boss');
+  if ($('#impPrompt')) $('#impPrompt').value = IMP_PROMPT;
   if (VIEW === 'admin') { const h = location.hash.slice(1); setTab(SEC2TAB[h] || 'orders', SEC2TAB[h] ? h : null); }
   let started = false, migrated = false;
   auth.onAuthStateChanged(async u => {
