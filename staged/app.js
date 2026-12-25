@@ -318,7 +318,7 @@ const kOk = o => { if (KSEEN.has(o.id)) return true; const r = o.src === 'pos' |
 function susWhy(o) {
   if (o.src === 'pos' || o.st !== 0 || typeof ORD === 'undefined') return '';
   if (o.mode === 'take' && payAmt(o) >= 1000) return `外帶金額比較大（$${payAmt(o)}），建議先打電話 ${o.phone || ''} 確認再做`;
-  if (checkOrder(o) && !(STORE.updatedAt && o.t < toMs(STORE.updatedAt))) return '金額跟菜單算出來的不一樣，確認後再做'; /* 菜單是在下單後才改的，就不算可疑 */
+  if (checkOrder(o) && !priceOld(o)) return '金額跟菜單算出來的不一樣，確認後再做'; /* 菜單是在下單後才改的，就不算可疑 */
   const same = ORD.filter(x => x.id !== o.id && x.src !== 'pos' && x.st !== 4 && x.t <= o.t && o.t - x.t < 10 * 60000 && (o.mode === 'dine' ? x.mode === 'dine' && x.table === o.table : o.phone && x.phone === o.phone));
   if (same.length >= 5) return o.mode === 'dine' ? `${o.table} 號桌 10 分鐘內第 ${same.length + 1} 張，確認真的有人點再做` : `同一支電話 10 分鐘內第 ${same.length + 1} 張，確認再做`;
   return '';
@@ -1087,7 +1087,8 @@ function renderKds() {
   showAlert();
 }
 /* 結帳：同一桌還沒收錢的單合在一起，一次收款；外帶一張一張收 */
-const payAmt = o => { const c = checkOrder(o); return c ? c.exp : o.total; };
+const priceOld = o => STORE.updatedAt && o.t < toMs(STORE.updatedAt); /* 菜單是在下單後才改的 */
+const payAmt = o => { const c = checkOrder(o); return c && !priceOld(o) ? c.exp : o.total; }; /* 下單後才改價：照單上的金額收 */
 /* 已收款的單：記下實收 pa。之後改單或取消，算出要補收（正）或要退（負）多少；舊單沒有 pa 就不算 */
 const owe = o => !o.paid || o.pa == null ? 0 : o.st === 4 ? -o.pa : o.total - o.pa; /* pa＝收款時這張單的金額；之後改單才會有差額，改菜單價格不影響 */
 const oweTxt = o => { const d = owe(o); return d > 0 ? `已收 $${o.pa}，改單後要補收 $${d}` : d < 0 ? (o.st === 4 ? `已收 $${o.pa}，訂單取消了，要退 $${-d}` : `已收 $${o.pa}，改單後要退 $${-d}`) : ''; };
@@ -1107,19 +1108,20 @@ function renderPay() {
 }
 document.addEventListener('input', e => { if (e.target.id === 'clFloat' || e.target.id === 'clDrawer') renderClose(); });
 let PM = localStorage.getItem('dd_pm') === 'other' ? 'other' : 'cash';
-let lastClose = 0, lastCloseLoaded = false;
-/* 關帳從哪個時間開始算：上次關帳之後；沒關過就從今天開門（跨夜營業的店從昨天開門）算 */
+let CLX = [], clxAt = 0;
+/* 關帳從今天開門算（跨夜營業的店從昨天開門算）；同一天再存一次會取代前一次 */
 function closeStart() {
   const { wd } = tpParts(), mid = Date.parse(`${curDay}T00:00:00+08:00`), y = daySegs(wd - 1).filter(([a, b]) => b > 1440);
-  let st = y.length ? mid - 1440 * 60000 + Math.min(...y.map(([a]) => a)) * 60000 : mid;
-  if (lastClose > st) st = lastClose; return st;
+  return y.length ? mid - 1440 * 60000 + Math.min(...y.map(([a]) => a)) * 60000 : mid;
 }
-async function loadLastClose() { if (lastCloseLoaded) return; lastCloseLoaded = true; try { for (const d of [dayAdd(curDay, -1), curDay]) { const x = await db.doc(`stores/${SID}/days/${d}`).get(); const at = x.exists && x.data().close?.at; if (at) lastClose = Math.max(lastClose, toMs(at)); } } catch (e) { } renderClose(); }
+/* 後台平常只留昨天沒做完的單，關帳另外查一次昨天和今天的全部訂單 */
+async function loadCloseOrders() { clxAt = Date.now(); try { CLX = (await db.collection(`stores/${SID}/orders`).where('day', '>=', dayAdd(curDay, -1)).get()).docs.map(x => norm(x.id, x.data())); } catch (e) { console.error(e); } renderClose(); }
+document.addEventListener('toggle', e => { if (e.target.id === 'closebox' && e.target.open) loadCloseOrders(); }, true);
 function renderClose() {
-  if (!lastCloseLoaded && OWNV && VIEW === 'admin') loadLastClose();
   const el = $('#closebox'); if (!el) return;
   $('#pmSeg').innerHTML = [['cash', '現金'], ['other', '其他（轉帳、行動支付、刷卡）']].map(([k, n]) => `<button class="chip" data-pm="${k}" aria-pressed="${PM === k}">${n}</button>`).join('');
-  const T0 = ORD.filter(o => o.t >= closeStart()), ok = T0.filter(o => o.st !== 4);
+  const mp = new Map(CLX.map(o => [o.id, o])); ORD.forEach(o => mp.set(o.id, o)); const cs = closeStart();
+  const T0 = [...mp.values()].filter(o => o.t >= cs && o.day <= curDay), ok = T0.filter(o => o.st !== 4);
   const sum = L => L.reduce((a, o) => a + (o.pa ?? payAmt(o)), 0), cash = ok.filter(o => o.paid && o.pm === 'cash'), other = ok.filter(o => o.paid && o.pm !== 'cash'), un = ok.filter(o => !o.paid), cx = T0.filter(o => o.st === 4), ed = T0.filter(o => o.edited), od = T0.filter(o => owe(o));
   const fl = +$('#clFloat').value || 0, dr = $('#clDrawer').value === '' ? null : +$('#clDrawer').value, diff = dr == null ? null : dr - fl - sum(cash);
   $('#closeSum').innerHTML = `<div class="crow"><span>已收現金</span><b>$${sum(cash)}</b><small>${cash.length} 張</small></div><div class="crow"><span>已收其他</span><b>$${sum(other)}</b><small>${other.length} 張</small></div><div class="crow${un.length ? ' bad' : ''}"><span>還沒收款</span><b>$${sum(un)}</b><small>${un.length} 張</small></div><div class="crow"><span>取消</span><b>${cx.length} 張</b><small>$${cx.reduce((a, o) => a + o.total, 0)}</small></div><div class="crow"><span>改過的單</span><b>${ed.length} 張</b><small></small></div>${od.length ? `<div class="crow bad"><span>補收／退款還沒處理</span><b>${od.length} 張</b><small></small></div>` : ''}`;
@@ -1127,7 +1129,7 @@ function renderClose() {
   return { cash: sum(cash), cashN: cash.length, other: sum(other), otherN: other.length, unpaid: sum(un), unpaidN: un.length, cancelN: cx.length, editedN: ed.length, float: fl, drawer: dr, diff };
 }
 function setPaid(ids, v, msg) {
-  const pairs = ids.map(id => O(id)).filter(Boolean).map(o => { const prev = clone(o); o.paid = v; if (v) { o.pa = o.total; o.pm = PM; } else { delete o.pa; delete o.pm; } if (v && o.st === 0 && FLOW() !== 'auto') o.st = 1; return [o.id, prev, clone(o)]; });
+  const pairs = ids.map(id => O(id)).filter(Boolean).map(o => { const prev = clone(o); o.paid = v; if (v) { const a = payAmt(o); o.total = a; o.pa = a; o.pm = PM; } /* 金額被改過的單：照應收金額收，單上的金額也改成一樣 */ else { delete o.pa; delete o.pm; } if (v && o.st === 0 && FLOW() !== 'auto') o.st = 1; return [o.id, prev, clone(o)]; });
   renderOwner();
   Promise.all(pairs.map(([id, a, b]) => saveOrder(id, a, b))).then(r => { if (r.every(Boolean)) setUndo(msg, () => pairs.forEach(([id, a, b]) => undoOrder(id, b, a))); });
 }
