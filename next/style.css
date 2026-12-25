@@ -419,3 +419,38 @@ html:lang(zh-Hant) .trnote{display:none}
 .pso{border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
 .psh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .psh .btn{width:auto;margin-left:auto}
+
+/* 12/25 第四輪：開店準備、叫號螢幕 */
+.obox{border:2px solid var(--red);border-radius:18px;padding:16px 18px;margin:12px 0}
+.obox h2{margin:0 0 4px}
+#oblist{list-style:none;margin:10px 0 0;padding:0}
+#oblist li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px dashed var(--line);flex-wrap:wrap}
+#oblist li>div{flex:1;min-width:200px;display:flex;flex-direction:column}
+#oblist .ck{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--gray);font-weight:900;flex:none}
+#oblist li.done .ck{background:#1f8a3b;color:#fff}
+#oblist li.done b{text-decoration:line-through;opacity:.6}
+#oblist .acts{display:flex;gap:6px}
+#oblist .btn{width:auto;text-decoration:none;display:inline-grid;place-items:center}
+.qhelp{display:block;font-size:12px;margin-top:4px;opacity:.8}
+body.board .hero{display:none}
+#board{min-height:100vh;background:#1d1a16;color:#fff;padding:24px 32px;display:flex;flex-direction:column;gap:18px}
+#board[hidden]{display:none}
+.bhd{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
+.bhd h1{font-size:clamp(28px,4vw,48px);font-weight:900;margin:0}
+#bwait{font-size:clamp(18px,2.4vw,30px);color:#ffc93c;font-weight:700}
+.bcols{display:grid;grid-template-columns:1fr 1.4fr;gap:20px;flex:1}
+.bcol{background:#2a2620;border-radius:20px;padding:18px 22px}
+.bcol h2{font-size:clamp(22px,3vw,40px);margin:0 0 12px;color:#d9d2c5}
+.bcol.ready{background:#123d22}
+.bcol.ready h2{color:#8ff0a8}
+.bnums{display:flex;flex-wrap:wrap;gap:12px}
+.bn{font-size:clamp(34px,5vw,72px);font-weight:900;letter-spacing:.02em;padding:4px 16px;border-radius:14px;background:rgba(255,255,255,.08)}
+.bcol.ready .bn{background:#1f8a3b}
+.bn.hot{animation:bflash 1s ease-in-out 6;background:#ffc93c!important;color:#1d1a16}
+@keyframes bflash{50%{transform:scale(1.12)}}
+.bempty{font-size:28px;opacity:.4;margin:0}
+.bfoot{display:flex;align-items:center;gap:18px;font-size:clamp(16px,2vw,24px)}
+#bqr{width:120px;background:#fff;border-radius:12px;padding:6px}
+#bqr svg{width:100%;height:auto;display:block}
+#bstart{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:auto;padding:0 28px;font-size:20px}
+@media (max-width:700px){.bcols{grid-template-columns:1fr}}

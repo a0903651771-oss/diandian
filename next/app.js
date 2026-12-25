@@ -82,7 +82,7 @@ const I18N = {
     '訂單已送出': 'Order placed', '{t} 號桌，餐點做好會直接送到桌邊': 'Table {t}. We will bring the food to you.', '請在 {t} 到店取餐，報單號 {no} 就可以': 'Pick up at {t}. Show number {no}.',
     '大約 {m} 分鐘可以好': 'Ready in about {m} min', '集點：這張單出餐後會自動 +1 點': 'You get 1 stamp when this order is served', '進度會自動更新，關掉後也可以在菜單上方看到。': 'Status updates by itself. You can also see it above the menu.',
     '繼續點餐': 'Order more', '請先選{g}': 'Please choose {g}', '「{o}」今天賣完了，請改選': '"{o}" is sold out today', '已加入購物車': 'Added', '已加入 {n}': 'Added {n}',
-    '價格為新台幣，菜名翻譯僅供參考。': 'Prices in NT$. Translations are for reference.', '店員確認後才會開始做': 'we start cooking once the staff confirms', '先到櫃台付款，付款後才開始做': 'pay at the counter first; we start cooking after payment', '店員確認後，廚房才會開始做。': 'The kitchen starts once the staff confirms your order.', '請到櫃台付款並報單號 {no}，付款後廚房才會開始做。': 'Please pay at the counter and show number {no}. We start cooking after payment.', '等店員確認': 'Waiting for the staff to confirm', '請到櫃台付款，付款後開始做': 'Please pay at the counter; we start after payment'
+    '價格為新台幣，菜名翻譯僅供參考。': 'Prices in NT$. Translations are for reference.', '店員確認後才會開始做': 'we start cooking once the staff confirms', '網路好像斷了，請確認連線後再按一次': 'You seem to be offline. Check your connection and try again.', '先到櫃台付款，付款後才開始做': 'pay at the counter first; we start cooking after payment', '店員確認後，廚房才會開始做。': 'The kitchen starts once the staff confirms your order.', '請到櫃台付款並報單號 {no}，付款後廚房才會開始做。': 'Please pay at the counter and show number {no}. We start cooking after payment.', '等店員確認': 'Waiting for the staff to confirm', '請到櫃台付款，付款後開始做': 'Please pay at the counter; we start after payment'
   },
   ja: {
     '營業中': '営業中', '休息中': '準備中', '休息中，外帶可先預約': '準備中・持ち帰りの予約可', '・每週{d}公休': '・定休日 {d}曜',
@@ -118,7 +118,7 @@ const I18N = {
     '訂單已送出': '注文を送信しました', '{t} 號桌，餐點做好會直接送到桌邊': '{t}番テーブル。できあがったらお席へお持ちします', '請在 {t} 到店取餐，報單號 {no} 就可以': '{t} にお越しください。番号 {no} をお伝えください',
     '大約 {m} 分鐘可以好': '約 {m} 分でできます', '集點：這張單出餐後會自動 +1 點': 'お料理が出るとスタンプが 1 個たまります', '進度會自動更新，關掉後也可以在菜單上方看到。': '状況は自動で更新されます。メニューの上でも確認できます。',
     '繼續點餐': '追加で注文', '請先選{g}': '{g}を選んでください', '「{o}」今天賣完了，請改選': '「{o}」は本日完売です', '已加入購物車': '追加しました', '已加入 {n}': '{n}を追加しました',
-    '價格為新台幣，菜名翻譯僅供參考。': '価格は台湾ドルです。翻訳は参考です。', '店員確認後才會開始做': '店員の確認後に調理します', '先到櫃台付款，付款後才開始做': '先にレジでお支払い、お支払い後に調理します', '店員確認後，廚房才會開始做。': '店員が確認してから調理を始めます。', '請到櫃台付款並報單號 {no}，付款後廚房才會開始做。': 'レジで番号 {no} をお伝えしてお支払いください。お支払い後に調理を始めます。', '等店員確認': '店員の確認待ち', '請到櫃台付款，付款後開始做': 'レジでお支払いください。お支払い後に調理します'
+    '價格為新台幣，菜名翻譯僅供參考。': '価格は台湾ドルです。翻訳は参考です。', '店員確認後才會開始做': '店員の確認後に調理します', '網路好像斷了，請確認連線後再按一次': 'ネットに接続されていません。接続を確認してもう一度お試しください。', '先到櫃台付款，付款後才開始做': '先にレジでお支払い、お支払い後に調理します', '店員確認後，廚房才會開始做。': '店員が確認してから調理を始めます。', '請到櫃台付款並報單號 {no}，付款後廚房才會開始做。': 'レジで番号 {no} をお伝えしてお支払いください。お支払い後に調理を始めます。', '等店員確認': '店員の確認待ち', '請到櫃台付款，付款後開始做': 'レジでお支払いください。お支払い後に調理します'
   }
 };
 /* 內建常見詞（店家沒填翻譯時用） */
@@ -318,13 +318,13 @@ function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('o
 function show(s) { $(s).classList.add('open'); $('#bd').classList.add('on'); $(s).scrollTop = 0; }
 function hide() { ['#opt', '#done', '#cart', '#up'].forEach(s => $(s).classList.remove('open')); $('#bd').classList.remove('on'); }
 const wide = () => matchMedia('(min-width:960px)').matches;
-function only(...ids) { ['#landing', '#legal', '#shop', '#store', '#kds', '#plat', '#gate', '#missing'].forEach(s => { $(s).hidden = !ids.includes(s); }); }
+function only(...ids) { ['#landing', '#legal', '#shop', '#store', '#kds', '#board', '#plat', '#gate', '#missing'].forEach(s => { $(s).hidden = !ids.includes(s); }); }
 let ac = null;
 function unlock() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); } catch (e) { } }
 function ding(on = true) { if (!on || !ac) return; try { const t = ac.currentTime + .05;[[880, 0], [1320, .16], [880, .55], [1320, .71]].forEach(([f, d]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(.35, t + d + .02); g.gain.exponentialRampToValueAtTime(.001, t + d + .4); o.connect(g); g.connect(ac.destination); o.start(t + d); o.stop(t + d + .45); }); } catch (e) { } }
 addEventListener('pointerdown', unlock, true);
 /* 後台、廚房：螢幕不自動變暗，免得漏單 */
-const OWNV = !!SID && (VIEW === 'admin' || VIEW === 'kitchen');
+const OWNV = !!SID && (VIEW === 'admin' || VIEW === 'kitchen' || VIEW === 'board');
 let wlock = null;
 async function keepAwake() { if (!OWNV || wlock || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return; try { wlock = await navigator.wakeLock.request('screen'); wlock.addEventListener('release', () => { wlock = null; }); } catch (e) { } }
 if (OWNV) { document.addEventListener('visibilitychange', keepAwake); addEventListener('pointerdown', keepAwake, true); }
@@ -418,7 +418,7 @@ function spy() {
 }
 function renderCart() {
   S.cart = S.cart.filter(l => B(l.id));
-  const n = count(), t = total(), s = pickList(), paused = STORE.accepting === false;
+  const n = count(), t = total(), s = pickList(), paused = STORE.accepting === false, prevErr = n && !paused ? ($('#err')?.textContent || '') : ''; /* 店家資料更新時保留錯誤訊息 */
   $('#bar').hidden = !n;
   $('#barbtn').innerHTML = `<span class="n">${n}</span><span>${T('查看購物車')}</span><span>$${t}</span>`;
   const who = S.mode === 'dine'
@@ -443,7 +443,7 @@ function renderCart() {
     <div class="tot"><span>${T('合計')}</span><span>$${t}</span></div>
     ${w && n ? `<div class="waitc">${waitTxt(w)}</div>` : ''}
     ${POS ? `<label class="sw paidsw"><input type="checkbox" id="posPaid"${S.paid ? ' checked' : ''}>已經收款（先付錢的客人勾這個）</label>` : `<div class="pay">${T('付款方式')}：${FLOW() === 'pay' ? T('先到櫃台付款，付款後才開始做') : (S.mode === 'dine' ? T('用餐後櫃檯結帳') : T('取餐時付款')) + (FLOW() === 'confirm' ? '，' + T('店員確認後才會開始做') : '')}</div>`}
-    <div class="err" id="err">${paused ? (POS ? '目前是「暫停接單」，請先回後台按恢復接單。' : T('店家目前暫停接單，請稍後再試。')) : ''}</div>
+    <div class="err" id="err">${paused ? (POS ? '目前是「暫停接單」，請先回後台按恢復接單。' : T('店家目前暫停接單，請稍後再試。')) : esc(prevErr)}</div>
     <button class="btn" id="send"${n && !paused ? '' : ' disabled'}>${T('送出訂單')} $${t}</button>`;
 }
 function openItem(id, at = -1, up = 0) {
@@ -533,11 +533,16 @@ async function send() {
   };
   if (lp) base.lp = lp;
   if (POS) { base.src = 'pos'; if (S.paid) base.paid = true; }
+  if (navigator.onLine === false) { err.textContent = T('網路好像斷了，請確認連線後再按一次'); return; }
+  /* 防重複下單：同一份購物車重送時用同一個訂單編號，已經送到就不會再多一張 */
+  const sig = JSON.stringify([base.mode, base.table, base.pickL, base.note, base.lines.map(l => [l.i, l.c, l.q, l.o])]);
+  if (!S.pend || S.pend.sig !== sig || Date.now() - S.pend.at > 15 * 60000) { S.pend = { id: db.collection(`stores/${SID}/orders`).doc().id, sig, at: Date.now() }; saveC(); }
   btn.disabled = true; btn.textContent = T('送出中…');
-  const cref = db.doc(`stores/${SID}/counters/${day}`), oref = db.collection(`stores/${SID}/orders`).doc();
+  const cref = db.doc(`stores/${SID}/counters/${day}`), oref = db.doc(`stores/${SID}/orders/${S.pend.id}`);
   let no = '';
   try {
     await db.runTransaction(async tx => {
+      const ex = await tx.get(oref); if (ex.exists) { no = ex.data().no; return; }
       const c = await tx.get(cref); const n = c.exists ? (c.data().n || 0) + 1 : 1;
       no = 'A' + String(n).padStart(3, '0');
       if (c.exists) tx.update(cref, { n }); else tx.set(cref, { n });
@@ -545,9 +550,14 @@ async function send() {
     });
   } catch (e) {
     console.error(e);
-    err.textContent = STORE.accepting === false ? T('店家剛剛暫停接單了。') : T('送出失敗，請再按一次，或直接跟店員點餐');
-    btn.disabled = false; btn.textContent = `${T('送出訂單')} $${total()}`; return;
+    no = ''; /* 交易可能沒成功，單號要以資料庫裡真的有的為準 */
+    try { const ex = await oref.get(); if (ex.exists) no = ex.data().no; } catch (e2) { }
+    if (!no) {
+      err.textContent = STORE.accepting === false ? T('店家剛剛暫停接單了。') : T('送出失敗，請再按一次，或直接跟店員點餐');
+      btn.disabled = false; btn.textContent = `${T('送出訂單')} $${total()}`; return;
+    }
   }
+  S.pend = null; err.textContent = '';
   const o = { ...base, no, id: oref.id };
   S.cart = []; S.note = '';
   if (POS) {
@@ -709,6 +719,8 @@ function checkOrder(o) {
 function renderOwner() {
   pushWait();
   if (VIEW === 'kitchen') return renderKds();
+  if (VIEW === 'board') return renderBoard();
+  renderOb();
   const L = ORD, A = L.filter(o => o.st !== 4 && o.day === curDay);
   $('#snd').textContent = `提醒聲音：${sound ? '開' : '關'}`;
   $('#acc').textContent = STORE.accepting === false ? '目前暫停接單（按這裡恢復）' : '接單中（按這裡暫停）';
@@ -760,13 +772,13 @@ function renderSettings() {
   const l = STORE.loy || {}; $('#loy-on').checked = !!l.on;
   if (document.activeElement !== $('#loy-need')) $('#loy-need').value = Math.round(+l.need) || 10;
   if (document.activeElement !== $('#loy-gift')) $('#loy-gift').value = l.gift || '小菜一份';
-  $('#links').innerHTML = [['客人點餐（外帶、社群貼文用）', link(SID)], ['店家後台', link(SID, '&v=admin')], ['廚房出餐畫面', link(SID, '&v=kitchen')]].map(([n, u]) => `<div class="lk"><span>${n}</span><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></div>`).join('');
+  $('#links').innerHTML = [['客人點餐（外帶、社群貼文用）', link(SID)], ['店家後台', link(SID, '&v=admin')], ['廚房出餐畫面', link(SID, '&v=kitchen')], ['取餐叫號螢幕（放在櫃台或電視）', link(SID, '&v=board')], ['店員點餐', link(SID, '&v=pos')]].map(([n, u]) => `<div class="lk"><span>${n}</span><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></div>`).join('');
 }
 function qrSvg(text) { const qr = qrcode(0, 'M'); qr.addData(text); qr.make(); return qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
 function renderQr() {
   const n = Math.min(STORE.tables || 0, 60);
   const cards = [{ t: '外帶點餐', u: link(SID) }, ...Array.from({ length: n }, (_, i) => ({ t: `${i + 1} 號桌`, u: link(SID, `&t=${i + 1}`) }))];
-  $('#qrs').innerHTML = cards.map(c => `<div class="qcard"><b class="qn">${esc(STORE.name)}</b><div class="qimg">${qrSvg(c.u)}</div><b class="qt">${esc(c.t)}</b><span>手機掃碼點餐・免下載</span></div>`).join('');
+  $('#qrs').innerHTML = cards.map(c => `<div class="qcard"><b class="qn">${esc(STORE.name)}</b><div class="qimg">${qrSvg(c.u)}</div><b class="qt">${esc(c.t)}</b><span>手機掃碼點餐・免下載</span><span class="qhelp">不會用手機？請直接跟店員點餐</span></div>`).join('');
 }
 const MENU_PUSH = () => db.doc('stores/' + SID).update({ menu: clone(STORE.menu), cats: clone(STORE.cats), groups: clone(STORE.groups), updatedAt: FV.serverTimestamp() });
 let mt = 0;
@@ -801,7 +813,7 @@ async function savePic(id, u) {
 }
 function dropPic(id) { const at = Object.keys(PICDOCS).find(k => id in PICDOCS[k]); return at ? db.doc(`stores/${SID}/pics/${at}`).update({ [id]: FV.delete() }).then(() => db.doc('stores/' + SID).update({ picV: FV.increment(1) }).catch(e => console.error(e))) : Promise.resolve(); }
 let dirty = 0;
-function menuChanged() { GR = Object.fromEntries(STORE.groups.map(g => [g.id, g])); renderMenuAdmin(); clearTimeout(mt); dirty++; const mine = dirty; mt = setTimeout(() => MENU_PUSH().then(() => toast('菜單已更新')).catch(e => { console.error(e); toast('菜單沒存到，請檢查網路'); }).finally(() => { if (dirty === mine) dirty = 0; }), 500); }
+function menuChanged() { obMark('menu'); GR = Object.fromEntries(STORE.groups.map(g => [g.id, g])); renderMenuAdmin(); clearTimeout(mt); dirty++; const mine = dirty; mt = setTimeout(() => MENU_PUSH().then(() => toast('菜單已更新')).catch(e => { console.error(e); toast('菜單沒存到，請檢查網路'); }).finally(() => { if (dirty === mine) dirty = 0; }), 500); }
 
 /* 報表：每天結算成一份「日結」(stores/{店}/days/{日期})，報表只讀日結，不再每次讀 30 天全部訂單 */
 let DAYS = null;
@@ -991,6 +1003,63 @@ function bootPos() {
     bootCustomer();
   });
 }
+/* 開店範本：店家只要改店名、價格、營業時間就能開始用 */
+const TPL = {
+  noodle: () => { const b = normStore({ menu: clone(DEFMENU) }); return { menu: b.menu.map(({ g, ...m }) => m), cats: b.cats, groups: b.groups }; },
+  snack: () => ({
+    cats: [{ id: 'bento', n: '便當' }, { id: 'rice', n: '飯類' }, { id: 'side', n: '小菜' }, { id: 'soup', n: '湯品' }, { id: 'drink', n: '飲料' }],
+    groups: [{ id: 'g1', n: '飯量', m: 0, d: 1, o: [{ n: '正常', p: 0 }, { n: '少飯', p: 0 }, { n: '加飯', p: 10 }] }, { id: 'g2', n: '辣度', m: 0, o: [{ n: '不辣', p: 0 }, { n: '小辣', p: 0 }, { n: '大辣', p: 0 }] }, { id: 'g3', n: '加料', m: 1, o: [{ n: '加滷蛋', p: 15 }, { n: '加荷包蛋', p: 15 }] }, { id: 'g4', n: '份量', m: 0, d: 1, o: [{ n: '小碗', p: 0 }, { n: '大碗', p: 15 }] }, { id: 'g5', n: '冰塊', m: 0, d: 1, o: [{ n: '正常冰', p: 0 }, { n: '少冰', p: 0 }, { n: '去冰', p: 0 }] }],
+    menu: [
+      { id: 'b1', c: 'bento', n: '雞腿便當', d: '炸雞腿配三樣小菜', p: 120, tag: '招牌', gs: ['g1', 'g3'], a: { t: 'plate', a: '#c9782d', c: '#5aa04a' } },
+      { id: 'b2', c: 'bento', n: '排骨便當', d: '醃一晚的炸排骨', p: 100, gs: ['g1', 'g3'], a: { t: 'plate', a: '#a5612b', c: '#5aa04a' } },
+      { id: 'r1', c: 'rice', n: '滷肉飯', d: '肥瘦三比七，滷汁淋滿整碗', p: 35, tag: '人氣', gs: ['g4', 'g3'], a: { t: 'rice', a: '#7a3a17', c: '#f5c542' } },
+      { id: 'r2', c: 'rice', n: '雞肉飯', d: '手撕雞絲配雞油', p: 40, gs: ['g4'], a: { t: 'rice', a: '#e9c27a', c: '#f5c542' } },
+      { id: 's1', c: 'side', n: '燙青菜', d: '當日時蔬，淋肉燥', p: 35, rec: 1, gs: [], a: { t: 'small', a: '#4f9a3c', c: '#7a3a17', k: 'veg' } },
+      { id: 's2', c: 'side', n: '滷蛋', d: '滷汁浸一整晚', p: 15, rec: 1, gs: [], a: { t: 'small', a: '#8a4a1e', c: '#f5c542', k: 'egg' } },
+      { id: 's3', c: 'side', n: '海帶豆干', d: '冷盤，蒜香微辣', p: 30, gs: ['g2'], a: { t: 'small', a: '#34502a', c: '#a8763e', k: 'kelp' } },
+      { id: 't1', c: 'soup', n: '貢丸湯', d: '撒芹菜末', p: 30, rec: 1, gs: [], a: { t: 'bowl', a: '#e9dcc0', c: '#bfa57a', ball: 1 } },
+      { id: 't2', c: 'soup', n: '味噌湯', d: '豆腐海帶', p: 25, gs: [], a: { t: 'bowl', a: '#c9a46a', c: '#f4efe0' } },
+      { id: 'd1', c: 'drink', n: '紅茶', d: '古早味，大杯', p: 25, rec: 1, gs: ['g5'], a: { t: 'cup', a: '#8a3d12' } },
+      { id: 'd2', c: 'drink', n: '冬瓜茶', d: '自家熬煮', p: 25, gs: ['g5'], a: { t: 'cup', a: '#b8742c' } }
+    ]
+  }),
+  blank: () => ({ menu: [], cats: [{ id: 'c1', n: '主餐' }, { id: 'c2', n: '小菜' }, { id: 'c3', n: '飲料' }], groups: [] })
+};
+/* 後台的「開店準備」清單：做完的項目記在 stores.ob（只是提醒，不影響接單） */
+const OB = [
+  { k: 'info', t: '填地址和電話', d: '客人看得到，也方便外帶客人找到店。', go: '#sec-set', done: () => !!(STORE.addr && STORE.tel) },
+  { k: 'hours', t: '確認營業時間、午休和公休日', d: '打烊時客人就不能點內用，外帶只能預約營業時間。', go: '#sec-set' },
+  { k: 'menu', t: '把菜單和價格改成你家的', d: '範本菜單只是參考，改一道菜就算完成；價格都對的話按「價格都對」。', go: '#sec-menu', btn: '價格都對' },
+  { k: 'flow', t: '選接單方式', d: '直接進廚房、店員接單才進廚房，或先付款才進廚房。', go: '#sec-set' },
+  { k: 'qr', t: '印桌上的 QR 立牌', d: '每桌一張，掃了會自動帶入桌號。', go: '#sec-qr', btn: '印好了' },
+  { k: 'test', t: '用自己的手機試點一張', d: '掃 1 號桌的 QR 點一樣東西，看後台有沒有響、廚房有沒有出現。', go: '#sec-qr' }
+];
+const obHas = k => Array.isArray(STORE.ob) && STORE.ob.includes(k);
+const obDone = x => (x.done ? x.done() : false) || obHas(x.k);
+const obMark = k => { if (!STORE || obHas(k)) return; STORE.ob = [...(STORE.ob || []), k]; db.doc('stores/' + SID).update({ ob: FV.arrayUnion(k) }).catch(e => console.error(e)); };
+function renderOb() {
+  const el = $('#obox'); if (!el) return;
+  if (!obHas('test') && ORD.length) obMark('test');
+  const left = OB.filter(x => !obDone(x));
+  el.hidden = !left.length;
+  if (!left.length) return;
+  $('#obsum').textContent = `還差 ${left.length} 項就準備好了。範本已經幫你放好菜單、選項和桌號，只要改成你家的。`;
+  $('#oblist').innerHTML = OB.map((x, i) => { const ok = obDone(x); return `<li class="${ok ? 'done' : ''}"><span class="ck">${ok ? '✓' : i + 1}</span><div><b>${x.t}</b><span class="sample">${x.d}</span></div>${ok ? '' : `<span class="acts"><a class="btn ghost sm" href="${x.go}">去設定</a>${x.btn ? `<button class="btn ghost sm" data-ob="${x.k}">${x.btn}</button>` : ''}</span>`}</li>`; }).join('');
+}
+/* 取餐叫號螢幕（?v=board）：放在櫃台或電視，做好的單號放大顯示，還會念出來 */
+const BSEEN = {}, BHOT = {}; let bVoice = false, bFirst = true;
+function say(t) { try { if (!bVoice || !window.speechSynthesis) return; const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-TW'; u.rate = 0.9; speechSynthesis.speak(u); } catch (e) { } }
+function renderBoard() {
+  const today = ORD.filter(o => o.day <= curDay && o.st !== 4);
+  const cook = today.filter(o => o.st <= 1 && kOk(o)).sort((a, b) => a.t - b.t), ready = today.filter(o => o.st === 2).sort((a, b) => (b.rt || b.t) - (a.rt || a.t));
+  const fresh = ready.filter(o => !bFirst && BSEEN[o.id] !== 2);
+  today.forEach(o => { BSEEN[o.id] = o.st; }); bFirst = false;
+  if (fresh.length) { ding(true); fresh.forEach(o => { BHOT[o.id] = Date.now(); say(`${o.no.replace('A', 'A ')} 號，可以取餐了`); }); }
+  const num = (o, hot) => `<span class="bn${hot ? ' hot' : ''}">${esc(o.no)}</span>`;
+  $('#bcook').innerHTML = cook.map(o => num(o)).join('') || '<p class="bempty">—</p>';
+  $('#bready').innerHTML = ready.slice(0, 12).map(o => num(o, Date.now() - (BHOT[o.id] || 0) < 15000)).join('') || '<p class="bempty">—</p>';
+  const w = calcWait(); $('#bwait').textContent = cook.length ? `現在點餐大約 ${w.m} 分鐘` : '現在點餐很快就好';
+}
 function bindOwner() {
   document.addEventListener('click', e => {
     const t = e.target.closest('button,a'); if (!t) return; const ds = t.dataset;
@@ -1020,7 +1089,8 @@ function bindOwner() {
     if (t.id === 'acc') { const v = STORE.accepting === false; return db.doc('stores/' + SID).update({ accepting: v }).then(() => toast(v ? '已恢復接單' : '已暫停接單，客人那邊會看到提示')).catch(() => toast('沒存到，請檢查網路')); }
     if (t.id === 'signout') return auth.signOut().then(() => location.reload());
     if (t.id === 'fs') { document.documentElement.requestFullscreen?.().catch(() => { }); return; }
-    if (t.id === 'printQr') { $('#qrprint').innerHTML = $('#qrs').innerHTML; return window.print(); }
+    if (t.id === 'printQr') { $('#qrprint').innerHTML = $('#qrs').innerHTML; obMark('qr'); renderOb(); return window.print(); }
+    if (ds.ob) { obMark(ds.ob); renderOb(); return toast('好，這項完成了'); }
     if (t.id === 'copyAll') { const txt = [['時間', '單號', '方式', '顧客', '品項', '金額', '狀態'], ...ORD.map(rowCells)].map(r => r.join('\t')).join('\n'); navigator.clipboard?.writeText(txt).then(() => toast('已複製，可直接貼到試算表'), () => toast('這裡不能複製')); return; }
     if (t.id === 'csvAll') {
       t.disabled = true; t.textContent = '準備中…';
@@ -1036,7 +1106,7 @@ function bindOwner() {
       const pr = Math.round(+v('prep')); if (!(pr >= 1 && pr <= 60)) return toast('出餐時間請填 1～60 分鐘');
       const o2 = v('open2'), c2 = v('close2'); if ((o2 || c2) && !(okHM(o2) && okHM(c2))) return toast('第二段營業時間要兩格都填，例如 17:00 和 20:30；不需要就兩格都空白');
       const off = [...document.querySelectorAll('[data-off]')].filter(c => c.checked).map(c => +c.dataset.off); if (off.length >= 7) return toast('不能每天都公休');
-      return db.doc('stores/' + SID).update({ name: v('name').slice(0, 40), open: v('open'), close: v('close'), addr: v('addr').slice(0, 80), tel: v('tel').slice(0, 30), tables: tb, prep: pr, open2: o2, close2: c2, off, updatedAt: FV.serverTimestamp() }).then(() => toast('店家資料已更新')).catch(e => { console.error(e); toast('沒存到，請檢查格式或網路'); });
+      return db.doc('stores/' + SID).update({ name: v('name').slice(0, 40), open: v('open'), close: v('close'), addr: v('addr').slice(0, 80), tel: v('tel').slice(0, 30), tables: tb, prep: pr, open2: o2, close2: c2, off, updatedAt: FV.serverTimestamp() }).then(() => { toast('店家資料已更新'); obMark('hours'); renderOb(); }).catch(e => { console.error(e); toast('沒存到，請檢查格式或網路'); });
     }
     if (t.id === 'saveLoy') {
       const need = Math.round(+$('#loy-need').value), gift = $('#loy-gift').value.trim().slice(0, 30);
@@ -1071,7 +1141,7 @@ function bindOwner() {
   document.addEventListener('input', e => { const t = e.target; if (!t.dataset || !t.dataset.tr) return; const l = t.dataset.tr, k = t.dataset.k; STORE.i18n = STORE.i18n || { en: {}, ja: {} }; STORE.i18n[l] = STORE.i18n[l] || {}; STORE.i18n[l][k] = t.value; saveI18n(); });
   document.addEventListener('change', async e => {
     const t = e.target, ds = t.dataset;
-    if (t.name === 'flow') { const v = ['auto', 'confirm', 'pay'].includes(t.value) ? t.value : 'auto'; return db.doc('stores/' + SID).update({ flow: v, updatedAt: FV.serverTimestamp() }).then(() => toast({ auto: '已改成：下單直接進廚房', confirm: '已改成：店員接單才進廚房', pay: '已改成：收款後才進廚房' }[v])).catch(e => { console.error(e); toast('沒存到，請檢查網路'); renderSettings(); }); }
+    if (t.name === 'flow') { const v = ['auto', 'confirm', 'pay'].includes(t.value) ? t.value : 'auto'; return db.doc('stores/' + SID).update({ flow: v, updatedAt: FV.serverTimestamp() }).then(() => { toast({ auto: '已改成：下單直接進廚房', confirm: '已改成：店員接單才進廚房', pay: '已改成：收款後才進廚房' }[v]); obMark('flow'); renderOb(); }).catch(e => { console.error(e); toast('沒存到，請檢查網路'); renderSettings(); }); }
     if (t.id === 'picIn') {
       const f = t.files && t.files[0], id = picFor; if (!f || !id) return;
       if (!/^image\//.test(f.type)) return toast('請選一張照片');
@@ -1124,11 +1194,12 @@ function gate(title, text, err = '') {
   only('#gate'); $('#gateT').textContent = title; $('#gateP').textContent = text; $('#gateErr').textContent = err;
   $('#gateOut').hidden = !USER; $('#gateIn').hidden = !!USER;
 }
+$('#bstart').addEventListener('click', () => { unlock(); bVoice = true; $('#bstart').hidden = true; say('叫號聲音已開啟'); });
 $('#gateIn').addEventListener('click', () => { unlock(); auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => { $('#gateErr').textContent = e.code === 'auth/popup-closed-by-user' ? '' : '登入沒有成功，請再試一次'; }); });
 $('#gateOut').addEventListener('click', () => auth.signOut());
 
 function bootOwner() {
-  document.body.classList.add(VIEW === 'kitchen' ? 'kitchen' : 'boss');
+  document.body.classList.add(VIEW === 'kitchen' ? 'kitchen' : VIEW === 'board' ? 'board' : 'boss');
   let started = false, migrated = false;
   auth.onAuthStateChanged(async u => {
     USER = u;
@@ -1146,9 +1217,10 @@ function bootOwner() {
       baseT = STORE.name + (VIEW === 'kitchen' ? ' 廚房' : ' 後台'); if (!NEW.size) document.title = baseT;
       storeHero();
       if (VIEW === 'kitchen') { only('#kds'); $('#kname').textContent = STORE.name; }
+      else if (VIEW === 'board') { only('#board'); $('#bname').textContent = STORE.name; if (!$('#bqr').innerHTML) $('#bqr').innerHTML = qrSvg(link(SID)); }
       else { only('#store'); $('#posLink').href = link(SID, '&v=pos'); if (!$('#sec-menu').contains(document.activeElement) || document.activeElement.tagName === 'BUTTON') renderMenuAdmin(); renderSettings(); renderQr(); }
       renderOwner();
-      if (fresh) { const beat = () => db.doc(`stores/${SID}/hb/live`).set({ at: FV.serverTimestamp() }).catch(e => console.error(e)); beat(); setInterval(beat, 60000); keepAwake(); setInterval(() => { $('#sndtip').hidden = !sound || !!(ac && ac.state === 'running'); }, 1500); bindOwner(); subscribeOrders(); if (VIEW !== 'kitchen') { loadReport(); watchPics(() => renderMenuAdmin()); } setInterval(() => { if (VIEW === 'kitchen') renderKds(); pushWait(); }, 30000); }
+      if (fresh) { const beat = () => db.doc(`stores/${SID}/hb/live`).set({ at: FV.serverTimestamp() }).catch(e => console.error(e)); if (VIEW !== 'board') { beat(); setInterval(beat, 60000); } keepAwake(); setInterval(() => { $('#sndtip').hidden = !sound || !!(ac && ac.state === 'running'); }, 1500); bindOwner(); subscribeOrders(); if (VIEW === 'admin') { loadReport(); watchPics(() => renderMenuAdmin()); } setInterval(() => { if (VIEW === 'kitchen') renderKds(); if (VIEW === 'board') renderBoard(); pushWait(); }, 30000); }
     });
   });
 }
@@ -1178,7 +1250,7 @@ function bootPlatform() {
       try {
         if ((await ref.get()).exists) return toast('這個代號已經有人用了');
         const b = db.batch();
-        const sample = $('#p-sample').checked, base = sample ? normStore({ menu: clone(DEFMENU) }) : { menu: [], cats: [{ id: 'c1', n: '主餐' }, { id: 'c2', n: '小菜' }, { id: 'c3', n: '飲料' }], groups: [] };
+        const base = (TPL[$('#p-tpl').value] || TPL.noodle)();
         b.set(ref, { name: name.slice(0, 40), open: '11:00', close: '20:30', addr: '', tel: '', tables: 10, accepting: true, menu: base.menu.map(({ g, ...m }) => m), cats: base.cats, groups: base.groups, hot: [], hotDay: '', updatedAt: FV.serverTimestamp() });
         b.set(db.doc('acl/' + id), { owners });
         await b.commit(); ['#p-id', '#p-name', '#p-owners'].forEach(s => $(s).value = ''); toast(`已開好 ${name}`); loadStores();
@@ -1218,10 +1290,11 @@ function bootLegal(v) {
   document.title = (v === 'privacy' ? '隱私權政策' : '服務條款') + '｜' + (CFG.brand || '點餐平台');
 }
 
+document.querySelectorAll('.brand').forEach(e => { e.textContent = CFG.brand || e.textContent; });
 if (VIEW === 'platform') bootPlatform();
 else if (VIEW === 'privacy' || VIEW === 'terms') bootLegal(VIEW);
 else if (!SID) bootLanding();
-else if (VIEW === 'admin' || VIEW === 'kitchen') bootOwner();
+else if (VIEW === 'admin' || VIEW === 'kitchen' || VIEW === 'board') bootOwner();
 else if (VIEW === 'pos') bootPos();
 else bootCustomer();
 })();
