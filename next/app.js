@@ -1293,11 +1293,15 @@ async function loadStores() {
 /* =====================================================================
    首頁
    ===================================================================== */
+/* 介紹頁功能卡片的小圖示（自己畫的線條圖） */
+const LICONS = ['M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 20a2 2 0 0 0 4 0','M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M8.5 12l2.5 2.5 4.5-5','M4 7h9 M17 7h3 M4 17h3 M11 17h9 M17 7a2 2 0 1 1-4 0a2 2 0 1 1 4 0 M11 17a2 2 0 1 1-4 0a2 2 0 1 1 4 0','M4 11h16v2a7 7 0 0 1-7 7h-2a7 7 0 0 1-7-7z M2 11h20 M9 8c0-2 2-2 2-4 M14 8c0-2 2-2 2-4','M9 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8z M2 21a7 7 0 0 1 14 0 M19 8v6 M16 11h6','M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3','M3 5h18v12H3z M8 21h8 M12 17v4','M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18z M12 7v5l3 2','M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18','M3 19L8 5l5 14 M5 14h6 M14 19l3.5-9 3.5 9 M15.5 16h4','M3 6h18v12H3z M7.5 12h.01 M12 12h.01 M16.5 12h.01','M4 5h16v11H9l-5 4z M8 10h8','M9 6h11 M9 12h11 M9 18h11 M3.5 6l1.2 1.2 2-2.2 M3.5 12l1.2 1.2 2-2.2 M3.5 18l1.2 1.2 2-2.2','M3 8h18v11H3z M3 8l3-4h12l3 4 M15 13.5h3','M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18z M12 8v8 M8 12h8','M5 20v-8 M12 20V5 M19 20v-5 M3 20h18','M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h2v2h-2z M18 18h2v2h-2z M14 19h2 M19 14v2','M6 11h12v9H6z M8 11V8a4 4 0 0 1 8 0v3'];
 function bootLanding() {
   document.body.classList.add('land');
   hero(CFG.brand || '點餐平台', '', '小吃店、麵店的手機點餐系統・不抽成・不綁約');
   $('#shopN2').innerHTML = '尖峰不用喊單，<br>客人點完還想再來';
   const lh = $('#landing .lhero'); if (lh) { const btn = lh.querySelector('.lbtns'), desc = lh.querySelector('p:not(.kick):not(.lbtns)'); desc.className = 'ldesc'; $('#addr').after(desc, btn); lh.remove(); }
+  $('#big').innerHTML = '<figure class="phone hphone"><img src="img/shot-menu.webp" width="540" height="1169" alt="客人手機上的點餐畫面"></figure>'; $('#big').classList.add('ph');
+  document.querySelectorAll('#landing .feat > div').forEach((d, i) => { if (LICONS[i] && !d.querySelector('.fi')) d.insertAdjacentHTML('afterbegin', `<i class="fi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${LICONS[i]}"/></svg></i>`); });
   only('#landing');
   document.querySelectorAll('.demoLink').forEach(a => a.href = link(CFG.demoStore || 'demo'));
 }
