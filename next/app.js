@@ -700,7 +700,7 @@ function change(id, f, msg) {
 function rowCells(o) { return [hm(o.t), o.no, o.mode === 'dine' ? `內用 ${o.table}桌` : `外帶 ${o.pickL}`, o.mode === 'take' ? `${o.name} ${o.phone}` : '—', o.lines.map(l => `${l.n}×${l.q}`).join('、'), '$' + o.total, ST[o.st]]; }
 function sheetHTML(list) {
   const h = ['時間', '單號', '方式', '顧客', '品項', '金額', '狀態'];
-  return `<table class="sheetT"><tr><th></th>${h.map((_, i) => `<th>${'ABCDEFG'[i]}</th>`).join('')}</tr><tr><td>1</td>${h.map(x => `<td>${x}</td>`).join('')}</tr>${list.map((o, i) => `<tr><td>${i + 2}</td>${rowCells(o).map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`;
+  return `<table class="sheetT"><thead><tr>${h.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${list.map(o => `<tr class="r${o.st}">${rowCells(o).map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('') || '<tr><td colspan="7" class="sample">今天還沒有訂單</td></tr>'}</tbody></table>`;
 }
 /* 金額核對：價格是客人手機算的，有心人可能改；後台用目前的菜單再算一次，不一樣就提醒老闆 */
 function expectLine(l) {
@@ -726,7 +726,9 @@ function renderOwner() {
   $('#acc').textContent = STORE.accepting === false ? '目前暫停接單（按這裡恢復）' : '接單中（按這裡暫停）';
   $('#acc').className = 'btn sm' + (STORE.accepting === false ? '' : ' ghost');
   const unpaid = ORD.filter(o => o.st !== 4 && !o.paid && o.day <= curDay).reduce((a, o) => a + payAmt(o), 0);
-  $('#stats').innerHTML = `<div><b>${A.length}</b><span>今日訂單</span></div><div><b>${money(A.reduce((a, o) => a + o.total, 0))}</b><span>今日營業額</span></div><div><b>${L.filter(o => o.st < 2 && o.day <= curDay).length}</b><span>待處理</span></div><div><b>${money(A.reduce((a, o) => a + o.lines.reduce((b, l) => b + (l.up ? l.s : 0), 0), 0))}</b><span>加購推薦帶來</span></div><div><b>${calcWait().m} 分</b><span>客人看到的等候${calcWait().auto ? '（依今天出餐速度）' : '（依你設定的時間）'}</span></div><div><b>${money(unpaid)}</b><span>還沒收款</span></div>`;
+  $('#stats').innerHTML = `<div><b>${A.length}</b><span>今日訂單</span></div><div><b>${money(A.reduce((a, o) => a + o.total, 0))}</b><span>今日營業額</span></div><div><b>${L.filter(o => o.st < 2 && o.day <= curDay).length}</b><span>待處理</span></div><div><b>${money(A.reduce((a, o) => a + o.lines.reduce((b, l) => b + (l.up ? l.s : 0), 0), 0))}</b><span>加購推薦帶來</span></div><div><b>${calcWait().m} 分</b><span>等候時間<small>${calcWait().auto ? '依今天出餐速度' : '依你設定的時間'}</small></span></div><div><b>${money(unpaid)}</b><span>還沒收款</span></div>`;
+  const pend = L.filter(o => o.st < 2 && o.day <= curDay).length, upT = new Set(ORD.filter(o => o.st !== 4 && !o.paid && o.day <= curDay).map(o => o.mode === 'dine' ? 't' + o.table : o.id)).size;
+  [['#bdgO', pend], ['#bdgP', upT]].forEach(([q, n]) => { const e = $(q); if (e) { e.hidden = !n; e.textContent = n; } });
   $('#ocards').innerHTML = L.map(o => {
     const ed = editNo === o.id, id = esc(o.id), ck = checkOrder(o);
     return `<article class="oc s${o.st}${NEW.has(o.id) ? ' new' : ''}"><div class="och"><b>${esc(o.no)}</b><span class="pill">${o.mode === 'dine' ? `內用 ${esc(o.table)} 號桌` : `外帶 ${esc(o.pickL)} 取`}</span>${o.day > curDay ? '<span class="pill fut">明天的預約</span>' : o.day < curDay ? '<span class="pill">昨天的單</span>' : ''}${o.edited ? '<span class="pill">已修改</span>' : ''}${o.src === 'pos' ? '<span class="pill">店員點的</span>' : ''}${o.paid ? '<span class="pill paid">已收款</span>' : ''}${o.lp ? `<span class="pill">${o.lpd ? '已集點' : '要集點'}</span>` : ''}${ck ? '<span class="pill bad">金額不符</span>' : ''}<span class="pill s${o.st}">${ST[o.st]}</span></div>
@@ -1043,7 +1045,7 @@ function renderOb() {
   const left = OB.filter(x => !obDone(x));
   el.hidden = !left.length;
   if (!left.length) return;
-  $('#obsum').textContent = `還差 ${left.length} 項就準備好了。範本已經幫你放好菜單、選項和桌號，只要改成你家的。`;
+  $('#obsum').innerHTML = `<span class="obbar" aria-hidden="true"><i style="width:${Math.round((OB.length - left.length) / OB.length * 100)}%"></i></span>還差 ${left.length} 項就準備好了。範本已經幫你放好菜單、選項和桌號，只要改成你家的。`;
   $('#oblist').innerHTML = OB.map((x, i) => { const ok = obDone(x); return `<li class="${ok ? 'done' : ''}"><span class="ck">${ok ? '✓' : i + 1}</span><div><b>${x.t}</b><span class="sample">${x.d}</span></div>${ok ? '' : `<span class="acts"><a class="btn ghost sm" href="${x.go}">去設定</a>${x.btn ? `<button class="btn ghost sm" data-ob="${x.k}">${x.btn}</button>` : ''}</span>`}</li>`; }).join('');
 }
 /* 取餐叫號螢幕（?v=board）：放在櫃台或電視，做好的單號放大顯示，還會念出來 */
@@ -1056,8 +1058,8 @@ function renderBoard() {
   today.forEach(o => { BSEEN[o.id] = o.st; }); bFirst = false;
   if (fresh.length) { ding(true); fresh.forEach(o => { BHOT[o.id] = Date.now(); say(`${o.no.replace('A', 'A ')} 號，可以取餐了`); }); }
   const num = (o, hot) => `<span class="bn${hot ? ' hot' : ''}">${esc(o.no)}</span>`;
-  $('#bcook').innerHTML = cook.map(o => num(o)).join('') || '<p class="bempty">—</p>';
-  $('#bready').innerHTML = ready.slice(0, 12).map(o => num(o, Date.now() - (BHOT[o.id] || 0) < 15000)).join('') || '<p class="bempty">—</p>';
+  $('#bcook').innerHTML = cook.map(o => num(o)).join('') || '<p class="bempty">目前沒有</p>';
+  $('#bready').innerHTML = ready.slice(0, 12).map(o => num(o, Date.now() - (BHOT[o.id] || 0) < 15000)).join('') || '<p class="bempty">做好的號碼會顯示在這裡</p>';
   const w = calcWait(); $('#bwait').textContent = cook.length ? `現在點餐大約 ${w.m} 分鐘` : '現在點餐很快就好';
 }
 function bindOwner() {
@@ -1198,8 +1200,23 @@ $('#bstart').addEventListener('click', () => { unlock(); bVoice = true; $('#bsta
 $('#gateIn').addEventListener('click', () => { unlock(); auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => { $('#gateErr').textContent = e.code === 'auth/popup-closed-by-user' ? '' : '登入沒有成功，請再試一次'; }); });
 $('#gateOut').addEventListener('click', () => auth.signOut());
 
+/* 後台分頁：一次只看一個區塊，不用一直往下滑 */
+const SEC2TAB = { obox: 'orders', 'sec-orders': 'orders', 'sec-sheet': 'orders', 'sec-pay': 'pay', 'sec-report': 'report', 'sec-menu': 'menu', 'sec-loy': 'loy', 'sec-qr': 'qr', 'sec-set': 'set' };
+function setTab(t, target) {
+  if (document.body.dataset.tab !== 'all') document.body.dataset.tab = t;
+  document.querySelectorAll('.views a').forEach(a => { if (SEC2TAB[a.getAttribute('href').slice(1)] === t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  try { history.replaceState(null, '', location.pathname + location.search + '#' + (target || 'sec-' + t)); } catch (e) { }
+  const el = target && target !== 'sec-' + t && document.getElementById(target);
+  if (el) el.scrollIntoView(); else scrollTo(0, 0);
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#sec-"]'); if (!a || !document.body.classList.contains('boss')) return;
+  const id = a.getAttribute('href').slice(1); if (!SEC2TAB[id]) return;
+  e.preventDefault(); setTab(SEC2TAB[id], id);
+});
 function bootOwner() {
   document.body.classList.add(VIEW === 'kitchen' ? 'kitchen' : VIEW === 'board' ? 'board' : 'boss');
+  if (VIEW === 'admin') { const h = location.hash.slice(1); setTab(SEC2TAB[h] || 'orders', SEC2TAB[h] ? h : null); }
   let started = false, migrated = false;
   auth.onAuthStateChanged(async u => {
     USER = u;
@@ -1278,7 +1295,9 @@ async function loadStores() {
    ===================================================================== */
 function bootLanding() {
   document.body.classList.add('land');
-  hero(CFG.brand || '點餐平台', '小店的手機點餐系統', '不抽成・不綁約・即時接單');
+  hero(CFG.brand || '點餐平台', '', '小吃店、麵店的手機點餐系統・不抽成・不綁約');
+  $('#shopN2').innerHTML = '尖峰不用喊單，<br>客人點完還想再來';
+  const lh = $('#landing .lhero'); if (lh) { const btn = lh.querySelector('.lbtns'), desc = lh.querySelector('p:not(.kick):not(.lbtns)'); desc.className = 'ldesc'; $('#addr').after(desc, btn); lh.remove(); }
   only('#landing');
   document.querySelectorAll('.demoLink').forEach(a => a.href = link(CFG.demoStore || 'demo'));
 }

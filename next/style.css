@@ -421,7 +421,7 @@ html:lang(zh-Hant) .trnote{display:none}
 .psh .btn{width:auto;margin-left:auto}
 
 /* 12/25 第四輪：開店準備、叫號螢幕 */
-.obox{border:2px solid var(--red);border-radius:18px;padding:16px 18px;margin:12px 0}
+.obox{border:1px solid light-dark(#f1d888,#4a3d18);background:var(--soft);border-radius:18px;padding:16px 18px;margin:12px 0}
 .obox h2{margin:0 0 4px}
 #oblist{list-style:none;margin:10px 0 0;padding:0}
 #oblist li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px dashed var(--line);flex-wrap:wrap}
@@ -454,3 +454,100 @@ body.board .hero{display:none}
 #bqr svg{width:100%;height:auto;display:block}
 #bstart{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:auto;padding:0 28px;font-size:20px}
 @media (max-width:700px){.bcols{grid-template-columns:1fr}}
+
+/* ===== 第五輪：排版整理 ===== */
+/* 後台：上方改成精簡的固定列，分頁切換 */
+body.boss .hero{position:sticky;top:0;z-index:40;padding:10px max(16px,4vw);box-shadow:0 2px 10px rgba(0,0,0,.08)}
+body.boss .hero .in{grid-template-columns:1fr}
+body.boss .hero .in>div:not(.top),body.boss .hero .big{display:none}
+body.boss .views{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;max-width:100%}
+body.boss .views::-webkit-scrollbar{display:none}
+.views a{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.bdg{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--red);color:#fff;font-size:12px;font-weight:900;display:inline-grid;place-items:center;line-height:1}
+.bdg[hidden]{display:none}
+body.boss[data-tab=orders] #store [data-tab]:not([data-tab~=orders]),body.boss[data-tab=pay] #store [data-tab]:not([data-tab~=pay]),body.boss[data-tab=report] #store [data-tab]:not([data-tab~=report]),body.boss[data-tab=menu] #store [data-tab]:not([data-tab~=menu]),body.boss[data-tab=loy] #store [data-tab]:not([data-tab~=loy]),body.boss[data-tab=qr] #store [data-tab]:not([data-tab~=qr]),body.boss[data-tab=set] #store [data-tab]:not([data-tab~=set]){display:none!important}
+body.boss #store>[data-tab]:not(#obox):not(#stats){margin-top:24px}
+body.boss #store>.bar2+[data-tab],body.boss[data-tab=orders] #obox[hidden]+#stats{margin-top:8px}
+body.boss #store>.sec[data-tab]>h2,body.boss #store>.st[data-tab]>h2{font-size:24px}
+.bar2{background:var(--gray);border-radius:14px;padding:8px 8px 8px 14px;margin:16px 0 12px}
+.bar2 .acts{gap:6px}
+/* 數字卡片 */
+.stats{gap:10px;margin:8px 0 8px}
+.stats div{border:1px solid var(--line);border-top:4px solid var(--ink);border-radius:14px;padding:10px 14px 12px;background:var(--card)}
+.stats b{font-size:clamp(26px,4vw,38px)}
+.stats span{display:block;font-size:13px}
+.stats small{display:block;font-size:12px;opacity:.75}
+.obbar{display:block;height:8px;border-radius:99px;background:light-dark(#f3e3ad,#3a3018);overflow:hidden;margin:4px 0 8px}
+.obbar i{display:block;height:100%;background:#1f8a3b;border-radius:99px}
+.obox #oblist li{border-top-color:light-dark(#efdfae,#3a3018)}
+/* 今日訂單一覽：一般表格 */
+.sheetT{border:1px solid var(--line);border-radius:12px;border-collapse:separate;border-spacing:0;overflow:hidden}
+.sheetT th,.sheetT td{border:0;border-bottom:1px solid var(--line);padding:9px 12px}
+.sheetT th{background:var(--gray);color:var(--mut);font-weight:700;text-align:left}
+.sheetT td:first-child{background:none;color:inherit;text-align:left}
+.sheetT tr:nth-child(2) td{font-weight:400;background:none}
+.sheetT tbody tr:last-child td{border-bottom:0}
+.sheetT tr.r4 td{color:var(--mut);text-decoration:line-through}
+/* 菜單管理：每道菜一張卡片，寬螢幕兩欄 */
+#mlist .mcat{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:10px;margin-bottom:8px}
+#mlist .mcat h3{grid-column:1/-1;margin:22px 0 0;font-size:18px;display:flex;align-items:center;gap:8px}
+#mlist .mcat h3::before{content:"";width:6px;height:20px;border-radius:3px;background:var(--yel)}
+#mlist .mrow{border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--card);grid-template-columns:auto auto auto minmax(0,1fr) 88px;align-content:start;gap:8px 12px}
+#mlist .mrow>input[data-mf=n]{grid-column:1/5;font-weight:700}
+#mlist .mrow>input[data-mf=p]{grid-column:5}
+#mlist .mrow .mx{order:-1;grid-column:1/-1}
+#mlist .mrow .d{font-size:15px}
+#mlist .mrow>.sw{order:1;font-size:14px}
+#mlist .mrow>.lnk{order:1;grid-column:5;justify-self:end}
+#mlist .mrow>.mopts{order:2}
+.box{background:var(--card)}
+.gcard{border-radius:12px}
+/* 客人頁：語言和大字放一列 */
+#ctools{justify-content:space-between;margin-top:12px}
+#ctools .seg button{min-height:34px;font-size:13px;padding:0 12px}
+#ctools .chip{min-height:34px;font-size:13px}
+/* 介紹頁 */
+body.land .hero h1{font-size:clamp(30px,5.4vw,50px);max-width:13em;line-height:1.15}
+body.land .hero #addr{font-weight:700;opacity:.8;margin-top:0;order:-1}
+body.land .hero .ldesc{font-size:16px;max-width:36em;margin-top:12px}
+body.land .hero .lbtns{margin:18px 0 0}
+body.land .hero .lbtns .btn{width:auto;display:inline-flex;align-items:center;padding:0 24px;text-decoration:none;background:#1d1a16;color:#ffc93c;border-color:#1d1a16}
+body.land .hero .in>div:not(.top):not(.big){display:flex;flex-direction:column}
+body.land .hero .in>div:not(.top):not(.big) h1{order:-1}
+body.land .hero .in>div:not(.top):not(.big) #addr{order:-2}
+.lsub{color:var(--mut);margin:-4px 0 8px}
+.fgrp{margin:18px 0 26px}
+.fgrp h4{font-size:15px;font-weight:900;margin:0 0 10px;display:inline-block;padding:4px 12px;border-radius:999px;background:var(--gray)}
+.fgrp .feat{margin:0;gap:12px}
+.fgrp .feat div{border:1px solid var(--line);border-top:4px solid var(--yel);border-radius:14px;padding:12px 14px;background:var(--card)}
+.fgrp.g1 .feat div{border-top-color:var(--red)}
+.fgrp.g2 .feat div{border-top-color:#1f8a3b}
+.fgrp .feat b{font-size:17px}
+.case{border:0;background:var(--soft)}
+.pains div{border-top:4px solid var(--ink)}
+/* 叫號螢幕：沒有號碼時的提示 */
+.bempty{font-size:clamp(18px,2.2vw,28px);opacity:.45;margin:8px 0}
+body.land .hero .in{max-width:calc(1000px - 2 * max(16px,5vw))}
+body.land .hero p:has(#hours){display:none}
+body.land .hero .lbtns .btn{white-space:nowrap}
+@media(max-width:700px){body.land .hero .big{display:none}body.land .hero .in{grid-template-columns:1fr}}
+.pcards{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))!important}
+.psh .btn{min-height:34px;padding:0 12px;font-size:13px}
+#landing>.lh:first-child{margin-top:4px}
+#oblist li.done{padding:6px 0}
+#oblist li.done .sample{display:none}
+#oblist li.done .ck{width:24px;height:24px;font-size:13px}
+.stats div:nth-child(3),.stats div:nth-child(4){border-color:var(--line)}
+.stats div:nth-child(3){border-top-color:var(--red)}.stats div:nth-child(4){border-top-color:#1f8a3b}
+#board{height:100vh;min-height:0;overflow:hidden}
+.bcols{min-height:0}
+.bcol{overflow:hidden;display:flex;flex-direction:column}
+.bnums{display:grid;gap:12px;align-content:start}
+#bcook{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+#bcook .bn{font-size:clamp(24px,3vw,42px);text-align:center;padding:6px 8px;color:#e9e3d8}
+#bready{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+#bready .bn{text-align:center;padding:8px 10px}
+.bnums .bempty{grid-column:1/-1}
+.bn.hot{transform-origin:center}
+.views a{flex:none}
+@media(max-width:600px){.bar2{padding:10px}.bar2 .acts{display:grid;grid-template-columns:1fr 1fr;width:100%}.bar2 .acts .btn{width:100%;padding:0 8px;font-size:14px}body.boss #store{padding-top:0}.bar2{margin-top:12px}}
