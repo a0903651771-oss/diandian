@@ -616,3 +616,15 @@ body.netoff #kgrid,body.netoff #ocards{opacity:.55}
 #gateP{white-space:pre-line}
 .seg[hidden]{display:none!important}
 @media(max-width:600px){body.boss .views{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}body.boss .views a{justify-content:center;padding:0 4px}}
+
+.kc.kgone{border:3px solid #ff6b5b;background:#3a1714}
+.kc.kgone ul{opacity:.5;text-decoration:line-through}
+.kwhy{margin:6px 0;font-weight:900;color:#ffb3a8;font-size:17px}
+.kc.kchg{outline:3px solid #ffc93c}
+.kc.kchg .kwhy{color:#ffc93c}
+.kwhy .lnk{color:inherit;margin-left:8px}
+.klater{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;background:#2a2620;border-radius:14px;padding:12px 16px;color:#d9d2c5}
+.klater span{background:rgba(255,255,255,.08);padding:4px 10px;border-radius:999px}
+details.fin{grid-column:1/-1;margin-top:8px}
+details.fin>summary{cursor:pointer;font-weight:900;color:var(--mut);min-height:44px;display:flex;align-items:center}
+details.fin[open]{display:grid;gap:12px}
