@@ -551,12 +551,12 @@ async function send() {
   const cref = db.doc(`stores/${SID}/counters/${day}`), oref = db.doc(`stores/${SID}/orders/${S.pend.id}`);
   let no = '';
   /* 很多人同時送出時，搶不到單號的人會被擋下來：等一下下再試，最多 8 次，都用同一個訂單編號，不會變兩張 */
-  const t0 = Date.now(); let netTries = 0;
+  const t0 = Date.now(); let netTries = 0, exPick = null;
   const limit = (pr, ms) => Promise.race([pr, new Promise((_, rj) => setTimeout(() => rj(Object.assign(new Error('timeout'), { code: 'deadline-exceeded' })), ms))]);
   for (let k = 0; k < 8 && !no && Date.now() - t0 < 14000; k++) {
     try {
       await limit(db.runTransaction(async tx => {
-        const ex = await tx.get(oref); if (ex.exists) { no = ex.data().no; return; }
+        const ex = await tx.get(oref); if (ex.exists) { no = ex.data().no; exPick = ex.data().pickL; return; }
         const c = await tx.get(cref); const n = c.exists ? (c.data().n || 0) + 1 : 1;
         no = 'A' + String(n).padStart(3, '0');
         if (c.exists) tx.update(cref, { n }); else tx.set(cref, { n });
@@ -565,7 +565,7 @@ async function send() {
     } catch (e) {
       console.error(e);
       no = ''; /* 交易可能沒成功，單號要以資料庫裡真的有的為準 */
-      try { const ex = await limit(oref.get(), 3000); if (ex.exists) no = ex.data().no; } catch (e2) { }
+      try { const ex = await limit(oref.get(), 3000); if (ex.exists) { no = ex.data().no; exPick = ex.data().pickL; } } catch (e2) { }
       if (!no && (STORE.accepting === false || navigator.onLine === false)) break;
       if (!no && !['permission-denied', 'aborted', 'failed-precondition'].includes(e.code) && ++netTries > 1) break; /* 網路問題：最多再試一次 */
       if (!no) await new Promise(r => setTimeout(r, 100 + Math.random() * (300 + k * 150)));
@@ -577,7 +577,7 @@ async function send() {
     renderCart(); return;
   }
   S.pend = null; err.textContent = '';
-  const o = { ...base, no, id: oref.id };
+  const o = { ...base, ...(exPick != null ? { pickL: exPick } : {}), no, id: oref.id }; /* 之前那次其實有存到：照資料庫裡的取餐時間顯示 */
   S.cart = []; S.note = '';
   if (POS) {
     S.name = ''; S.phone = ''; S.lphone = ''; S.lon = false; S.paid = false; saveC();
