@@ -296,7 +296,7 @@ function normStore(x) {
   if (!Array.isArray(x.cats) || !x.cats.length) { x.cats = C.map(([id, n]) => ({ id, n })); x._legacy = 1; }
   if (!Array.isArray(x.groups)) { const { groups, map } = legacyGroups(); x.groups = groups; x.menu.forEach(m => { if (!Array.isArray(m.gs)) m.gs = map[m.g] || []; }); x._legacy = 1; }
   x.cats = x.cats.filter(c => c && c.id).map(c => ({ id: String(c.id).replace(/[^\w-]/g, '').slice(0, 30), n: String(c.n ?? '').slice(0, 20) }));
-  x.groups = x.groups.filter(g => g && g.id).map(g => ({ id: String(g.id).replace(/[^\w-]/g, '').slice(0, 30), n: String(g.n ?? '').slice(0, 20), m: g.m ? 1 : 0, ...(g.d ? { d: 1 } : {}), o: (Array.isArray(g.o) ? g.o : []).slice(0, 20).map(o => ({ n: String(o?.n ?? '').slice(0, 20), p: Math.max(0, Math.round(+o?.p || 0)), ...(o?.x ? { x: String(o.x).slice(0, 10) } : {}) })).filter(o => o.n) }));
+  x.groups = x.groups.filter(g => g && g.id).map(g => ({ ...(+g.pt > 0 ? { pt: +g.pt } : {}), id: String(g.id).replace(/[^\w-]/g, '').slice(0, 30), n: String(g.n ?? '').slice(0, 20), m: g.m ? 1 : 0, ...(g.d ? { d: 1 } : {}), o: (Array.isArray(g.o) ? g.o : []).slice(0, 20).map(o => ({ n: String(o?.n ?? '').slice(0, 20), p: Math.max(0, Math.round(+o?.p || 0)), ...(o?.x ? { x: String(o.x).slice(0, 10) } : {}) })).filter(o => o.n) }));
   const tmap = v => { const o = {}; if (v && typeof v === 'object' && !Array.isArray(v)) Object.entries(v).slice(0, 400).forEach(([k, t]) => { if (typeof t === 'string' && t.trim()) o[String(k).slice(0, 80)] = t.slice(0, 80); }); return o; };
   x.i18n = { en: tmap(x.i18n && x.i18n.en), ja: tmap(x.i18n && x.i18n.ja) };
   x.off = Array.isArray(x.off) ? [...new Set(x.off.map(Number).filter(i => i >= 0 && i <= 6))] : [];
@@ -891,6 +891,9 @@ let mt = 0;
 function editMenu(fn, msg) {
   const prev = clone({ menu: STORE.menu, cats: STORE.cats, groups: STORE.groups });
   if (fn() === false) return;
+  const t = Math.round(nowS()); /* 改價時把時間記在那道菜或選項組上，判斷可疑單只看有點到的 */
+  STORE.menu.forEach(m => { const q = prev.menu.find(x => x.id === m.id); if (q && +q.p !== +m.p) m.pt = t; });
+  STORE.groups.forEach(g => { const q = prev.groups.find(x => x.id === g.id); if (q && JSON.stringify(q.o.map(o => [o.n, +o.p])) !== JSON.stringify(g.o.map(o => [o.n, +o.p]))) g.pt = t; });
   menuChanged();
   if (msg) setUndo(msg, () => { Object.assign(STORE, prev); menuChanged(); });
 }
@@ -1087,7 +1090,7 @@ function renderKds() {
   showAlert();
 }
 /* 結帳：同一桌還沒收錢的單合在一起，一次收款；外帶一張一張收 */
-const priceOld = o => STORE.updatedAt && o.t < toMs(STORE.updatedAt); /* 菜單是在下單後才改的 */
+const priceOld = o => o.lines.some(l => { const m = l.i && STORE.menu.find(x => x.id === l.i); return m && (+m.pt > o.t || (m.gs || []).some(g => +GR[g]?.pt > o.t)); }); /* 單子裡有點到的菜，是在下單後才改價的 */
 const payAmt = o => { const c = checkOrder(o); return c && !priceOld(o) ? c.exp : o.total; }; /* 下單後才改價：照單上的金額收 */
 /* 已收款的單：記下實收 pa。之後改單或取消，算出要補收（正）或要退（負）多少；舊單沒有 pa 就不算 */
 const owe = o => !o.paid || o.pa == null ? 0 : o.st === 4 ? -o.pa : o.total - o.pa; /* pa＝收款時這張單的金額；之後改單才會有差額，改菜單價格不影響 */
@@ -1109,24 +1112,24 @@ function renderPay() {
 document.addEventListener('input', e => { if (e.target.id === 'clFloat' || e.target.id === 'clDrawer') renderClose(); });
 let PM = localStorage.getItem('dd_pm') === 'other' ? 'other' : 'cash';
 let CLX = [], clxAt = 0;
-/* 關帳從今天開門算（跨夜營業的店從昨天開門算）；同一天再存一次會取代前一次 */
-function closeStart() {
-  const { wd } = tpParts(), mid = Date.parse(`${curDay}T00:00:00+08:00`), y = daySegs(wd - 1).filter(([a, b]) => b > 1440);
-  return y.length ? mid - 1440 * 60000 + Math.min(...y.map(([a]) => a)) * 60000 : mid;
-}
+/* 關帳的「營業日」：每天從開門前 1 小時算到隔天開門前 1 小時（跨夜營業、過午夜才關帳都算前一天）；公休日從 0 點算 */
+function bizStart(d) { const wd = new Date(`${d}T12:00:00+08:00`).getUTCDay(), sg = daySegs(wd), mid = Date.parse(`${d}T00:00:00+08:00`); return sg.length ? mid + Math.max(0, Math.min(...sg.map(([a]) => a)) - 60) * 60000 : mid; }
+function closeDay() { const today = tzDay(); return nowS() >= bizStart(today) ? today : dayAdd(today, -1); }
+function closeStart() { return bizStart(closeDay()); }
+function closeEnd() { return bizStart(dayAdd(closeDay(), 1)); }
 /* 後台平常只留昨天沒做完的單，關帳另外查一次昨天和今天的全部訂單 */
-async function loadCloseOrders() { clxAt = Date.now(); try { CLX = (await db.collection(`stores/${SID}/orders`).where('day', '>=', dayAdd(curDay, -1)).get()).docs.map(x => norm(x.id, x.data())); } catch (e) { console.error(e); } renderClose(); }
+async function loadCloseOrders() { clxAt = Date.now(); try { CLX = (await db.collection(`stores/${SID}/orders`).where('day', '>=', dayAdd(closeDay(), -1)).get()).docs.map(x => norm(x.id, x.data())); } catch (e) { console.error(e); } renderClose(); }
 document.addEventListener('toggle', e => { if (e.target.id === 'closebox' && e.target.open) loadCloseOrders(); }, true);
 function renderClose() {
   const el = $('#closebox'); if (!el) return;
   $('#pmSeg').innerHTML = [['cash', '現金'], ['other', '其他（轉帳、行動支付、刷卡）']].map(([k, n]) => `<button class="chip" data-pm="${k}" aria-pressed="${PM === k}">${n}</button>`).join('');
-  const mp = new Map(CLX.map(o => [o.id, o])); ORD.forEach(o => mp.set(o.id, o)); const cs = closeStart();
-  const T0 = [...mp.values()].filter(o => o.t >= cs && o.day <= curDay), ok = T0.filter(o => o.st !== 4);
+  const mp = new Map(CLX.map(o => [o.id, o])); ORD.forEach(o => mp.set(o.id, o)); const cs = closeStart(), ce = closeEnd(), cd = closeDay();
+  const T0 = [...mp.values()].filter(o => o.t >= cs && o.t < ce && o.day <= dayAdd(cd, 1)), ok = T0.filter(o => o.st !== 4);
   const sum = L => L.reduce((a, o) => a + (o.pa ?? payAmt(o)), 0), cash = ok.filter(o => o.paid && o.pm === 'cash'), other = ok.filter(o => o.paid && o.pm !== 'cash'), un = ok.filter(o => !o.paid), cx = T0.filter(o => o.st === 4), ed = T0.filter(o => o.edited), od = T0.filter(o => owe(o));
   const fl = +$('#clFloat').value || 0, dr = $('#clDrawer').value === '' ? null : +$('#clDrawer').value, diff = dr == null ? null : dr - fl - sum(cash);
-  $('#closeSum').innerHTML = `<div class="crow"><span>已收現金</span><b>$${sum(cash)}</b><small>${cash.length} 張</small></div><div class="crow"><span>已收其他</span><b>$${sum(other)}</b><small>${other.length} 張</small></div><div class="crow${un.length ? ' bad' : ''}"><span>還沒收款</span><b>$${sum(un)}</b><small>${un.length} 張</small></div><div class="crow"><span>取消</span><b>${cx.length} 張</b><small>$${cx.reduce((a, o) => a + o.total, 0)}</small></div><div class="crow"><span>改過的單</span><b>${ed.length} 張</b><small></small></div>${od.length ? `<div class="crow bad"><span>補收／退款還沒處理</span><b>${od.length} 張</b><small></small></div>` : ''}`;
+  $('#closeSum').innerHTML = `<p class="cday">關 ${+cd.slice(5, 7)}/${+cd.slice(8)} 的帳（${hm(cs)} 起）</p><div class="crow"><span>已收現金</span><b>$${sum(cash)}</b><small>${cash.length} 張</small></div><div class="crow"><span>已收其他</span><b>$${sum(other)}</b><small>${other.length} 張</small></div><div class="crow${un.length ? ' bad' : ''}"><span>還沒收款</span><b>$${sum(un)}</b><small>${un.length} 張</small></div><div class="crow"><span>取消</span><b>${cx.length} 張</b><small>$${cx.reduce((a, o) => a + o.total, 0)}</small></div><div class="crow"><span>改過的單</span><b>${ed.length} 張</b><small></small></div>${od.length ? `<div class="crow bad"><span>補收／退款還沒處理</span><b>${od.length} 張</b><small></small></div>` : ''}`;
   $('#closeDiff').innerHTML = diff == null ? '<span class="sample">填抽屜裡實際的現金，就會算出差多少。</span>' : diff === 0 ? '<b class="okc">現金剛好對上 ✓</b>' : `<b class="badc">現金${diff > 0 ? '多' : '少'} $${Math.abs(diff)}</b><span class="sample">（應有 $${fl + sum(cash)}＝開店零錢 $${fl}＋已收現金 $${sum(cash)}）</span>`;
-  return { cash: sum(cash), cashN: cash.length, other: sum(other), otherN: other.length, unpaid: sum(un), unpaidN: un.length, cancelN: cx.length, editedN: ed.length, float: fl, drawer: dr, diff };
+  return { day: cd, cash: sum(cash), cashN: cash.length, other: sum(other), otherN: other.length, unpaid: sum(un), unpaidN: un.length, cancelN: cx.length, editedN: ed.length, float: fl, drawer: dr, diff };
 }
 function setPaid(ids, v, msg) {
   const pairs = ids.map(id => O(id)).filter(Boolean).map(o => { const prev = clone(o); o.paid = v; if (v) { const a = payAmt(o); o.total = a; o.pa = a; o.pm = PM; } /* 金額被改過的單：照應收金額收，單上的金額也改成一樣 */ else { delete o.pa; delete o.pm; } if (v && o.st === 0 && FLOW() !== 'auto') o.st = 1; return [o.id, prev, clone(o)]; });
@@ -1342,7 +1345,7 @@ function bindOwner() {
     if (ds.payo) { const o = O(ds.payo); if (!o) return; return setPaid([o.id], true, `${o.no} 已收款`); }
     if (ds.advpay) { const o = O(ds.advpay); if (!o) return; return change(ds.advpay, x => { x.st = 1; x.paid = true; }, `${o.no} 已收款，送進廚房`); }
     if (ds.pm) { PM = ds.pm; localStorage.setItem('dd_pm', PM); return renderClose(); }
-    if (t.id === 'clSave') { const r = renderClose(); if (r.drawer == null) return toast('請先填抽屜裡的現金'); return db.doc(`stores/${SID}/days/${curDay}`).set({ close: { ...r, by: (USER?.email || '').toLowerCase(), at: FV.serverTimestamp() } }, { merge: true }).then(() => toast(r.diff === 0 ? '已關帳，現金剛好' : `已關帳，現金${r.diff > 0 ? '多' : '少'} $${Math.abs(r.diff)}，紀錄存好了`)).catch(() => toast('沒存到，請檢查網路')); }
+    if (t.id === 'clSave') { const r = renderClose(); if (r.drawer == null) return toast('請先填抽屜裡的現金'); return db.doc(`stores/${SID}/days/${r.day}`).set({ close: { ...r, by: (USER?.email || '').toLowerCase(), at: FV.serverTimestamp() } }, { merge: true }).then(() => toast(r.diff === 0 ? '已關帳，現金剛好' : `已關帳，現金${r.diff > 0 ? '多' : '少'} $${Math.abs(r.diff)}，紀錄存好了`)).catch(() => toast('沒存到，請檢查網路')); }
     if (ds.settle) { const o = O(ds.settle); if (!o || !owe(o)) return; const d = owe(o); return change(ds.settle, x => { if (x.st === 4) { x.paid = false; delete x.pa; } else x.pa = x.total; }, `${o.no} ${d > 0 ? `已補收 $${d}` : `已退 $${-d}`}`); }
     if (ds.mv) { mvNo = ds.mv; askNo = null; editNo = null; return renderOwner(); }
     if (t.hasAttribute('data-mv-no')) { mvNo = null; return renderOwner(); }

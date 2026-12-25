@@ -657,3 +657,5 @@ details.fin[open]{display:grid;gap:12px}
 
 .kc.khold{border:3px dashed #ffc93c;background:#332a12}
 .kc.khold .kwhy{color:#ffc93c}
+
+.cday{grid-column:1/-1;margin:0;font-weight:900}
