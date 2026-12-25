@@ -534,9 +534,9 @@ async function send() {
     if (!okPhone(ph)) { err.textContent = T('集點要填正確的手機號碼，或取消勾選集點'); (S.mode === 'take' ? $('#cphone') : $('#lphone'))?.focus(); return; }
     try { lp = await lkey(ph); } catch (e) { console.error(e); lp = ''; }
   }
-  const s = pickList(), pk = S.mode === 'take' ? (S.pick && s.includes(S.pick) ? S.pick : s[0]) : '', day = S.mode === 'take' ? slotDay(pk) : tzDay(), w = POS ? null : waitNow();
+  const s = pickList(), pk = S.mode === 'take' ? (S.pick && s.includes(S.pick) ? S.pick : s[0]) : '', asap = !POS && S.mode === 'take' && pk === s[0] && !String(pk).startsWith('明天') && isOpen(new Date(nowS())), /* 營業中選「最快」才算現做；開門前選的照預約時間 */ day = S.mode === 'take' ? slotDay(pk) : tzDay(), w = POS ? null : waitNow();
   const base = {
-    mode: S.mode, table: S.mode === 'dine' ? String(S.table).slice(0, 6) : '', pickL: !POS && S.mode === 'take' && pk === s[0] && !String(pk).startsWith('明天') ? '最快 ' + pk : pk,
+    mode: S.mode, table: S.mode === 'dine' ? String(S.table).slice(0, 6) : '', pickL: asap ? '最快 ' + pk : pk,
     name: S.mode === 'take' ? S.name.trim().slice(0, 30) : '', phone: S.mode === 'take' ? S.phone.trim().slice(0, 20) : '', note: S.note.trim().slice(0, 300), st: 0, day,
     lines: S.cart.map(l => ({ i: l.id, c: l.ch, n: B(l.id).n, o: [optTxt(l), l.nt ? '備註：' + l.nt : ''].filter(Boolean).join('、').slice(0, 160), q: l.q, s: unit(l) * l.q, up: l.up ? 1 : 0 })),
     total: total()
@@ -545,7 +545,7 @@ async function send() {
   if (POS) { base.src = 'pos'; if (S.paid) base.paid = true; }
   if (navigator.onLine === false) { err.textContent = T('網路好像斷了，請確認連線後再按一次'); return; }
   /* 防重複下單：同一份購物車重送時用同一個訂單編號，已經送到就不會再多一張 */
-  const sig = JSON.stringify([base.mode, base.table, base.pickL, base.note, base.lines.map(l => [l.i, l.c, l.q, l.o])]);
+  const sig = JSON.stringify([base.mode, base.table, asap ? '最快' : base.pickL, base.note, base.lines.map(l => [l.i, l.c, l.q, l.o])]);
   if (!S.pend || S.pend.sig !== sig || Date.now() - S.pend.at > 15 * 60000) { S.pend = { id: db.collection(`stores/${SID}/orders`).doc().id, sig, at: Date.now() }; saveC(); }
   SENDING = true; { const b = $('#send'); if (b) { b.disabled = true; b.textContent = T('送出中…'); } }
   const cref = db.doc(`stores/${SID}/counters/${day}`), oref = db.doc(`stores/${SID}/orders/${S.pend.id}`);
