@@ -418,7 +418,7 @@ function spy() {
 }
 function renderCart() {
   S.cart = S.cart.filter(l => B(l.id));
-  const n = count(), t = total(), s = pickList(), paused = STORE.accepting === false, prevErr = n && !paused ? ($('#err')?.textContent || '') : ''; /* 店家資料更新時保留錯誤訊息 */
+  const n = count(), t = total(), s = pickList(), paused = STORE.accepting === false, prevErr = n && !paused ? SERR : ''; /* 店家資料更新時保留錯誤訊息 */
   $('#bar').hidden = !n;
   $('#barbtn').innerHTML = `<span class="n">${n}</span><span>${T('查看購物車')}</span><span>$${t}</span>`;
   const who = S.mode === 'dine'
@@ -444,7 +444,7 @@ function renderCart() {
     ${w && n ? `<div class="waitc">${waitTxt(w)}</div>` : ''}
     ${POS ? `<label class="sw paidsw"><input type="checkbox" id="posPaid"${S.paid ? ' checked' : ''}>已經收款（先付錢的客人勾這個）</label>` : `<div class="pay">${T('付款方式')}：${FLOW() === 'pay' ? T('先到櫃台付款，付款後才開始做') : (S.mode === 'dine' ? T('用餐後櫃檯結帳') : T('取餐時付款')) + (FLOW() === 'confirm' ? '，' + T('店員確認後才會開始做') : '')}</div>`}
     <div class="err" id="err">${paused ? (POS ? '目前是「暫停接單」，請先回後台按恢復接單。' : T('店家目前暫停接單，請稍後再試。')) : esc(prevErr)}</div>
-    <button class="btn" id="send"${n && !paused ? '' : ' disabled'}>${T('送出訂單')} $${t}</button>`;
+    <button class="btn" id="send"${n && !paused && !SENDING ? '' : ' disabled'}>${SENDING ? T('送出中…') : `${T('送出訂單')} $${t}`}</button>`;
 }
 function openItem(id, at = -1, up = 0) {
   const m = B(id); if (!m || isOut(m)) return; editAt = at;
@@ -498,8 +498,10 @@ function renderLoy() {
   const full = LP >= ly.need, g = esc(TX(ly.gift));
   el.innerHTML = `<div class="loyc"><div class="mh"><b>${T('我的集點卡')}</b><button class="x" data-unloy aria-label="${T('這支手機不再顯示集點卡')}">×</button></div>${dots(Math.min(LP, ly.need), ly.need)}<p class="tmsg${full ? ' go' : ''}">${full ? T('集滿了！結帳時跟店員說要兌換{g}', { g }) : T('目前 {p} 點，再 {r} 點就送{g}', { p: LP, r: ly.need - LP, g })}</p></div>`;
 }
+let SENDING = false, SERR = '';
 async function send() {
-  const err = $('#err'), btn = $('#send');
+  if (SENDING) return;
+  const err = { set textContent(v) { SERR = v; const e = $('#err'); if (e) e.textContent = v; } }; SERR = '';
   if (!S.cart.length || STORE.accepting === false) return;
   unlock();
   const wait = Math.ceil((20000 - (Date.now() - (+S.lastSent || 0))) / 1000);
@@ -537,25 +539,31 @@ async function send() {
   /* 防重複下單：同一份購物車重送時用同一個訂單編號，已經送到就不會再多一張 */
   const sig = JSON.stringify([base.mode, base.table, base.pickL, base.note, base.lines.map(l => [l.i, l.c, l.q, l.o])]);
   if (!S.pend || S.pend.sig !== sig || Date.now() - S.pend.at > 15 * 60000) { S.pend = { id: db.collection(`stores/${SID}/orders`).doc().id, sig, at: Date.now() }; saveC(); }
-  btn.disabled = true; btn.textContent = T('送出中…');
+  SENDING = true; { const b = $('#send'); if (b) { b.disabled = true; b.textContent = T('送出中…'); } }
   const cref = db.doc(`stores/${SID}/counters/${day}`), oref = db.doc(`stores/${SID}/orders/${S.pend.id}`);
   let no = '';
-  try {
-    await db.runTransaction(async tx => {
-      const ex = await tx.get(oref); if (ex.exists) { no = ex.data().no; return; }
-      const c = await tx.get(cref); const n = c.exists ? (c.data().n || 0) + 1 : 1;
-      no = 'A' + String(n).padStart(3, '0');
-      if (c.exists) tx.update(cref, { n }); else tx.set(cref, { n });
-      tx.set(oref, { ...base, no, t: FV.serverTimestamp() });
-    });
-  } catch (e) {
-    console.error(e);
-    no = ''; /* 交易可能沒成功，單號要以資料庫裡真的有的為準 */
-    try { const ex = await oref.get(); if (ex.exists) no = ex.data().no; } catch (e2) { }
-    if (!no) {
-      err.textContent = STORE.accepting === false ? T('店家剛剛暫停接單了。') : T('送出失敗，請再按一次，或直接跟店員點餐');
-      btn.disabled = false; btn.textContent = `${T('送出訂單')} $${total()}`; return;
+  /* 很多人同時送出時，搶不到單號的人會被擋下來：等一下下再試，最多 8 次，都用同一個訂單編號，不會變兩張 */
+  for (let k = 0; k < 8 && !no; k++) {
+    try {
+      await db.runTransaction(async tx => {
+        const ex = await tx.get(oref); if (ex.exists) { no = ex.data().no; return; }
+        const c = await tx.get(cref); const n = c.exists ? (c.data().n || 0) + 1 : 1;
+        no = 'A' + String(n).padStart(3, '0');
+        if (c.exists) tx.update(cref, { n }); else tx.set(cref, { n });
+        tx.set(oref, { ...base, no, t: FV.serverTimestamp() });
+      });
+    } catch (e) {
+      console.error(e);
+      no = ''; /* 交易可能沒成功，單號要以資料庫裡真的有的為準 */
+      try { const ex = await oref.get(); if (ex.exists) no = ex.data().no; } catch (e2) { }
+      if (!no && (STORE.accepting === false || navigator.onLine === false)) break;
+      if (!no) await new Promise(r => setTimeout(r, 100 + Math.random() * (300 + k * 150)));
     }
+  }
+  SENDING = false;
+  if (!no) {
+    err.textContent = STORE.accepting === false ? T('店家剛剛暫停接單了。') : T('送出失敗，請再按一次，或直接跟店員點餐');
+    renderCart(); return;
   }
   S.pend = null; err.textContent = '';
   const o = { ...base, no, id: oref.id };
@@ -637,10 +645,13 @@ function bootCustomer() {
   document.body.classList.add('cust');
   try { if (!POS && localStorage.getItem('dd-big') === '1') document.body.classList.add('bigt'); } catch (e) { }
   applyStatic();
-  let first = true;
+  let first = true, lastKey = '';
   db.doc('stores/' + SID).onSnapshot(d => {
     if (!d.exists) { only('#missing'); return; }
-    STORE = normStore(d.data());
+    const raw = d.data(), key = JSON.stringify({ ...raw, wait: null, updatedAt: null });
+    if (!first && key === lastKey) { STORE.wait = raw.wait; renderHeroC(); return; } /* 只有等候時間變了：只更新上面那一行 */
+    lastKey = key;
+    STORE = normStore(raw);
     S.cart = S.cart.filter(l => B(l.id)).map(l => chOk(l) ? l : { ...l, ch: defCh(B(l.id)) });
     only('#shop'); renderHeroC(); renderMenu(); renderCart(); renderMine(); watchLoy();
     loadPics(() => { renderMenu(); renderCart(); });
@@ -670,14 +681,38 @@ function extras(o) {
   }
   return { x, pts };
 }
-function commit(o) {
-  const { x, pts } = extras(o), b = db.batch();
-  b.update(db.doc(`stores/${SID}/orders/${o.id}`), { ...ORDER_FIELDS(o), ...x });
-  if (pts) b.set(db.doc(`stores/${SID}/pts/${pts}`), { p: FV.increment(1), t: FV.serverTimestamp() }, { merge: true });
-  b.commit().catch(e => { console.error(e); toast('沒存到，請檢查網路'); });
+/* 改訂單：只寫這次改到的欄位，而且先確認資料庫裡還是畫面上看到的樣子。
+   別台（廚房、櫃台）剛改過就不寫，避免已取消的單復活、改過的單被蓋回去。 */
+const OF = ['st', 'lines', 'total', 'edited', 'prevSt', 'paid'];
+const stab = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((a, k2) => (a[k2] = x[k2], a), {}) : x);
+const nv = (k, v) => k === 'paid' || k === 'edited' ? !!v : k === 'prevSt' ? (v ?? null) : k === 'lines' ? (v || []).map(({ u, ...l }) => l) : v;
+const sameF = (k, a, b) => stab(nv(k, a)) === stab(nv(k, b));
+let PENDING = 0;
+async function saveOrder(id, from, to) {
+  const ks = OF.filter(k => !sameF(k, from[k], to[k])); if (!ks.length) return true;
+  if (netOff()) { toast('現在沒有連線，這個動作沒有存到。網路恢復後請再按一次'); const i = ORD.findIndex(o => o.id === id); if (i >= 0) ORD[i] = { ...ORD[i], ...Object.fromEntries(OF.map(k => [k, from[k]])) }; renderOwner(); return false; }
+  const ref = db.doc(`stores/${SID}/orders/${id}`), { x, pts } = extras(to);
+  PENDING++; renderNet();
+  try {
+    await db.runTransaction(async tx => {
+      const sn = await tx.get(ref); if (!sn.exists) throw Object.assign(new Error('gone'), { stale: 1 });
+      const cur = sn.data();
+      if (ks.some(k => k !== 'edited' && k !== 'prevSt' && !sameF(k, cur[k], from[k]))) throw Object.assign(new Error('stale'), { stale: 1 });
+      const u = {}; ks.forEach(k => { const v = nv(k, to[k]); u[k] = k === 'edited' ? (v ? 1 : FV.delete()) : k === 'prevSt' ? (v != null ? v : FV.delete()) : v; });
+      tx.update(ref, { ...u, ...x });
+      if (pts) tx.set(db.doc(`stores/${SID}/pts/${pts}`), { p: FV.increment(1), t: FV.serverTimestamp() }, { merge: true });
+    });
+    return true;
+  } catch (e) {
+    console.error(e); if (pts) AWD.delete(id); if (x.rt) RTD.delete(id);
+    toast(e.stale ? '這張單剛剛被別台改過，畫面已更新成最新的，請再確認一次' : '沒存到：網路好像斷了，請確認連線後再按一次');
+    try { const sn = await ref.get({ source: 'server' }); const i = ORD.findIndex(o => o.id === id); if (i >= 0 && sn.exists) ORD[i] = norm(id, sn.data()); }
+    catch (e2) { const i = ORD.findIndex(o => o.id === id); if (i >= 0) ORD[i] = clone(from); }
+    renderOwner(); return false;
+  } finally { PENDING--; renderNet(); }
 }
 /* 客人看到的等候時間：今天最近 10 張單的出餐時間取中位數（不到 3 張用店家設定），再加上前面還在做的單 */
-let wt = 0;
+let wt = 0, lastWaitW = 0;
 function calcWait() {
   const done = ORD.filter(o => o.rt && o.st !== 4).slice(0, 10).map(o => (o.rt - o.t) / 60000).filter(x => x > 0.5 && x < 120).sort((a, b) => a - b);
   const auto = done.length >= 3, prep = auto ? done[done.length >> 1] : (Math.round(+STORE.prep) || 8);
@@ -691,12 +726,14 @@ function pushWait() {
   const w = calcWait(), old = STORE.wait || {}, stale = !old.at || Date.now() - toMs(old.at) > 10 * 60000;
   if (+old.m === w.m && +old.n === w.n && !stale) return;
   clearTimeout(wt);
-  wt = setTimeout(() => { const c = calcWait(), o2 = STORE.wait || {}; if (+o2.m === c.m && +o2.n === c.n && o2.at && Date.now() - toMs(o2.at) < 10 * 60000) return; STORE.wait = { m: c.m, n: c.n, at: TS.now() }; db.doc('stores/' + SID).update({ wait: { m: c.m, n: c.n, at: FV.serverTimestamp() } }).catch(e => console.error(e)); }, 1500);
+  wt = setTimeout(() => { lastWaitW = Date.now(); const c = calcWait(), o2 = STORE.wait || {}; if (+o2.m === c.m && +o2.n === c.n && o2.at && Date.now() - toMs(o2.at) < 10 * 60000) return; STORE.wait = { m: c.m, n: c.n, at: TS.now() }; db.doc('stores/' + SID).update({ wait: { m: c.m, n: c.n, at: FV.serverTimestamp() } }).catch(e => console.error(e)); }, Math.max(1500, 60000 - (Date.now() - lastWaitW)));
 }
 function change(id, f, msg) {
-  const o = O(id); if (!o) return; const prev = clone(o); f(o); NEW.delete(id); if (!NEW.size) ack(); else showAlert(); commit(o); renderOwner();
-  setUndo(msg, () => { const i = ORD.findIndex(x => x.id === id); if (i >= 0) { ORD[i] = prev; commit(prev); renderOwner(); } });
+  const o = O(id); if (!o) return; const prev = clone(o); f(o); const after = clone(o); NEW.delete(id); if (!NEW.size) ack(); else showAlert(); renderOwner();
+  saveOrder(id, prev, after);
+  setUndo(msg, () => undoOrder(id, after, prev));
 }
+function undoOrder(id, after, prev) { const i = ORD.findIndex(x => x.id === id); if (i < 0) return; ORD[i] = { ...ORD[i], ...Object.fromEntries(OF.map(k => [k, prev[k]])) }; renderOwner(); saveOrder(id, after, prev); }
 function rowCells(o) { return [hm(o.t), o.no, o.mode === 'dine' ? `內用 ${o.table}桌` : `外帶 ${o.pickL}`, o.mode === 'take' ? `${o.name} ${o.phone}` : '—', o.lines.map(l => `${l.n}×${l.q}`).join('、'), '$' + o.total, ST[o.st]]; }
 function sheetHTML(list) {
   const h = ['時間', '單號', '方式', '顧客', '品項', '金額', '狀態'];
@@ -923,16 +960,35 @@ function norm(id, x) {
 }
 function csv(list) { const rows = [['日期', '時間', '單號', '方式', '桌號/取餐', '顧客', '電話', '品項', '金額', '狀態', '備註'], ...list.map(o => [o.day, hm(o.t), o.no, o.mode === 'dine' ? '內用' : '外帶', o.mode === 'dine' ? o.table : o.pickL, o.name, o.phone, o.lines.map(l => `${l.n}×${l.q}`).join('、'), o.total, ST[o.st], o.note])]; return '\ufeff' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n'); }
 
+/* 連線狀態：瀏覽器說斷網、資料只剩手機裡的舊資料、或心跳超過 2 分半沒存到，就顯示紅條並響一聲 */
+let lastBeatOk = Date.now(), cacheMode = false, netWarned = false, lastSnapAt = 0;
+function netOff() { return navigator.onLine === false || cacheMode || (VIEW !== 'board' && Date.now() - lastBeatOk > 150000); }
+function renderNet() {
+  const off = netOff(), bar = $('#netbar'); if (!bar) return;
+  bar.hidden = !off;
+  if (off && !netWarned) { netWarned = true; ding(sound); } if (!off) netWarned = false;
+  const lv = $('#live'); if (lv) lv.textContent = off ? '沒有連線：新訂單進不來，按的動作也存不了' : `即時連線中 · ${hm(lastSnapAt || Date.now())} 更新${PENDING ? ' · 儲存中…' : ''}${wlock ? ' · 螢幕不會自動變暗' : ''}`;
+  document.body.classList.toggle('netoff', off);
+}
+addEventListener('online', () => renderNet()); addEventListener('offline', () => renderNet());
+setInterval(() => { if (OWNV) renderNet(); }, 5000);
+let VIS = new Set();
 function subscribeOrders() {
   ordUnsub?.(); curDay = tzDay(); let first = true;
-  ordUnsub = db.collection(`stores/${SID}/orders`).where('day', '>=', dayAdd(curDay, -1)).onSnapshot(snap => {
-    const nw = first ? [] : snap.docChanges().filter(c => c.type === 'added' && c.doc.data().st === 0).map(c => ({ id: c.doc.id }));
+  ordUnsub = db.collection(`stores/${SID}/orders`).where('day', '>=', dayAdd(curDay, -1)).onSnapshot({ includeMetadataChanges: true }, snap => {
+    cacheMode = snap.metadata.fromCache; if (!cacheMode) lastSnapAt = Date.now();
+    const wasFirst = first;
+    let nw = first ? [] : snap.docChanges().filter(c => c.type === 'added' && c.doc.data().st === 0).map(c => ({ id: c.doc.id }));
     /* 今天的單＋明天的預約＋昨天還沒做完、8 小時內的單（跨夜營業） */
     ORD = snap.docs.map(d => norm(d.id, d.data())).filter(o => o.day >= curDay || (o.st < 3 && Date.now() - o.t < 8 * 36e5)).sort((a, b) => b.t - a.t).map(o => o.id === editNo ? (O(editNo) || o) : o);
-    first = false; if (nw.length) alertNew(nw);
-    $('#live').textContent = `即時連線中 · ${hm(Date.now())} 更新${wlock ? ' · 螢幕不會自動變暗' : ''}`;
-    renderOwner();
-  }, e => { console.error(e); $('#live').textContent = '連線中斷，正在重新連線…'; });
+    /* 廚房：單子「真的進廚房」那一刻才響（店員接單、收款後）；第一次打開時，還沒做的單也提醒 */
+    const vis = new Set(ORD.filter(o => o.st <= 1 && o.day <= curDay && kOk(o)).map(o => o.id));
+    if (VIEW === 'kitchen') nw = wasFirst ? ORD.filter(o => vis.has(o.id) && o.st === 0).map(o => ({ id: o.id })) : [...vis].filter(id => !VIS.has(id) && O(id)?.st === 0).map(id => ({ id }));
+    else if (VIEW === 'board') nw = [];
+    else if (wasFirst) nw = ORD.filter(o => o.st === 0 && o.day <= curDay && Date.now() - o.t < 6 * 36e5).map(o => ({ id: o.id }));
+    VIS = vis; first = false; if (nw.length) alertNew(nw);
+    renderNet(); renderOwner();
+  }, e => { console.error(e); cacheMode = true; renderNet(); });
   setInterval(() => { if (tzDay() !== curDay) { ack(); subscribeOrders(); loadReport(); } }, 60000);
 }
 function renderKds() {
@@ -962,10 +1018,10 @@ function renderPay() {
   el.innerHTML = [...keys.map(k => card(`${esc(k)} 號桌`, tb[k], `data-paytab="${esc(k)}"`)), ...U.filter(o => o.mode === 'take').map(o => card(`外帶 ${esc(o.no)}${o.name ? ' · ' + esc(o.name) : ''}`, [o], `data-payo="${esc(o.id)}"`))].join('') || '<p class="sample">目前沒有還沒收款的單。</p>';
 }
 function setPaid(ids, v, msg) {
-  const prev = ids.map(id => O(id)).filter(Boolean).map(clone);
-  ids.forEach(id => { const o = O(id); if (o) { o.paid = v; if (v && o.st === 0 && FLOW() !== 'auto') o.st = 1; commit(o); } });
+  const pairs = ids.map(id => O(id)).filter(Boolean).map(o => { const prev = clone(o); o.paid = v; if (v && o.st === 0 && FLOW() !== 'auto') o.st = 1; return [o.id, prev, clone(o)]; });
   renderOwner();
-  setUndo(msg, () => { prev.forEach(p => { p.paid = !!p.paid; const i = ORD.findIndex(x => x.id === p.id); if (i >= 0) { ORD[i] = p; commit(p); } }); renderOwner(); });
+  pairs.forEach(([id, a, b]) => saveOrder(id, a, b));
+  setUndo(msg, () => pairs.forEach(([id, a, b]) => undoOrder(id, b, a)));
 }
 /* 外文菜單：列出所有要翻的字，店家可以改；灰字是沒填時會用的內建翻譯 */
 function i18nTerms() {
@@ -1115,7 +1171,7 @@ function parseMenuText(text) {
   return { cats, items, bad };
 }
 function applyImport(res, replace) {
-  const st = { menu: replace ? [] : clone(STORE.menu), cats: replace ? [] : clone(STORE.cats), groups: replace ? [] : clone(STORE.groups) };
+  const st = { menu: replace ? [] : clone(STORE.menu), cats: replace ? [] : clone(STORE.cats), groups: clone(STORE.groups) }; /* 整份取代也保留原本的選項組（辣度、加料…），只要到每道菜勾選 */
   let add = 0, upd = 0, skip = 0; const ts = Date.now().toString(36);
   const catId = n => { let c = st.cats.find(x => x.n === n); if (!c) { if (st.cats.length >= 30) return st.cats[st.cats.length - 1].id; c = { id: 'c' + ts + st.cats.length, n }; st.cats.push(c); } return c.id; };
   const sizeG = pr => { const base = Math.min(...pr.map(x => x.p)), o = pr.map(x => ({ n: x.l.slice(0, 20), p: x.p - base })), key = JSON.stringify(o); let g = st.groups.find(x => !x.m && JSON.stringify(x.o.map(y => ({ n: y.n, p: y.p }))) === key); if (!g) { if (st.groups.length >= 40) return null; g = { id: 'g' + ts + st.groups.length, n: '份量', m: false, d: true, o }; st.groups.push(g); } return g.id; };
@@ -1157,9 +1213,11 @@ document.addEventListener('click', async e => {
     toast(`匯入完成：新增 ${r.add} 道${r.upd ? `、更新 ${r.upd} 道` : ''}。照片和選項可以在下面每道菜補上`);
   }
 });
+let lastAdv = 0;
 function bindOwner() {
   document.addEventListener('click', e => {
     const t = e.target.closest('button,a'); if (!t) return; const ds = t.dataset;
+    if ((ds.adv || ds.advpay) && Date.now() - lastAdv < 800) return; if (ds.adv || ds.advpay) lastAdv = Date.now();
     if (ds.adv) { const o = O(ds.adv); if (!o) return; const n = Math.min(3, o.st + 1); return change(ds.adv, x => x.st = n, `${o.no} 改成「${ST[n]}」`); }
     if (ds.back) { const o = O(ds.back); if (!o) return; const n = Math.max(0, o.st - 1); return change(ds.back, x => x.st = n, `${o.no} 退回「${ST[n]}」`); }
     if (ds.paytab != null) { const ids = ORD.filter(o => o.mode === 'dine' && o.table === ds.paytab && o.st !== 4 && !o.paid && o.day <= curDay).map(o => o.id); if (!ids.length) return; return setPaid(ids, true, `${ds.paytab} 號桌已收款（${ids.length} 張單）`); }
@@ -1176,8 +1234,8 @@ function bindOwner() {
       const id = ds.editDone, o = O(id), prev = editPrev; editNo = null; if (!o) return renderOwner();
       if (JSON.stringify(o.lines.map(l => l.q)) === JSON.stringify(prev.lines.map(l => l.q))) { const i = ORD.findIndex(x => x.id === id); ORD[i] = prev; return renderOwner(); }
       o.lines = o.lines.filter(l => l.q > 0).map(({ u, ...l }) => l); o.edited = 1; if (!o.lines.length) { o.prevSt = o.st; o.st = 4; }
-      commit(o); renderOwner();
-      return setUndo(`${o.no} 已修改，合計 $${o.total}`, () => { const i = ORD.findIndex(x => x.id === id); if (i >= 0) { ORD[i] = prev; commit(prev); renderOwner(); } });
+      const after = clone(o); renderOwner(); saveOrder(id, prev, after);
+      return setUndo(`${o.no} 已修改，合計 $${o.total}`, () => undoOrder(id, after, prev));
     }
     if (t.id === 'undoB') { if (undo) { undo(); undo = null; } $('#undo').classList.remove('on'); return toast('已復原'); }
     if (t.id === 'sndtip') { unlock(); keepAwake(); setTimeout(() => ding(true), 120); $('#sndtip').hidden = true; return toast('提醒聲已開啟，有新訂單會響'); }
@@ -1333,7 +1391,7 @@ function bootOwner() {
       else if (VIEW === 'board') { only('#board'); $('#bname').textContent = STORE.name; if (!$('#bqr').innerHTML) $('#bqr').innerHTML = qrSvg(link(SID)); }
       else { only('#store'); $('#posLink').href = link(SID, '&v=pos'); if (!$('#sec-menu').contains(document.activeElement) || document.activeElement.tagName === 'BUTTON') renderMenuAdmin(); renderSettings(); renderQr(); }
       renderOwner();
-      if (fresh) { const beat = () => db.doc(`stores/${SID}/hb/live`).set({ at: FV.serverTimestamp() }).catch(e => console.error(e)); if (VIEW !== 'board') { beat(); setInterval(beat, 60000); } keepAwake(); setInterval(() => { $('#sndtip').hidden = !sound || !!(ac && ac.state === 'running'); }, 1500); bindOwner(); subscribeOrders(); if (VIEW === 'admin') { loadReport(); watchPics(() => renderMenuAdmin()); } setInterval(() => { if (VIEW === 'kitchen') renderKds(); if (VIEW === 'board') renderBoard(); pushWait(); }, 30000); }
+      if (fresh) { const beat = () => db.doc(`stores/${SID}/hb/live`).set({ at: FV.serverTimestamp() }).then(() => { lastBeatOk = Date.now(); renderNet(); }).catch(e => console.error(e)); if (VIEW !== 'board') { beat(); setInterval(beat, 60000); } keepAwake(); setInterval(() => { $('#sndtip').hidden = !sound || !!(ac && ac.state === 'running'); }, 1500); bindOwner(); subscribeOrders(); if (VIEW === 'admin') { loadReport(); watchPics(() => renderMenuAdmin()); } setInterval(() => { if (VIEW === 'kitchen') renderKds(); if (VIEW === 'board') renderBoard(); pushWait(); }, 30000); }
     });
   });
 }

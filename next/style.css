@@ -606,3 +606,7 @@ body.land .hero .big.ph{margin-bottom:-36px}
 .flowbox .sw{white-space:normal;align-items:flex-start}
 .flowbox .sw input{flex:none;margin-top:3px}
 .sw input{flex:none}
+
+#netbar{position:sticky;top:0;z-index:60;background:#d7372b;color:#fff;font-weight:900;text-align:center;padding:12px 16px;font-size:17px}
+#netbar[hidden]{display:none}
+body.netoff #kgrid,body.netoff #ocards{opacity:.55}

@@ -7,10 +7,11 @@
 <meta name="theme-color" content="#ffc93c">
 <link rel="icon" href="data:,">
 <title>線上點餐</title>
-<link rel="stylesheet" href="style.css?v=6878e852">
+<link rel="stylesheet" href="style.css?v=cccccd45">
 </head>
 <body>
 <button id="sndtip" hidden>🔔 點這裡開啟新訂單提醒聲（手機瀏覽器要先點一下才會響）</button>
+<div id="netbar" role="alert" hidden>網路斷了：新訂單進不來，按的動作也存不了。請檢查 Wi-Fi 或手機網路，恢復後會自動補上。</div>
 <div id="alert" role="alert" hidden><span id="alertT"></span><button id="alertB">知道了</button></div>
 <header class="hero">
   <div class="in">
@@ -332,6 +333,6 @@
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=6878e852"></script>
+<script src="app.js?v=cccccd45"></script>
 </body>
 </html>
