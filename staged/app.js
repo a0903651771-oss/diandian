@@ -756,6 +756,7 @@ async function saveOrder(id, from, to) {
     console.error(e); delete PENDF[id]; if (pts) AWD.delete(id); if (x.rt) RTD.delete(id);
     const msg = e.stale ? '這張單剛剛被別台改過，畫面已更新成最新的，請再確認一次' : '沒存到：網路好像斷了，請確認連線後再按一次';
     toast(msg); FAILM[id] = (to.st === 4 && from.st !== 4 ? '取消沒有成功。' : '') + msg;
+    if (QUE[id]?.length) { FAILM[id] += ' 後面排著的動作（例如收款）也沒有做，請確認後再按一次。'; QUE[id] = []; } /* 前一個沒存到，後面排隊的就不要自動做 */
     try { const sn = await Promise.race([ref.get({ source: 'server' }), new Promise((_, rj) => setTimeout(() => rj(new Error('timeout')), 4000))]); const i = ORD.findIndex(o => o.id === id); if (i >= 0 && sn.exists) ORD[i] = norm(id, sn.data()); }
     catch (e2) { const i = ORD.findIndex(o => o.id === id); if (i >= 0) ORD[i] = clone(from); }
     renderOwner(); return false;
