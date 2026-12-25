@@ -738,7 +738,7 @@ async function saveOrder(id, from, to) {
   const ref = db.doc(`stores/${SID}/orders/${id}`), { x, pts } = extras(to), me = (USER?.email || '').toLowerCase();
   if (me && to.st === 4 && from.st !== 4) { x.cby = me; x.cat = FV.serverTimestamp(); to.cby = me; to.cat = Date.now(); } /* 誰取消的 */
   if (me && from.paid && !to.paid && to.st === 4 && from.pa) { x.rby = me; x.rat = FV.serverTimestamp(); } /* 誰退款的 */
-  PENDING++; renderNet(); SAVING.add(id); PENDF[id] = { f: Object.fromEntries(ks.map(k => [k, to[k] === undefined ? null : clone(to[k])])), done: false };
+  let saved = false; PENDING++; renderNet(); SAVING.add(id); PENDF[id] = { f: Object.fromEntries(ks.map(k => [k, to[k] === undefined ? null : clone(to[k])])), done: false };
   try {
     await Promise.race([new Promise((_, rj) => setTimeout(() => rj(new Error('timeout')), 12000)), db.runTransaction(async tx => {
       const sn = await tx.get(ref); if (!sn.exists) throw Object.assign(new Error('gone'), { stale: 1 });
@@ -749,18 +749,21 @@ async function saveOrder(id, from, to) {
       tx.update(ref, { ...u, ...x });
       if (pts) tx.set(db.doc(`stores/${SID}/pts/${pts}`), { p: FV.increment(1), t: FV.serverTimestamp() }, { merge: true });
     })]);
-    if (PENDF[id]) { PENDF[id].done = true; PENDF[id].doneAt = Date.now(); }
+    if (PENDF[id]) { PENDF[id].done = true; PENDF[id].doneAt = Date.now(); } saved = true;
     if (FAILM[id]) { delete FAILM[id]; renderOwner(); }
     return true;
   } catch (e) {
     console.error(e); delete PENDF[id]; if (pts) AWD.delete(id); if (x.rt) RTD.delete(id);
     const msg = e.stale ? '這張單剛剛被別台改過，畫面已更新成最新的，請再確認一次' : '沒存到：網路好像斷了，請確認連線後再按一次';
     toast(msg); FAILM[id] = (to.st === 4 && from.st !== 4 ? '取消沒有成功。' : '') + msg;
-    if (QUE[id]?.length) { FAILM[id] += ' 後面排著的動作（例如收款）也沒有做，請確認後再按一次。'; QUE[id] = []; } /* 前一個沒存到，後面排隊的就不要自動做 */
     try { const sn = await Promise.race([ref.get({ source: 'server' }), new Promise((_, rj) => setTimeout(() => rj(new Error('timeout')), 4000))]); const i = ORD.findIndex(o => o.id === id); if (i >= 0 && sn.exists) ORD[i] = norm(id, sn.data()); }
     catch (e2) { const i = ORD.findIndex(o => o.id === id); if (i >= 0) ORD[i] = clone(from); }
     renderOwner(); return false;
-  } finally { PENDING--; SAVING.delete(id); delete CURK[id]; renderNet(); nextQ(id); }
+  } finally {
+    PENDING--; SAVING.delete(id); delete CURK[id];
+    if (saved) nextQ(id); else if (QUE[id]?.length) { QUE[id] = []; FAILM[id] = (FAILM[id] || '') + ' 後面排著的動作（例如收款）也沒有做，請確認後再按一次。'; renderOwner(); } /* 前一個沒存到（包括重讀那段時間按的），後面排隊的就不要自動做 */
+    renderNet();
+  }
 }
 /* 客人看到的等候時間：今天最近 10 張單的出餐時間取中位數（不到 3 張用店家設定），再加上前面還在做的單 */
 let wt = 0, lastWaitW = 0;
