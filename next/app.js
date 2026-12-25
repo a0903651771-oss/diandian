@@ -168,7 +168,7 @@ const G={
 const C=[['noodle','招牌麵'],['rice','飯類'],['side','小菜'],['soup','湯品'],['drink','飲料']];
 const DEFMENU=[
  {id:'n1',c:'noodle',n:'紅燒牛肉麵',d:'燉 6 小時的牛腱心，湯頭微辣帶醬香',p:180,tag:'招牌',g:'noodle',a:{t:'bowl',a:'#9a3d1c',b:'#f1d08a',c:'#5e2410'}},
- {id:'n2',c:'noodle',n:'番茄牛肉麵',d:'整顆牛番茄熬湯，酸甜順口',p:190,g:'noodle',out:1,a:{t:'bowl',a:'#d8502e',b:'#f1d08a',c:'#7a2e14'}},
+ {id:'n2',c:'noodle',n:'番茄牛肉麵',d:'整顆牛番茄熬湯，酸甜順口',p:190,g:'noodle',a:{t:'bowl',a:'#d8502e',b:'#f1d08a',c:'#7a2e14'}},
  {id:'n3',c:'noodle',n:'麻醬乾麵',d:'芝麻醬加烏醋，拌開就香',p:70,tag:'人氣',g:'dry',a:{t:'bowl',a:'#b8773a',b:'#f1d08a',c:'#8a5a2b',dry:1}},
  {id:'n4',c:'noodle',n:'榨菜肉絲麵',d:'清湯底，榨菜脆、肉絲嫩',p:90,g:'noodle',a:{t:'bowl',a:'#e2bd72',b:'#f8e6b0',c:'#b98f45'}},
  {id:'r1',c:'rice',n:'滷肉飯',d:'肥瘦三比七，滷汁淋滿整碗',p:40,tag:'人氣',g:'rice',a:{t:'rice',a:'#7a3a17',c:'#f5c542'}},
@@ -391,6 +391,9 @@ function applyStatic() {
 }
 function renderHeroC() {
   storeHero();
+  const noDine = !POS && (+STORE.tables || 0) === 0; /* 桌數設 0：只做外帶 */
+  if (noDine && S.mode === 'dine') { S.mode = 'take'; saveC(); }
+  document.querySelectorAll('[data-mode="dine"]').forEach(b => { const g = b.closest('.seg'); if (g) g.hidden = noDine; });
   document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === S.mode));
   $('#modeinfo').innerHTML = modeLine();
   $('#paused').hidden = STORE.accepting !== false;
@@ -811,7 +814,7 @@ function renderSettings() {
   const l = STORE.loy || {}; $('#loy-on').checked = !!l.on;
   if (document.activeElement !== $('#loy-need')) $('#loy-need').value = Math.round(+l.need) || 10;
   if (document.activeElement !== $('#loy-gift')) $('#loy-gift').value = l.gift || '小菜一份';
-  $('#links').innerHTML = [['客人點餐（外帶、社群貼文用）', link(SID)], ['店家後台', link(SID, '&v=admin')], ['廚房出餐畫面', link(SID, '&v=kitchen')], ['取餐叫號螢幕（放在櫃台或電視）', link(SID, '&v=board')], ['店員點餐', link(SID, '&v=pos')]].map(([n, u]) => `<div class="lk"><span>${n}</span><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></div>`).join('');
+  $('#links').innerHTML = [['客人點餐（外帶、社群貼文用）', link(SID)], ['店家後台', link(SID, '&v=admin&openExternalBrowser=1')], ['廚房出餐畫面', link(SID, '&v=kitchen&openExternalBrowser=1')], ['取餐叫號螢幕（放在櫃台或電視）', link(SID, '&v=board&openExternalBrowser=1')], ['店員點餐', link(SID, '&v=pos&openExternalBrowser=1')]].map(([n, u]) => `<div class="lk"><span>${n}</span><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></div>`).join('');
 }
 function qrSvg(text) { const qr = qrcode(0, 'M'); qr.addData(text); qr.make(); return qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
 function renderQr() {
@@ -1059,6 +1062,9 @@ function bootPos() {
     if (started) return; started = true;
     $('#posbar').hidden = false; $('#posBack').href = link(SID, '&v=admin');
     bootCustomer();
+    /* 只開店員點餐頁也算「有人在接單」，線上來的新單會響並提示 */
+    const beat = () => db.doc(`stores/${SID}/hb/live`).set({ at: FV.serverTimestamp() }).catch(e => console.error(e)); beat(); setInterval(beat, 60000);
+    let pf = true; db.collection(`stores/${SID}/orders`).where('day', '==', tzDay()).onSnapshot(sn => { if (pf) { pf = false; return; } sn.docChanges().filter(c => c.type === 'added' && c.doc.data().src !== 'pos' && !c.doc.metadata.hasPendingWrites).forEach(c => { ding(true); toast(`新的線上訂單 ${c.doc.data().no}，請到後台看`); }); }, e => console.error(e));
   });
 }
 /* 開店範本：店家只要改店名、價格、營業時間就能開始用 */
@@ -1090,7 +1096,7 @@ const OB = [
   { k: 'menu', t: '把菜單和價格改成你家的', d: '可以拍菜單照片一次匯入（在「菜單」最上面），或一道一道改。價格都對的話按「價格都對」。', go: '#sec-menu', btn: '價格都對' },
   { k: 'flow', t: '選接單方式', d: '直接進廚房、店員接單才進廚房，或先付款才進廚房。', go: '#sec-set' },
   { k: 'qr', t: '印桌上的 QR 立牌', d: '每桌一張，掃了會自動帶入桌號。', go: '#sec-qr', btn: '印好了' },
-  { k: 'test', t: '用自己的手機試點一張', d: '掃 1 號桌的 QR 點一樣東西，看後台有沒有響、廚房有沒有出現。', go: '#sec-qr' }
+  { k: 'test', t: '試點一張', d: '用手機掃 1 號桌的 QR 點一樣東西，看後台有沒有響、廚房有沒有出現。打烊時客人不能點內用，可以改用「店員點餐」試。', go: '#sec-qr', gl: '看 QR' , btn2: ['用店員點餐試', () => link(SID, '&v=pos')] }
 ];
 const obHas = k => Array.isArray(STORE.ob) && STORE.ob.includes(k);
 const obDone = x => (x.done ? x.done() : false) || obHas(x.k);
@@ -1102,7 +1108,7 @@ function renderOb() {
   el.hidden = !left.length;
   if (!left.length) return;
   $('#obsum').innerHTML = `<span class="obbar" aria-hidden="true"><i style="width:${Math.round((OB.length - left.length) / OB.length * 100)}%"></i></span>還差 ${left.length} 項就準備好了。範本已經幫你放好菜單、選項和桌號，只要改成你家的。`;
-  $('#oblist').innerHTML = OB.map((x, i) => { const ok = obDone(x); return `<li class="${ok ? 'done' : ''}"><span class="ck">${ok ? '✓' : i + 1}</span><div><b>${x.t}</b><span class="sample">${x.d}</span></div>${ok ? '' : `<span class="acts"><a class="btn ghost sm" href="${x.go}">去設定</a>${x.btn ? `<button class="btn ghost sm" data-ob="${x.k}">${x.btn}</button>` : ''}</span>`}</li>`; }).join('');
+  $('#oblist').innerHTML = OB.map((x, i) => { const ok = obDone(x); return `<li class="${ok ? 'done' : ''}"><span class="ck">${ok ? '✓' : i + 1}</span><div><b>${x.t}</b><span class="sample">${x.d}</span></div>${ok ? '' : `<span class="acts"><a class="btn ghost sm" href="${x.go}">${x.gl || '去設定'}</a>${x.btn ? `<button class="btn ghost sm" data-ob="${x.k}">${x.btn}</button>` : ''}${x.btn2 ? `<a class="btn ghost sm" href="${esc(x.btn2[1]())}">${x.btn2[0]}</a>` : ''}</span>`}</li>`; }).join('');
 }
 /* 取餐叫號螢幕（?v=board）：放在櫃台或電視，做好的單號放大顯示，還會念出來 */
 const BSEEN = {}, BHOT = {}; let bVoice = false, bFirst = true;
@@ -1346,6 +1352,7 @@ async function loyAct(a) {
   renderLoyAdmin();
 }
 function gate(title, text, err = '') {
+  if (/\bLine\//i.test(navigator.userAgent) || /FBAN|FBAV|Instagram/i.test(navigator.userAgent)) text += '\n\n你現在是在 LINE／FB／IG 裡面打開的，Google 不允許在這裡登入。請按右上角的「⋯」，選「用預設瀏覽器開啟」（或 Chrome、Safari），再登入一次。';
   only('#gate'); $('#gateT').textContent = title; $('#gateP').textContent = text; $('#gateErr').textContent = err;
   $('#gateOut').hidden = !USER; $('#gateIn').hidden = !!USER;
 }

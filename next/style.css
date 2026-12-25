@@ -610,3 +610,9 @@ body.land .hero .big.ph{margin-bottom:-36px}
 #netbar{position:sticky;top:0;z-index:60;background:#d7372b;color:#fff;font-weight:900;text-align:center;padding:12px 16px;font-size:17px}
 #netbar[hidden]{display:none}
 body.netoff #kgrid,body.netoff #ocards{opacity:.55}
+
+/* 手機上分頁排兩排，「QR 立牌」「店家資料」不用滑就看得到 */
+@media(max-width:600px){body.boss .views{flex-wrap:wrap;justify-content:center;border-radius:18px;overflow:visible}body.boss .views a{min-height:34px;padding:0 11px;font-size:14px}}
+#gateP{white-space:pre-line}
+.seg[hidden]{display:none!important}
+@media(max-width:600px){body.boss .views{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}body.boss .views a{justify-content:center;padding:0 4px}}
