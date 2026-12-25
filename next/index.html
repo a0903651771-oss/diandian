@@ -165,6 +165,7 @@
 <div id="missing" hidden><h2>找不到這家店</h2><p class="sample">網址可能打錯了，或店家已經停用線上點餐。請直接跟店員點餐。</p></div>
 
 <div id="shop" hidden>
+  <div id="offline" hidden>店家的接單畫面現在沒有開，線上點餐可能沒人看到。請直接到櫃台點餐。</div>
   <div id="paused" hidden>店家目前暫停線上接單，可以先看菜單，請稍後再點或直接找店員。</div>
   <nav id="cats" class="scroll" aria-label="菜單分類"></nav>
   <div class="wrap">
@@ -227,8 +228,11 @@
   <div class="sec" id="sec-set"><h2>店家資料</h2>
     <div class="setf">
       <div><label for="set-name">店名</label><input id="set-name" maxlength="40"></div>
-      <div><label for="set-open">開始營業</label><input id="set-open" placeholder="11:00"></div>
+      <div><label for="set-open">開始營業（結束比開始早＝跨夜）</label><input id="set-open" placeholder="11:00"></div>
       <div><label for="set-close">結束營業</label><input id="set-close" placeholder="20:30"></div>
+      <div><label for="set-open2">第二段開始（午休後，可不填）</label><input id="set-open2" placeholder="17:00"></div>
+      <div><label for="set-close2">第二段結束</label><input id="set-close2" placeholder="20:30"></div>
+      <div class="offd"><span class="lab">每週公休</span><label class="sw"><input type="checkbox" data-off="0">日</label><label class="sw"><input type="checkbox" data-off="1">一</label><label class="sw"><input type="checkbox" data-off="2">二</label><label class="sw"><input type="checkbox" data-off="3">三</label><label class="sw"><input type="checkbox" data-off="4">四</label><label class="sw"><input type="checkbox" data-off="5">五</label><label class="sw"><input type="checkbox" data-off="6">六</label></div>
       <div><label for="set-tables">桌數</label><input id="set-tables" type="number" min="0" max="200" inputmode="numeric"></div>
       <div><label for="set-addr">地址</label><input id="set-addr" maxlength="80"></div>
       <div><label for="set-tel">電話</label><input id="set-tel" maxlength="30"></div>
