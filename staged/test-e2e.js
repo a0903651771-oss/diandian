@@ -744,14 +744,15 @@ const txt = (page, s) => page.$eval(s, e => e.innerText).catch(() => '');
   // 22. night batch: suspicious orders wait, notes, payment method, close of day, cancel log, timed pause, busy cap
   const nowMs = Date.now();
   await seed('stores/demo/orders/big1', enc({ no: 'A961', day: tzDay(), t: new Date(), st: 0, mode: 'take', table: '', pickL: '最快 12:00', name: '大單', phone: '0911222333', note: 'BIG-1', lines: [{ n: '滷肉飯', o: '', q: 30, s: 1200, up: 0 }], total: 1200 }));
-  for (const [i, m] of [[1, 6], [2, 4], [3, 1]]) await seed('stores/demo/orders/bur' + i, enc({ no: 'A97' + i, day: tzDay(), t: new Date(nowMs - m * 60000), st: 0, mode: 'dine', table: '18', pickL: '', name: '', phone: '', note: 'BUR-' + i, lines: [{ n: '滷肉飯', o: '', q: 1, s: 40, up: 0 }], total: 40 }));
+  for (const [i, m] of [[1, 8], [2, 7], [3, 6], [4, 5], [5, 3], [6, 1]]) await seed('stores/demo/orders/bur' + i, enc({ no: 'A97' + i, day: tzDay(), t: new Date(nowMs - m * 60000), st: 0, mode: 'dine', table: '18', pickL: '', name: '', phone: '', note: 'BUR-' + i, lines: [{ n: '滷肉飯', o: '', q: 1, s: 40, up: 0 }], total: 40 }));
   await seed('stores/demo/orders/pm1', enc({ no: 'A981', day: tzDay(), t: new Date(), st: 1, mode: 'dine', table: '5', pickL: '', name: '', phone: '', note: 'PM-1', lines: [{ n: '滷肉飯', o: '', q: 1, s: 40, up: 0 }], total: 40 }));
   await sleep(3000);
   const kt = await txt(K3, '#kgrid');
-  ok(!kt.includes('BIG-1') && (await txt(O, '#ocards')).includes('外帶金額比較大'), 'big takeout waits for staff, with a reason');
-  ok(kt.includes('BUR-1') && kt.includes('BUR-2') && !kt.includes('BUR-3') && (await txt(O, '#ocards')).includes('18 號桌 10 分鐘內第 3 張'), 'third order from one table in 10 minutes waits for staff');
-  await O.evaluate(() => document.querySelector('[data-adv="big1"]').click()); await sleep(2500);
-  ok((await txt(K3, '#kgrid')).includes('BIG-1'), 'after 接單 the big order goes to the kitchen');
+  const khold = await K3.evaluate(() => [...document.querySelectorAll('#kgrid .khold')].map(c => c.textContent).join(' || '));
+  ok(khold.includes('A961') && (await txt(O, '#ocards')).includes('外帶金額比較大'), 'big takeout waits for staff, with a reason (kitchen shows it to confirm)');
+  ok(kt.includes('BUR-5') && khold.includes('A976') && !khold.includes('A975') && (await txt(O, '#ocards')).includes('18 號桌 10 分鐘內第 6 張'), 'sixth order from one table in 10 minutes waits for staff');
+  await K3.evaluate(() => document.querySelector('.khold [data-adv="big1"]').dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 700, clientY: 100 }))); await sleep(2500);
+  ok((await fsGet('big1')).st === 1 && !(await K3.evaluate(() => !!document.querySelector('.khold [data-adv="big1"]'))), 'kitchen can confirm a held order and it starts');
   // notes are shorter
   ok(await CF.evaluate(() => { const n = document.getElementById('onote'); return !n || n.maxLength === 60; }), 'order note limited to 60 characters');
   // payment method + who cancelled

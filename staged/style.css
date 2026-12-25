@@ -654,3 +654,6 @@ details.fin[open]{display:grid;gap:12px}
 .okc{color:#1c7a3e}.badc{color:#b3261e;margin-right:6px}
 #accOpts{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
 #accOpts[hidden]{display:none}
+
+.kc.khold{border:3px dashed #ffc93c;background:#332a12}
+.kc.khold .kwhy{color:#ffc93c}

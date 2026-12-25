@@ -312,14 +312,15 @@ const inCat = (m, c) => c.id === '_other' ? !STORE.cats.some(x => x.id === m.c) 
 const LOY = () => { const l = STORE && STORE.loy; return l && l.on ? { need: Math.min(30, Math.max(3, Math.round(+l.need) || 10)), gift: String(l.gift || '小菜一份').slice(0, 30) } : null; };
 /* 接單方式：auto 直接進廚房、confirm 店員按接單才進廚房、pay 收款後才進廚房（防止離開店的人亂點） */
 const FLOW = () => ['confirm', 'pay'].includes(STORE && STORE.flow) ? STORE.flow : 'auto';
-const kOk = o => o.src === 'pos' || o.st >= 1 || !!o.paid || (FLOW() === 'auto' && !susWhy(o));
+const KSEEN = new Set();
+const kOk = o => { if (KSEEN.has(o.id)) return true; const r = o.src === 'pos' || o.st >= 1 || !!o.paid || (FLOW() === 'auto' && !susWhy(o)); if (r && FLOW() === 'auto') KSEEN.add(o.id); return r; };
 /* 可疑的單先不進廚房，要店員按「接單」：外帶金額大、金額跟菜單對不上、同一桌或同一支電話 10 分鐘內第 3 張以上 */
 function susWhy(o) {
   if (o.src === 'pos' || o.st !== 0 || typeof ORD === 'undefined') return '';
   if (o.mode === 'take' && payAmt(o) >= 1000) return `外帶金額比較大（$${payAmt(o)}），建議先打電話 ${o.phone || ''} 確認再做`;
-  if (checkOrder(o)) return '金額跟菜單算出來的不一樣，確認後再做';
+  if (checkOrder(o) && !(STORE.updatedAt && o.t < toMs(STORE.updatedAt))) return '金額跟菜單算出來的不一樣，確認後再做'; /* 菜單是在下單後才改的，就不算可疑 */
   const same = ORD.filter(x => x.id !== o.id && x.src !== 'pos' && x.st !== 4 && x.t <= o.t && o.t - x.t < 10 * 60000 && (o.mode === 'dine' ? x.mode === 'dine' && x.table === o.table : o.phone && x.phone === o.phone));
-  if (same.length >= 2) return o.mode === 'dine' ? `${o.table} 號桌 10 分鐘內第 ${same.length + 1} 張，確認真的有人點再做` : `同一支電話 10 分鐘內第 ${same.length + 1} 張，確認再做`;
+  if (same.length >= 5) return o.mode === 'dine' ? `${o.table} 號桌 10 分鐘內第 ${same.length + 1} 張，確認真的有人點再做` : `同一支電話 10 分鐘內第 ${same.length + 1} 張，確認再做`;
   return '';
 }
 const digits = s => String(s || '').replace(/\D/g, '');
@@ -682,7 +683,7 @@ function bootCustomer() {
     S.cart = S.cart.filter(l => B(l.id)).map(l => chOk(l) ? l : { ...l, ch: defCh(B(l.id)) });
     only('#shop'); renderHeroC(); renderMenu(); renderCart(); renderMine(); watchLoy();
     loadPics(() => { renderMenu(); renderCart(); });
-    if (first) { first = false; bindCustomer(); setInterval(renderHeroC, 30000); pollHb().then(() => CLK).then(renderHeroC); setInterval(() => { if (document.visibilityState !== 'hidden' && Date.now() - hbPolled > (offlineNow() ? 20000 : 120000)) pollHb(); }, 10000); /* 顯示「店家沒開」時 20 秒讀一次，平常 2 分鐘 */ document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - hbPolled > 60000) pollHb(); }); }
+    if (first) { first = false; bindCustomer(); let pz = null; setInterval(() => { renderHeroC(); if (pz !== null && pz !== PAUSED()) renderCart(); pz = PAUSED(); }, 15000); pollHb().then(() => CLK).then(renderHeroC); setInterval(() => { if (document.visibilityState !== 'hidden' && Date.now() - hbPolled > (offlineNow() ? 20000 : 120000)) pollHb(); }, 10000); /* 顯示「店家沒開」時 20 秒讀一次，平常 2 分鐘 */ document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - hbPolled > 60000) pollHb(); }); }
   }, e => { console.error(e); only('#missing'); });
 }
 
@@ -762,10 +763,11 @@ function calcWait() {
   m = m < 10 ? Math.round(m) : Math.round(m / 5) * 5;
   return { m, n, auto };
 }
-let WV = null, lastHbW = 0, hbT = 0;
+let WV = null, lastHbW = 0, hbT = 0, ORDREADY = false, POSL = null;
 function hbBeat() {
   const d = { at: FV.serverTimestamp() };
-  if (STORE && (VIEW === 'admin' || VIEW === 'kitchen')) { const c = calcWait(); d.m = c.m; d.n = c.n; WV = c; }
+  if (STORE && ORDREADY && (VIEW === 'admin' || VIEW === 'kitchen')) { const c = calcWait(); d.m = c.m; d.n = c.n; WV = c; }
+  else if (POS && POSL) { const n = POSL.filter(o => o.st <= 1).length, pr = Math.round(+STORE.prep) || 8; d.n = n; d.m = Math.max(3, Math.min(90, Math.round(pr + n * pr / 3))); }
   lastHbW = Date.now(); clearTimeout(hbT);
   return db.doc(`stores/${SID}/hb/live`).set(d, { merge: true }).then(() => { lastBeatOk = Date.now(); if (OWNV) renderNet(); }).catch(e => console.error(e));
 }
@@ -800,6 +802,8 @@ function checkOrder(o) {
 }
 const KLOPEN = new Set();
 document.addEventListener('toggle', e => { const id = e.target.dataset?.kl; if (id) e.target.open ? KLOPEN.add(id) : KLOPEN.delete(id); }, true);
+function fixPause() { if (STORE && STORE.accepting === false && pauseOver() && OWNV && VIEW !== 'board' && !window.__puFix) { window.__puFix = 1; db.doc('stores/' + SID).update({ accepting: true, pu: FV.delete() }).catch(() => { }).finally(() => { window.__puFix = 0; }); } }
+setInterval(() => { if (OWNV) fixPause(); }, 20000);
 let accAsk = false, mvNo = null, finOpen = false, PDOWN = false, RDEF = false;
 document.addEventListener('toggle', e => { if (e.target.classList?.contains('fin')) finOpen = e.target.open; }, true);
 let PDT = 0;
@@ -816,7 +820,6 @@ function renderOwner() {
   const L = ORD, A = L.filter(o => o.st !== 4 && o.day === curDay);
   $('#snd').textContent = `提醒聲音：${sound ? '開' : '關'}`;
   const paused = STORE.accepting === false && !pauseOver();
-  if (STORE.accepting === false && pauseOver() && VIEW === 'admin' && !window.__puFix) { window.__puFix = 1; db.doc('stores/' + SID).update({ accepting: true, pu: FV.delete() }).catch(() => { }).finally(() => { window.__puFix = 0; }); }
   $('#acc').textContent = paused ? `目前暫停線上接單${STORE.pu ? `，${hm(toMs(STORE.pu))} 自動恢復` : ''}（按這裡恢復）` : '接單中（按這裡暫停）';
   $('#acc').className = 'btn sm' + (paused ? '' : ' ghost');
   $('#accOpts').hidden = !accAsk;
@@ -1049,7 +1052,7 @@ function subscribeOrders() {
     /* 今天的單＋明天的預約＋昨天還沒做完、8 小時內的單（跨夜營業） */
     ORD = snap.docs.map(d => norm(d.id, d.data())).filter(o => o.day >= curDay || (o.st < 3 && Date.now() - o.t < 8 * 36e5)).sort((a, b) => b.t - a.t).map(o => o.id === editNo ? (O(editNo) || o) : o);
     /* 廚房：單子「真的進廚房」那一刻才響（店員接單、收款後）；第一次打開時，還沒做的單也提醒 */
-    const vis = new Set(ORD.filter(o => o.st <= 1 && o.day <= curDay && kOk(o)).map(o => o.id));
+    const vis = new Set(ORD.filter(o => o.st <= 1 && o.day <= curDay && (kOk(o) || (VIEW === 'kitchen' && FLOW() === 'auto' && o.st === 0 && susWhy(o)))).map(o => o.id));
     if (VIEW === 'kitchen') nw = wasFirst ? [...vis].map(id => ({ id })) : [...vis].filter(id => !VIS.has(id)).map(id => ({ id }));
     else if (VIEW === 'board') nw = [];
     else if (wasFirst) nw = ORD.filter(o => o.st === 0 && o.day <= curDay && Date.now() - o.t < 6 * 36e5).map(o => ({ id: o.id }));
@@ -1061,7 +1064,7 @@ function subscribeOrders() {
       if (bell) ding(sound);
     }
     KL = Object.fromEntries([...vis].map(id => [id, stab(nv('lines', O(id).lines)) + '|' + O(id).table]));
-    VIS = vis; first = false; if (nw.length) alertNew(nw);
+    VIS = vis; first = false; if (!ORDREADY && !cacheMode) { ORDREADY = true; setTimeout(hbBeat, 500); } if (nw.length) alertNew(nw);
     renderNet(); renderOwner();
   }, e => { console.error(e); cacheMode = true; renderNet(); });
   setInterval(() => { if (tzDay() !== curDay) { ack(); subscribeOrders(); loadReport(); } }, 60000);
@@ -1072,8 +1075,9 @@ function renderKds() {
   const all = ORD.filter(o => o.st <= 1 && o.day <= curDay && kOk(o)), later = all.filter(isLater).sort((a, b) => startAt(a) - startAt(b));
   const L = all.filter(o => !isLater(o)).sort((a, b) => startAt(a) - startAt(b)), held = ORD.filter(o => o.st === 0 && o.day <= curDay && !kOk(o)).length;
   const due = L.filter(o => KLATER.has(o.id) && o.st === 0); KLATER = new Set(later.map(o => o.id)); if (due.length) alertNew(due);
+  const hold = FLOW() === 'auto' ? ORD.filter(o => o.st === 0 && o.day <= curDay && !kOk(o) && susWhy(o)) : [];
   const gone = Object.values(KGONE), recent = ORD.filter(o => o.st === 2 && kOk(o) && o.rt && Date.now() - o.rt < 15 * 60000).sort((a, b) => b.rt - a.rt).slice(0, 6);
-  $('#kgrid').innerHTML = gone.map(o => `<article class="kc kgone"><div class="kh"><b>${esc(o.no)}</b><span>${o.mode === 'dine' ? `內用 ${esc(o.table)} 桌` : `外帶 ${esc(o.pickL)}`}</span></div><p class="kwhy">已取消，不用做了</p><ul>${o.lines.map(l => `<li><b>${l.q}</b><span>${esc(l.n)}</span></li>`).join('')}</ul><button class="btn" data-kack="${esc(o.id)}">知道了</button></article>`).join('') + L.map(o => {
+  $('#kgrid').innerHTML = hold.map(o => `<article class="kc khold"><div class="kh"><b>${esc(o.no)}</b><span>${o.mode === 'dine' ? `內用 ${esc(o.table)} 桌` : `外帶 ${esc(pickLabel(o.pickL))}`}</span></div><p class="kwhy">先確認：${esc(susWhy(o))}</p><ul>${o.lines.map(l => `<li><b>${l.q}</b><span>${esc(l.n)}</span></li>`).join('')}</ul><button class="btn" data-adv="${esc(o.id)}">確認了，開始做</button></article>`).join('') + gone.map(o => `<article class="kc kgone"><div class="kh"><b>${esc(o.no)}</b><span>${o.mode === 'dine' ? `內用 ${esc(o.table)} 桌` : `外帶 ${esc(o.pickL)}`}</span></div><p class="kwhy">已取消，不用做了</p><ul>${o.lines.map(l => `<li><b>${l.q}</b><span>${esc(l.n)}</span></li>`).join('')}</ul><button class="btn" data-kack="${esc(o.id)}">知道了</button></article>`).join('') + L.map(o => {
     const mins = Math.max(0, Math.floor((nowS() - startAt(o)) / 60000));
     return `<article class="kc${o.st === 0 ? ' k0' : ''}${mins >= 15 ? ' late' : ''}${NEW.has(o.id) ? ' new' : ''}${KCHG.has(o.id) ? ' kchg' : ''}">${KCHG.has(o.id) ? '<p class="kwhy">這張單剛改過，請看清楚數量 <button class="lnk" data-kack="' + esc(o.id) + '">知道了</button></p>' : ''}<div class="kh"><b>${esc(o.no)}</b><span>${o.mode === 'dine' ? `內用 ${esc(o.table)} 桌` : `外帶 ${esc(o.pickL)}`}</span><em>${mins} 分鐘</em></div>
       <ul>${o.lines.map(l => `<li><b>${l.q}</b><span>${esc(l.n)}${l.o ? `<small>${esc(l.o)}</small>` : ''}</span></li>`).join('')}</ul>${o.note ? `<div class="nt">${esc(o.note)}</div>` : ''}
@@ -1085,7 +1089,7 @@ function renderKds() {
 /* 結帳：同一桌還沒收錢的單合在一起，一次收款；外帶一張一張收 */
 const payAmt = o => { const c = checkOrder(o); return c ? c.exp : o.total; };
 /* 已收款的單：記下實收 pa。之後改單或取消，算出要補收（正）或要退（負）多少；舊單沒有 pa 就不算 */
-const owe = o => !o.paid || o.pa == null ? 0 : o.st === 4 ? -o.pa : payAmt(o) - o.pa;
+const owe = o => !o.paid || o.pa == null ? 0 : o.st === 4 ? -o.pa : o.total - o.pa; /* pa＝收款時這張單的金額；之後改單才會有差額，改菜單價格不影響 */
 const oweTxt = o => { const d = owe(o); return d > 0 ? `已收 $${o.pa}，改單後要補收 $${d}` : d < 0 ? (o.st === 4 ? `已收 $${o.pa}，訂單取消了，要退 $${-d}` : `已收 $${o.pa}，改單後要退 $${-d}`) : ''; };
 function mergeLines(L) { const m = {}; L.forEach(o => o.lines.forEach(l => { const k = l.n + '|' + (l.o || ''); if (!m[k]) m[k] = { n: l.n, o: l.o, q: 0, s: 0 }; m[k].q += l.q; m[k].s += l.s; })); return Object.values(m); }
 function renderPay() {
@@ -1103,10 +1107,19 @@ function renderPay() {
 }
 document.addEventListener('input', e => { if (e.target.id === 'clFloat' || e.target.id === 'clDrawer') renderClose(); });
 let PM = localStorage.getItem('dd_pm') === 'other' ? 'other' : 'cash';
+let lastClose = 0, lastCloseLoaded = false;
+/* 關帳從哪個時間開始算：上次關帳之後；沒關過就從今天開門（跨夜營業的店從昨天開門）算 */
+function closeStart() {
+  const { wd } = tpParts(), mid = Date.parse(`${curDay}T00:00:00+08:00`), y = daySegs(wd - 1).filter(([a, b]) => b > 1440);
+  let st = y.length ? mid - 1440 * 60000 + Math.min(...y.map(([a]) => a)) * 60000 : mid;
+  if (lastClose > st) st = lastClose; return st;
+}
+async function loadLastClose() { if (lastCloseLoaded) return; lastCloseLoaded = true; try { for (const d of [dayAdd(curDay, -1), curDay]) { const x = await db.doc(`stores/${SID}/days/${d}`).get(); const at = x.exists && x.data().close?.at; if (at) lastClose = Math.max(lastClose, toMs(at)); } } catch (e) { } renderClose(); }
 function renderClose() {
+  if (!lastCloseLoaded && OWNV && VIEW === 'admin') loadLastClose();
   const el = $('#closebox'); if (!el) return;
   $('#pmSeg').innerHTML = [['cash', '現金'], ['other', '其他（轉帳、行動支付、刷卡）']].map(([k, n]) => `<button class="chip" data-pm="${k}" aria-pressed="${PM === k}">${n}</button>`).join('');
-  const T0 = ORD.filter(o => o.day === curDay), ok = T0.filter(o => o.st !== 4);
+  const T0 = ORD.filter(o => o.t >= closeStart()), ok = T0.filter(o => o.st !== 4);
   const sum = L => L.reduce((a, o) => a + (o.pa ?? payAmt(o)), 0), cash = ok.filter(o => o.paid && o.pm === 'cash'), other = ok.filter(o => o.paid && o.pm !== 'cash'), un = ok.filter(o => !o.paid), cx = T0.filter(o => o.st === 4), ed = T0.filter(o => o.edited), od = T0.filter(o => owe(o));
   const fl = +$('#clFloat').value || 0, dr = $('#clDrawer').value === '' ? null : +$('#clDrawer').value, diff = dr == null ? null : dr - fl - sum(cash);
   $('#closeSum').innerHTML = `<div class="crow"><span>已收現金</span><b>$${sum(cash)}</b><small>${cash.length} 張</small></div><div class="crow"><span>已收其他</span><b>$${sum(other)}</b><small>${other.length} 張</small></div><div class="crow${un.length ? ' bad' : ''}"><span>還沒收款</span><b>$${sum(un)}</b><small>${un.length} 張</small></div><div class="crow"><span>取消</span><b>${cx.length} 張</b><small>$${cx.reduce((a, o) => a + o.total, 0)}</small></div><div class="crow"><span>改過的單</span><b>${ed.length} 張</b><small></small></div>${od.length ? `<div class="crow bad"><span>補收／退款還沒處理</span><b>${od.length} 張</b><small></small></div>` : ''}`;
@@ -1114,7 +1127,7 @@ function renderClose() {
   return { cash: sum(cash), cashN: cash.length, other: sum(other), otherN: other.length, unpaid: sum(un), unpaidN: un.length, cancelN: cx.length, editedN: ed.length, float: fl, drawer: dr, diff };
 }
 function setPaid(ids, v, msg) {
-  const pairs = ids.map(id => O(id)).filter(Boolean).map(o => { const prev = clone(o); o.paid = v; if (v) { o.pa = payAmt(o); o.pm = PM; } else { delete o.pa; delete o.pm; } if (v && o.st === 0 && FLOW() !== 'auto') o.st = 1; return [o.id, prev, clone(o)]; });
+  const pairs = ids.map(id => O(id)).filter(Boolean).map(o => { const prev = clone(o); o.paid = v; if (v) { o.pa = o.total; o.pm = PM; } else { delete o.pa; delete o.pm; } if (v && o.st === 0 && FLOW() !== 'auto') o.st = 1; return [o.id, prev, clone(o)]; });
   renderOwner();
   Promise.all(pairs.map(([id, a, b]) => saveOrder(id, a, b))).then(r => { if (r.every(Boolean)) setUndo(msg, () => pairs.forEach(([id, a, b]) => undoOrder(id, b, a))); });
 }
@@ -1157,7 +1170,7 @@ function bootPos() {
     bootCustomer();
     /* 只開店員點餐頁也算「有人在接單」，線上來的新單會響並提示 */
     hbBeat(); setInterval(hbBeat, 120000);
-    let pf = true; db.collection(`stores/${SID}/orders`).where('day', '==', tzDay()).onSnapshot(sn => { if (pf) { pf = false; return; } sn.docChanges().filter(c => c.type === 'added' && c.doc.data().src !== 'pos' && !c.doc.metadata.hasPendingWrites).forEach(c => { ding(true); POSN.push(c.doc.data().no); $('#alertT').textContent = `新的線上訂單 ${POSN.join('、')}，請到後台看`; $('#alert').hidden = false; }); }, e => console.error(e));
+    let pf = true; db.collection(`stores/${SID}/orders`).where('day', '==', tzDay()).onSnapshot(sn => { POSL = sn.docs.map(d => ({ st: d.data().st })); if (pf) { pf = false; hbBeat(); return; } sn.docChanges().filter(c => c.type === 'added' && c.doc.data().src !== 'pos' && !c.doc.metadata.hasPendingWrites).forEach(c => { ding(true); POSN.push(c.doc.data().no); $('#alertT').textContent = `新的線上訂單 ${POSN.join('、')}，請到後台看`; $('#alert').hidden = false; }); }, e => console.error(e));
     $('#alertB').addEventListener('click', () => { POSN.length = 0; $('#alert').hidden = true; });
   });
 }
@@ -1328,7 +1341,7 @@ function bindOwner() {
     if (ds.advpay) { const o = O(ds.advpay); if (!o) return; return change(ds.advpay, x => { x.st = 1; x.paid = true; }, `${o.no} 已收款，送進廚房`); }
     if (ds.pm) { PM = ds.pm; localStorage.setItem('dd_pm', PM); return renderClose(); }
     if (t.id === 'clSave') { const r = renderClose(); if (r.drawer == null) return toast('請先填抽屜裡的現金'); return db.doc(`stores/${SID}/days/${curDay}`).set({ close: { ...r, by: (USER?.email || '').toLowerCase(), at: FV.serverTimestamp() } }, { merge: true }).then(() => toast(r.diff === 0 ? '已關帳，現金剛好' : `已關帳，現金${r.diff > 0 ? '多' : '少'} $${Math.abs(r.diff)}，紀錄存好了`)).catch(() => toast('沒存到，請檢查網路')); }
-    if (ds.settle) { const o = O(ds.settle); if (!o || !owe(o)) return; const d = owe(o); return change(ds.settle, x => { if (x.st === 4) { x.paid = false; delete x.pa; } else x.pa = payAmt(x); }, `${o.no} ${d > 0 ? `已補收 $${d}` : `已退 $${-d}`}`); }
+    if (ds.settle) { const o = O(ds.settle); if (!o || !owe(o)) return; const d = owe(o); return change(ds.settle, x => { if (x.st === 4) { x.paid = false; delete x.pa; } else x.pa = x.total; }, `${o.no} ${d > 0 ? `已補收 $${d}` : `已退 $${-d}`}`); }
     if (ds.mv) { mvNo = ds.mv; askNo = null; editNo = null; return renderOwner(); }
     if (t.hasAttribute('data-mv-no')) { mvNo = null; return renderOwner(); }
     if (ds.mvOk) { const o = O(ds.mvOk), v = String($('#mvSel')?.value || ''); mvNo = null; if (!o || !v || v === o.table) return renderOwner(); const from = o.table; return change(ds.mvOk, x => { x.table = v; }, `${o.no} 從 ${from} 號桌換到 ${v} 號桌`); }
@@ -1494,7 +1507,7 @@ function bootOwner() {
     db.doc('stores/' + SID).onSnapshot(d => {
       if (!d.exists) { only('#missing'); return; }
       const fresh = !STORE, keep = dirty && STORE ? { menu: STORE.menu, cats: STORE.cats, groups: STORE.groups } : null;
-      STORE = normStore(d.data());
+      STORE = normStore(d.data()); fixPause();
       if (keep) { Object.assign(STORE, keep); GR = Object.fromEntries(STORE.groups.map(g => [g.id, g])); }
       if (STORE._legacy && VIEW !== 'kitchen' && !migrated) { migrated = true; MENU_PUSH().catch(e => console.error(e)); }
       baseT = STORE.name + (VIEW === 'kitchen' ? ' 廚房' : ' 後台'); if (!NEW.size) document.title = baseT;
