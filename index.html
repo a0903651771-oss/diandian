@@ -7,10 +7,11 @@
 <meta name="theme-color" content="#ffc93c">
 <link rel="icon" href="data:,">
 <title>線上點餐</title>
-<link rel="stylesheet" href="style.css?v=a254aec8">
+<link rel="stylesheet" href="style.css?v=f77ab534">
 </head>
 <body>
 <button id="sndtip" hidden>🔔 點這裡開啟新訂單提醒聲（手機瀏覽器要先點一下才會響）</button>
+<div id="netbar" role="alert" hidden>網路斷了：新訂單進不來，按的動作也存不了。請檢查 Wi-Fi 或手機網路，恢復後會自動補上。</div>
 <div id="alert" role="alert" hidden><span id="alertT"></span><button id="alertB">知道了</button></div>
 <header class="hero">
   <div class="in">
@@ -38,6 +39,19 @@
     <h2>尖峰不用喊單，客人點完還想再來</h2>
     <p>客人掃桌上的 QR code 就能點餐，不用下載 App。訂單一秒跳到店家和廚房的畫面，客人在手機上看得到還要等多久。集點卡、加購推薦、每週經營建議都內建，不抽成。</p>
     <p class="lbtns"><a class="btn demoLink" href="#">看示範店家，實際點一次</a></p>
+  </div>
+
+  <h3 class="lh">實際畫面長這樣</h3>
+  <p class="lsub">下面都是示範店「好日子麵館」的真實畫面，不是設計稿。</p>
+  <div class="show">
+    <div class="srow"><div class="stxt"><span class="snum">1</span><h4>客人用自己的手機點</h4><ul><li>掃桌上的 QR code 就能點，不用下載 App</li><li>麵條、辣度、加料一項一項選，廚房不會看錯</li><li>送出後看得到單號、做到哪一步、還要等多久</li></ul></div>
+      <div class="simg"><figure class="phone"><img src="img/shot-options.webp" width="540" height="1169" loading="lazy" alt="客人選麵條、辣度和加料的畫面"></figure><figure class="phone"><img src="img/shot-done.webp" width="540" height="1169" loading="lazy" alt="送出後顯示單號和製作進度"></figure></div></div>
+    <div class="srow rev"><div class="stxt"><span class="snum">2</span><h4>店家用手機或平板接單</h4><ul><li>新訂單響鈴加閃爍，按一下就接單</li><li>今天賣了多少、還有幾張沒做，一眼看到</li><li>同一桌的帳自動合在一起，可以整桌收</li></ul></div>
+      <div class="simg"><figure class="laptop"><div class="scr"><img src="img/shot-admin.webp" width="1100" height="688" loading="lazy" alt="店家後台的今日訂單畫面"></div><div class="kb"></div></figure></div></div>
+    <div class="srow"><div class="stxt"><span class="snum">3</span><h4>廚房照順序出餐</h4><ul><li>平板放廚房，大字顯示要做什麼、做幾份</li><li>選項寫在品名下面，不用再對單</li><li>按「出餐」，客人手機和叫號螢幕馬上更新</li></ul></div>
+      <div class="simg"><figure class="tablet"><img src="img/shot-kitchen.webp" width="1000" height="359" loading="lazy" alt="廚房出餐畫面"></figure></div></div>
+    <div class="srow rev"><div class="stxt"><span class="snum">4</span><h4>櫃台螢幕叫號</h4><ul><li>舊平板或電視就能用，做好的號碼會跳出來</li><li>會用中文念「A 001 號，可以取餐了」</li><li>角落有點餐 QR，排隊的人也能先點</li></ul></div>
+      <div class="simg dark"><figure class="tv"><img src="img/shot-board.webp" width="1000" height="562" loading="lazy" alt="取餐叫號螢幕"></figure><div class="stand"></div></div></div>
   </div>
 
   <h3 class="lh">老闆最常遇到的三件事</h3>
@@ -204,6 +218,19 @@
     <div class="tools"><button class="btn ghost" id="csvAll">下載近 30 天訂單（Excel 可開）</button></div></div>
   <div class="sec" id="sec-menu" data-tab="menu"><h2>菜單管理</h2>
     <p class="sample">改完立刻生效，客人的手機會自動更新。改錯了可以按下方跳出的「復原」。</p>
+    <details class="box imp" id="impbox"><summary>拍菜單匯入：用照片一次建好整份菜單</summary>
+      <ol class="impsteps">
+        <li><b>拍下你的菜單</b><span class="sample">紙本菜單、牆上的價目表都可以，字要拍清楚。</span></li>
+        <li><b>把照片和指令一起傳給 AI</b><span class="sample">ChatGPT、Gemini、Claude 的免費版都可以。先按「複製指令」，到 AI 的對話框貼上，再附上菜單照片送出。</span>
+          <span class="impbtns"><button class="btn ghost sm" id="impCopy">複製指令</button><a class="btn ghost sm" href="https://chatgpt.com/" target="_blank" rel="noopener">打開 ChatGPT</a><a class="btn ghost sm" href="https://gemini.google.com/" target="_blank" rel="noopener">打開 Gemini</a></span>
+          <textarea id="impPrompt" rows="6" readonly hidden></textarea></li>
+        <li><b>把 AI 回覆的文字整段貼到下面</b><span class="sample">也可以自己打，或從 Excel 複製「分類、品名、價格」三欄貼上。</span></li>
+      </ol>
+      <textarea id="impText" rows="8" aria-label="貼上整理好的菜單文字" placeholder="# 麵類&#10;紅燒牛肉麵 小 150 大 180 | 燉 6 小時的牛腱&#10;陽春麵 40&#10;# 小菜&#10;燙青菜 35"></textarea>
+      <div id="impPrev"></div>
+      <div class="impacts"><button class="btn" id="impAdd" disabled>加到現有菜單</button><button class="btn ghost" id="impRep" disabled>整份取代</button></div>
+      <p class="sample">照片只會傳到你自己選的 AI，不會傳到我們這裡。匯入後按錯了，可以按下方跳出的「復原」。</p>
+    </details>
     <details class="box" id="catbox"><summary>菜單分類</summary>
       <p class="sample">客人看到的分類和順序，例如「主餐、小菜、飲料」或「招牌麵、飯類」。</p>
       <div id="catlist"></div>
@@ -306,6 +333,6 @@
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=a254aec8"></script>
+<script src="app.js?v=f77ab534"></script>
 </body>
 </html>
