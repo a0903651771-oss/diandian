@@ -375,3 +375,37 @@ body:not(.boss) .views,body:not(.cust) #heroMode,body.land #open,body.plat #open
 .offd{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
 .offd .lab{font-weight:700;font-size:15px;width:100%}
 .offd .sw{min-height:36px}
+
+/* 12/25 第二批：外文、大字、店員點餐、結帳 */
+#ctools{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;max-width:1180px;margin:10px auto 0;padding:0 16px}
+#ctools .seg{margin:0;width:auto}
+#ctools .seg button{min-height:38px;font-size:14px;padding:0 12px}
+#bigBtn{min-height:38px}
+.pos #ctools{display:none}
+#posbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#1d1a16;color:#fff;padding:10px 16px}
+#posbar[hidden]{display:none}
+#posbar span{flex:1;font-size:14px;opacity:.85;min-width:200px}
+#posbar .btn{width:auto;background:#fff;color:#1d1a16;text-decoration:none;display:inline-grid;place-items:center}
+body.bigt #shop,body.bigt #opt,body.bigt #done,body.bigt #up,body.bigt #bar{zoom:1.22}
+body.bigt .hero .modeinfo,body.bigt .hero p{font-size:17px}
+.item small.zh{color:var(--mut);font-size:13px;margin:0}
+.trnote{display:block;margin-bottom:6px}
+html:lang(zh-Hant) .trnote{display:none}
+.paidsw{margin:10px 0}
+#posLink{text-decoration:none;display:inline-grid;place-items:center;width:auto}
+.pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.pc{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px}
+.pch{display:flex;flex-direction:column;gap:2px}
+.pch b{font-size:18px}
+.pc ul{list-style:none;margin:8px 0;padding:0}
+.pc li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.pc li small{color:var(--mut)}
+.pcf{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
+.pcf b{font-size:20px}
+.pcf .btn{width:auto}
+.pill.paid{background:#1f8a3b;color:#fff}
+.trow{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px;align-items:center;margin:4px 0}
+.trow span{font-size:14px;word-break:break-all}
+.trow.th span{font-weight:700;color:var(--mut)}
+.trow input{min-height:38px;font-size:15px;padding:4px 8px}
+.hero .seg button{white-space:nowrap}

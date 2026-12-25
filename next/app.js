@@ -33,7 +33,7 @@ function daySegs(wd) {
   wd = ((wd % 7) + 7) % 7; if ((STORE.off || []).includes(wd)) return [];
   return [[STORE.open, STORE.close], [STORE.open2, STORE.close2]].filter(([a, b]) => okHM(a) && okHM(b)).map(([a, b]) => { const x = toMin(a); let y = toMin(b); if (y <= x) y += 1440; return [x, y]; });
 }
-function hoursTxt() { const off = (STORE.off || []).slice().sort(); return `${STORE.open}–${STORE.close}${okHM(STORE.open2) && okHM(STORE.close2) ? `、${STORE.open2}–${STORE.close2}` : ''}${off.length ? `・每週${off.map(i => WDN[i]).join('、')}公休` : ''}`; }
+function hoursTxt() { const off = (STORE.off || []).slice().sort(), W = LANG === 'en' ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : LANG === 'ja' ? '日月火水木金土' : WDN; return `${STORE.open}–${STORE.close}${okHM(STORE.open2) && okHM(STORE.close2) ? `、${STORE.open2}–${STORE.close2}` : ''}${off.length ? T('・每週{d}公休', { d: off.map(i => W[i]).join(LANG === 'en' ? ', ' : '、') }) : ''}`; }
 const isOut = m => !!m.out && (!m.outD || m.outD === tzDay());
 const oOut = o => !!o.x && o.x === tzDay();
 const DEMO = SID === (CFG.demoStore || 'demo');
@@ -41,6 +41,119 @@ let HB = null;
 const offlineNow = () => !DEMO && HB !== null && Date.now() - HB > 180000;
 const base = location.origin + location.pathname;
 const link = (sid, extra = '') => `${base}?s=${encodeURIComponent(sid)}${extra}${EMU ? '&emu=1' : ''}`;
+/* 外文菜單：客人手機不是中文時自動切英文／日文，也可以自己切。
+   畫面上的字用 T()；菜名、選項用 TX()：先看店家自己填的翻譯，再看內建常見詞，都沒有就顯示中文。送到廚房的單一律是中文。 */
+const POS = VIEW === 'pos';
+const LANGS = ['zh', 'en', 'ja'];
+let LANG = 'zh';
+if (SID && !VIEW) { try { const s = localStorage.getItem('dd-lang'); if (LANGS.includes(s)) LANG = s; else { const ls = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'zh']; if (!ls.some(l => /^zh/i.test(l))) LANG = ls.some(l => /^ja/i.test(l)) ? 'ja' : 'en'; } } catch (e) { } }
+const I18N = {
+  en: {
+    '營業中': 'Open now', '休息中': 'Closed', '休息中，外帶可先預約': 'Closed · takeout pre-orders OK', '・每週{d}公休': ' · Closed every {d}',
+    '內用': 'Dine in', '外帶自取': 'Takeout', '內用 · {n} 號桌': 'Dine in · Table {n}', '外帶自取 · 今天和明天都沒有可取餐的時間': 'Takeout · no pickup times today or tomorrow',
+    '外帶自取 · 預約 {t} 取餐': 'Takeout · pickup at {t}', '外帶自取 · 最快 {t} 可取餐': 'Takeout · ready from {t}', '現場': 'Now', '明天': 'Tomorrow', '最快 {t}': 'Earliest {t}',
+    '現在點，大約 {m} 分鐘可以好': 'Order now, ready in about {m} min', '（前面還有 {n} 張單）': ' ({n} orders ahead)',
+    '店家的接單畫面現在沒有開，線上點餐可能沒人看到。請直接到櫃台點餐。': 'The shop is not watching online orders right now. Please order at the counter.',
+    '店家目前暫停線上接單，可以先看菜單，請稍後再點或直接找店員。': 'Online ordering is paused. You can browse the menu, or order with the staff.',
+    '搜尋餐點，例如 牛肉麵': 'Search, e.g. beef noodles', '隱私權政策': 'Privacy', '服務條款': 'Terms', '大字': 'Large text',
+    '熱銷': 'Popular', '本店熱銷': 'Best sellers', '近 30 天實際銷量': 'last 30 days', '今日售完': 'Sold out today', '賣出 {q} 份': '{q} sold',
+    '找不到「{q}」，換個關鍵字試試。': 'Nothing found for "{q}".', '店家還沒有放菜單。': 'The menu is not ready yet.',
+    '查看購物車': 'View cart', '桌號': 'Table', '取餐時間': 'Pickup time', '取餐人': 'Name', '例如 王先生': 'e.g. Alex', '手機': 'Mobile number',
+    '手機只用來通知你取餐，不會拿來發廣告，90 天後自動刪除。': 'Your number is only used for this pickup, never for ads, and is deleted after 90 days.',
+    '我要集點（每次消費 1 點，集滿 {n} 點送{g}）': 'Collect stamps (1 per visit; {n} stamps = {g})', '會用上面填的手機號碼集點。': 'We will use the number above.', '集點用的手機': 'Mobile number for stamps',
+    '勾選代表你同意本店用手機號碼幫你記點數。號碼會先轉成一串代碼才存，只用來集點，不會拿來發廣告；想刪除點數可以跟店員說。': 'By ticking this you agree that we keep your stamps under your number. The number is stored only as a code, used only for stamps, never for ads. Ask the staff to delete it any time.',
+    '購物車': 'Your order', '關閉': 'Close', '用餐方式': 'Dine in or takeout', '備註': 'Note', '剛賣完了，請移除': 'Just sold out, please remove',
+    '「{o}」賣完了，請按修改': '"{o}" is sold out, tap Edit', '還沒選{g}，請按修改': 'Choose {g}, tap Edit', '修改': 'Edit', '減少': 'Less', '增加': 'More',
+    '還沒點餐，從菜單挑一樣吧。': 'Nothing yet. Pick something from the menu.', '再加一點？': 'Add something?', '給店家的備註': 'Note for the shop', '例如 不要香菜、餐具兩副': 'e.g. no cilantro, 2 sets of cutlery',
+    '合計': 'Total', '付款方式': 'Payment', '用餐後櫃檯結帳': 'pay at the counter after eating', '取餐時付款': 'pay at pickup', '店家目前暫停接單，請稍後再試。': 'Ordering is paused. Please try again later.',
+    '送出訂單': 'Place order', '可多選': 'choose any', '請選一項': 'please choose one', '必選一項': 'choose one', '售完': 'sold out', '單品備註': 'Note for this item', '例如 湯分開裝': 'e.g. soup on the side',
+    '更新': 'Update', '已更新': 'Updated', '加入購物車': 'Add', '要不要加點？': 'Anything else?', '{n} 已經放進購物車。要不要順便加點這些？': '{n} is in your order. Add one of these?', '已加入': 'Added', '＋ 加入': '+ Add',
+    '繼續看菜單': 'Keep browsing', '去結帳': 'Checkout', '這張訂單已取消，有問題請找店員。': 'This order was cancelled. Please ask the staff.',
+    '店家已收到，正在確認': 'The shop got your order', '廚房正在做你的餐點': 'The kitchen is cooking', '可以來拿了，報單號 {no} 就可以': 'Ready! Show number {no} at the counter', '餐點正在送到你的桌上': 'Your food is on its way', '謝謝光臨，歡迎再來': 'Thank you, see you again',
+    '已送出': 'Sent', '製作中': 'Cooking', '可以取餐': 'Ready', '已取餐': 'Picked up', '送餐中': 'Serving', '已完成': 'Done',
+    '{no} 可以取餐了！': '{no} is ready!', '{no} 的餐點來了': '{no} is coming to your table', '我的訂單 {no}': 'My order {no}', '不再顯示這張訂單': 'Hide this order', '集點 +{n}！': '+{n} stamp!',
+    '我的集點卡': 'My stamp card', '這支手機不再顯示集點卡': 'Hide stamp card on this phone', '集滿了！結帳時跟店員說要兌換{g}': 'Card full! Ask the staff for {g}.', '目前 {p} 點，再 {r} 點就送{g}': '{p} stamps. {r} more for {g}.',
+    '剛剛已經送出一張訂單，{s} 秒後才能再送（避免重複下單）': 'You just placed an order. Wait {s} s before sending again.', '{n} 剛賣完了，請先移除': '{n} just sold out, please remove it',
+    '「{n}」還沒選{g}，請按「修改」選好': 'Please choose {g} for "{n}" (tap Edit)', '「{n}」的「{o}」今天賣完了，請按「修改」改選': '"{o}" for "{n}" is sold out today (tap Edit)',
+    '店家的接單畫面現在沒有開，線上點餐送不到。請直接到櫃台點餐。': 'The shop is not receiving online orders right now. Please order at the counter.',
+    '店家現在沒有營業，內用要在營業時間才能點。': 'The shop is closed. Dine-in orders only during opening hours.', '今天和明天都沒有可以取餐的時間。': 'No pickup times today or tomorrow.',
+    '請填取餐人的稱呼': 'Please enter your name', '請填正確的手機號碼': 'Please enter a valid mobile number', '集點要填正確的手機號碼，或取消勾選集點': 'Enter a valid number for stamps, or untick stamps',
+    '送出中…': 'Sending…', '店家剛剛暫停接單了。': 'The shop just paused ordering.', '送出失敗，請再按一次，或直接跟店員點餐': 'Could not send. Try again, or order with the staff.',
+    '訂單已送出': 'Order placed', '{t} 號桌，餐點做好會直接送到桌邊': 'Table {t}. We will bring the food to you.', '請在 {t} 到店取餐，報單號 {no} 就可以': 'Pick up at {t}. Show number {no}.',
+    '大約 {m} 分鐘可以好': 'Ready in about {m} min', '集點：這張單出餐後會自動 +1 點': 'You get 1 stamp when this order is served', '進度會自動更新，關掉後也可以在菜單上方看到。': 'Status updates by itself. You can also see it above the menu.',
+    '繼續點餐': 'Order more', '請先選{g}': 'Please choose {g}', '「{o}」今天賣完了，請改選': '"{o}" is sold out today', '已加入購物車': 'Added', '已加入 {n}': 'Added {n}',
+    '價格為新台幣，菜名翻譯僅供參考。': 'Prices in NT$. Translations are for reference.'
+  },
+  ja: {
+    '營業中': '営業中', '休息中': '準備中', '休息中，外帶可先預約': '準備中・持ち帰りの予約可', '・每週{d}公休': '・定休日 {d}曜',
+    '內用': '店内', '外帶自取': '持ち帰り', '內用 · {n} 號桌': '店内 · {n}番テーブル', '外帶自取 · 今天和明天都沒有可取餐的時間': '持ち帰り · 今日と明日は受取時間がありません',
+    '外帶自取 · 預約 {t} 取餐': '持ち帰り · {t} 受取', '外帶自取 · 最快 {t} 可取餐': '持ち帰り · 最短 {t} 受取', '現場': '今すぐ', '明天': '明日', '最快 {t}': '最短 {t}',
+    '現在點，大約 {m} 分鐘可以好': '今注文すると約 {m} 分でできます', '（前面還有 {n} 張單）': '（前に {n} 件）',
+    '店家的接單畫面現在沒有開，線上點餐可能沒人看到。請直接到櫃台點餐。': '現在お店はオンライン注文を確認していません。カウンターでご注文ください。',
+    '店家目前暫停線上接單，可以先看菜單，請稍後再點或直接找店員。': 'オンライン注文を一時停止中です。メニューはご覧いただけます。店員にご注文ください。',
+    '搜尋餐點，例如 牛肉麵': '検索（例：牛肉麺）', '隱私權政策': 'プライバシー', '服務條款': '利用規約', '大字': '大きい文字',
+    '熱銷': '人気', '本店熱銷': '人気メニュー', '近 30 天實際銷量': '直近 30 日', '今日售完': '本日完売', '賣出 {q} 份': '{q} 食',
+    '找不到「{q}」，換個關鍵字試試。': '「{q}」は見つかりませんでした。', '店家還沒有放菜單。': 'メニューは準備中です。',
+    '查看購物車': '注文を確認', '桌號': 'テーブル番号', '取餐時間': '受取時間', '取餐人': 'お名前', '例如 王先生': '例：田中', '手機': '携帯番号',
+    '手機只用來通知你取餐，不會拿來發廣告，90 天後自動刪除。': '番号は受取の連絡だけに使い、広告には使いません。90 日後に自動で削除します。',
+    '我要集點（每次消費 1 點，集滿 {n} 點送{g}）': 'スタンプを集める（1 回 1 個、{n} 個で{g}）', '會用上面填的手機號碼集點。': '上の番号でスタンプを記録します。', '集點用的手機': 'スタンプ用の携帯番号',
+    '勾選代表你同意本店用手機號碼幫你記點數。號碼會先轉成一串代碼才存，只用來集點，不會拿來發廣告；想刪除點數可以跟店員說。': 'チェックすると、携帯番号でスタンプを記録することに同意したことになります。番号は暗号化して保存し、スタンプ以外には使いません。削除は店員にお申し付けください。',
+    '購物車': 'ご注文', '關閉': '閉じる', '用餐方式': '店内／持ち帰り', '備註': 'メモ', '剛賣完了，請移除': '完売しました。削除してください',
+    '「{o}」賣完了，請按修改': '「{o}」は完売です。変更を押してください', '還沒選{g}，請按修改': '{g}を選んでください（変更）', '修改': '変更', '減少': '減らす', '增加': '増やす',
+    '還沒點餐，從菜單挑一樣吧。': 'まだ何も選ばれていません。', '再加一點？': 'もう一品いかがですか？', '給店家的備註': 'お店へのメモ', '例如 不要香菜、餐具兩副': '例：パクチー抜き、食器 2 人分',
+    '合計': '合計', '付款方式': 'お支払い', '用餐後櫃檯結帳': '食後にレジで', '取餐時付款': '受取時に', '店家目前暫停接單，請稍後再試。': '注文を一時停止中です。しばらくしてからお試しください。',
+    '送出訂單': '注文する', '可多選': '複数可', '請選一項': '1 つ選んでください', '必選一項': '1 つ選択', '售完': '完売', '單品備註': 'この品のメモ', '例如 湯分開裝': '例：スープ別添え',
+    '更新': '更新', '已更新': '更新しました', '加入購物車': '追加', '要不要加點？': 'ご一緒にいかがですか？', '{n} 已經放進購物車。要不要順便加點這些？': '{n}を追加しました。こちらもいかがですか？', '已加入': '追加済み', '＋ 加入': '＋ 追加',
+    '繼續看菜單': 'メニューに戻る', '去結帳': '注文へ進む', '這張訂單已取消，有問題請找店員。': 'この注文はキャンセルされました。店員にお声がけください。',
+    '店家已收到，正在確認': 'お店が注文を受け取りました', '廚房正在做你的餐點': '調理中です', '可以來拿了，報單號 {no} 就可以': 'できあがりました。番号 {no} をお伝えください', '餐點正在送到你的桌上': 'お席へお持ちします', '謝謝光臨，歡迎再來': 'ありがとうございました',
+    '已送出': '送信済み', '製作中': '調理中', '可以取餐': '受取可', '已取餐': '受取済み', '送餐中': '配膳中', '已完成': '完了',
+    '{no} 可以取餐了！': '{no} ができあがりました！', '{no} 的餐點來了': '{no} をお持ちします', '我的訂單 {no}': 'ご注文 {no}', '不再顯示這張訂單': 'この注文を非表示', '集點 +{n}！': 'スタンプ +{n}！',
+    '我的集點卡': 'スタンプカード', '這支手機不再顯示集點卡': 'この端末で非表示', '集滿了！結帳時跟店員說要兌換{g}': 'たまりました！店員に{g}とお伝えください', '目前 {p} 點，再 {r} 點就送{g}': '現在 {p} 個。あと {r} 個で{g}',
+    '剛剛已經送出一張訂單，{s} 秒後才能再送（避免重複下單）': '注文を送信したばかりです。{s} 秒後に再送できます。', '{n} 剛賣完了，請先移除': '{n}は完売しました。削除してください',
+    '「{n}」還沒選{g}，請按「修改」選好': '「{n}」の{g}を選んでください（変更）', '「{n}」的「{o}」今天賣完了，請按「修改」改選': '「{n}」の「{o}」は本日完売です（変更）',
+    '店家的接單畫面現在沒有開，線上點餐送不到。請直接到櫃台點餐。': '現在オンライン注文を受け付けていません。カウンターでご注文ください。',
+    '店家現在沒有營業，內用要在營業時間才能點。': '営業時間外です。店内のご注文は営業時間中のみです。', '今天和明天都沒有可以取餐的時間。': '今日と明日は受取時間がありません。',
+    '請填取餐人的稱呼': 'お名前を入力してください', '請填正確的手機號碼': '正しい携帯番号を入力してください', '集點要填正確的手機號碼，或取消勾選集點': 'スタンプには正しい番号が必要です',
+    '送出中…': '送信中…', '店家剛剛暫停接單了。': 'たった今注文が停止されました。', '送出失敗，請再按一次，或直接跟店員點餐': '送信できませんでした。もう一度押すか、店員にご注文ください。',
+    '訂單已送出': '注文を送信しました', '{t} 號桌，餐點做好會直接送到桌邊': '{t}番テーブル。できあがったらお席へお持ちします', '請在 {t} 到店取餐，報單號 {no} 就可以': '{t} にお越しください。番号 {no} をお伝えください',
+    '大約 {m} 分鐘可以好': '約 {m} 分でできます', '集點：這張單出餐後會自動 +1 點': 'お料理が出るとスタンプが 1 個たまります', '進度會自動更新，關掉後也可以在菜單上方看到。': '状況は自動で更新されます。メニューの上でも確認できます。',
+    '繼續點餐': '追加で注文', '請先選{g}': '{g}を選んでください', '「{o}」今天賣完了，請改選': '「{o}」は本日完売です', '已加入購物車': '追加しました', '已加入 {n}': '{n}を追加しました',
+    '價格為新台幣，菜名翻譯僅供參考。': '価格は台湾ドルです。翻訳は参考です。'
+  }
+};
+/* 內建常見詞（店家沒填翻譯時用） */
+const MD = {
+  en: { '招牌麵': 'Signature noodles', '麵類': 'Noodles', '飯類': 'Rice', '小菜': 'Side dishes', '湯品': 'Soups', '湯類': 'Soups', '飲料': 'Drinks', '主餐': 'Mains', '套餐': 'Set meals', '便當': 'Bento', '點心': 'Snacks', '甜點': 'Desserts', '其他': 'Others', '湯麵': 'Noodle soup', '乾麵': 'Dry noodles',
+    '紅燒牛肉麵': 'Braised beef noodle soup', '番茄牛肉麵': 'Tomato beef noodle soup', '麻醬乾麵': 'Sesame sauce noodles', '榨菜肉絲麵': 'Pork & pickled mustard noodle soup', '滷肉飯': 'Braised pork rice', '魯肉飯': 'Braised pork rice', '肉燥飯': 'Minced pork rice', '炸雞腿飯': 'Fried chicken leg rice', '雞腿飯': 'Chicken leg rice', '排骨飯': 'Pork chop rice', '雞肉飯': 'Shredded chicken rice', '蝦仁蛋炒飯': 'Shrimp & egg fried rice', '蛋炒飯': 'Egg fried rice', '炒飯': 'Fried rice',
+    '牛肉麵': 'Beef noodle soup', '陽春麵': 'Plain noodle soup', '餛飩麵': 'Wonton noodles', '餛飩湯': 'Wonton soup', '炸醬麵': 'Zhajiang noodles', '擔仔麵': 'Danzai noodles', '水餃': 'Boiled dumplings', '鍋貼': 'Pan-fried dumplings',
+    '燙青菜': 'Blanched greens', '滷蛋': 'Braised egg', '海帶豆干': 'Kelp & dried tofu', '豆干': 'Dried tofu', '海帶': 'Kelp', '皮蛋豆腐': 'Century egg tofu', '貢丸湯': 'Pork ball soup', '酸辣湯': 'Hot & sour soup', '蛋花湯': 'Egg drop soup', '味噌湯': 'Miso soup',
+    '冬瓜茶': 'Winter melon tea', '古早味紅茶': 'Old-style black tea', '紅茶': 'Black tea', '綠茶': 'Green tea', '無糖豆漿': 'Unsweetened soy milk', '豆漿': 'Soy milk', '珍珠奶茶': 'Bubble milk tea', '奶茶': 'Milk tea',
+    '燉 6 小時的牛腱心，湯頭微辣帶醬香': 'Beef shank stewed 6 hours, mildly spicy soy broth', '整顆牛番茄熬湯，酸甜順口': 'Broth with whole tomatoes, sweet and tangy', '芝麻醬加烏醋，拌開就香': 'Sesame paste and black vinegar, mix well', '清湯底，榨菜脆、肉絲嫩': 'Clear broth, crunchy pickles, tender pork',
+    '肥瘦三比七，滷汁淋滿整碗': 'Braised pork belly over rice', '現炸雞腿配三樣季節小菜': 'Fried chicken leg with three seasonal sides', '粒粒分明，蝦仁給好給滿': 'Fluffy fried rice with plenty of shrimp', '當日時蔬，淋肉燥': 'Greens of the day with pork sauce', '滷汁浸一整晚': 'Soaked overnight in braising sauce',
+    '冷盤，蒜香微辣': 'Cold dish, garlicky and a little spicy', '嫩豆腐配醬油膏、柴魚片': 'Silken tofu, soy glaze, bonito flakes', '新竹貢丸，撒芹菜末': 'Hsinchu pork balls with celery', '豆腐、筍絲、蛋花，白胡椒夠味': 'Tofu, bamboo shoots, egg, white pepper', '自家熬煮冬瓜磚': 'House-made winter melon syrup', '焦糖香，大杯': 'Caramel notes, large cup', '每天早上現磨': 'Freshly made every morning',
+    '招牌': 'Signature', '人氣': 'Popular', '新品': 'New', '推薦': 'Pick',
+    '麵條': 'Noodles', '份量': 'Size', '辣度': 'Spice', '加料': 'Add-ons', '飯量': 'Rice', '甜度': 'Sugar', '冰塊': 'Ice', '溫度': 'Temperature', '杯型': 'Cup size',
+    '細麵': 'Thin', '寬麵': 'Wide', '一般': 'Regular', '正常': 'Regular', '大碗': 'Large', '小碗': 'Small', '不辣': 'Not spicy', '小辣': 'Mild', '中辣': 'Medium', '大辣': 'Hot', '加辣': 'Spicy',
+    '加麵': 'Extra noodles', '加滷蛋': 'Braised egg', '加青菜': 'Greens', '加蛋': 'Egg', '加荷包蛋': 'Fried egg', '配貢丸湯': 'With pork ball soup', '少飯': 'Less rice', '加飯': 'More rice',
+    '全糖': 'Full sugar', '少糖': 'Less sugar', '半糖': 'Half sugar', '微糖': 'Light sugar', '無糖': 'No sugar', '正常冰': 'Regular ice', '少冰': 'Less ice', '微冰': 'Light ice', '去冰': 'No ice', '冰的': 'Cold', '溫的': 'Warm', '熱的': 'Hot',
+    '大杯': 'Large', '中杯': 'Medium', '小杯': 'Small', '小菜一份': 'a free side dish' },
+  ja: { '招牌麵': '看板の麺', '麵類': '麺類', '飯類': 'ご飯もの', '小菜': '小皿料理', '湯品': 'スープ', '湯類': 'スープ', '飲料': 'ドリンク', '主餐': 'メイン', '套餐': 'セット', '便當': '弁当', '點心': '点心', '甜點': 'デザート', '其他': 'その他', '湯麵': '汁麺', '乾麵': '汁なし麺',
+    '紅燒牛肉麵': '牛肉麺（醤油煮込み）', '番茄牛肉麵': 'トマト牛肉麺', '麻醬乾麵': 'ごまだれ和え麺', '榨菜肉絲麵': 'ザーサイと豚肉の麺', '滷肉飯': 'ルーローハン', '魯肉飯': 'ルーローハン', '肉燥飯': '豚そぼろご飯', '炸雞腿飯': '鶏もも唐揚げご飯', '雞腿飯': '鶏ももご飯', '排骨飯': 'パーコーご飯', '雞肉飯': '鶏肉飯', '蝦仁蛋炒飯': 'エビ卵チャーハン', '蛋炒飯': '卵チャーハン', '炒飯': 'チャーハン',
+    '牛肉麵': '牛肉麺', '陽春麵': 'シンプル汁麺', '餛飩麵': 'ワンタン麺', '餛飩湯': 'ワンタンスープ', '炸醬麵': 'ジャージャー麺', '擔仔麵': '担仔麺', '水餃': '水餃子', '鍋貼': '焼き餃子',
+    '燙青菜': '茹で青菜', '滷蛋': '煮卵', '海帶豆干': '昆布と押し豆腐', '豆干': '押し豆腐', '海帶': '昆布', '皮蛋豆腐': 'ピータン豆腐', '貢丸湯': '肉団子スープ', '酸辣湯': 'サンラータン', '蛋花湯': '卵スープ', '味噌湯': '味噌汁',
+    '冬瓜茶': '冬瓜茶', '古早味紅茶': '昔ながらの紅茶', '紅茶': '紅茶', '綠茶': '緑茶', '無糖豆漿': '無糖豆乳', '豆漿': '豆乳', '珍珠奶茶': 'タピオカミルクティー', '奶茶': 'ミルクティー',
+    '燉 6 小時的牛腱心，湯頭微辣帶醬香': '6 時間煮込んだ牛すね肉、ややピリ辛', '整顆牛番茄熬湯，酸甜順口': 'トマト丸ごとのスープ、甘酸っぱい', '芝麻醬加烏醋，拌開就香': 'ごまだれと黒酢、よく混ぜて', '清湯底，榨菜脆、肉絲嫩': 'あっさりスープ、ザーサイと豚肉',
+    '肥瘦三比七，滷汁淋滿整碗': '豚バラ煮込みをたっぷり', '現炸雞腿配三樣季節小菜': '揚げたて鶏ももと季節の小皿 3 品', '粒粒分明，蝦仁給好給滿': 'パラパラ、エビたっぷり', '當日時蔬，淋肉燥': '本日の青菜、そぼろがけ', '滷汁浸一整晚': '一晩漬け込み',
+    '冷盤，蒜香微辣': '冷菜、にんにく風味でピリ辛', '嫩豆腐配醬油膏、柴魚片': '絹豆腐、甘い醤油、かつお節', '新竹貢丸，撒芹菜末': '新竹の肉団子、セロリ入り', '豆腐、筍絲、蛋花，白胡椒夠味': '豆腐、たけのこ、卵、白こしょう', '自家熬煮冬瓜磚': '自家製冬瓜シロップ', '焦糖香，大杯': 'カラメルの香り、大きめ', '每天早上現磨': '毎朝手作り',
+    '招牌': '看板', '人氣': '人気', '新品': '新商品', '推薦': 'おすすめ',
+    '麵條': '麺の種類', '份量': '量', '辣度': '辛さ', '加料': 'トッピング', '飯量': 'ご飯の量', '甜度': '甘さ', '冰塊': '氷', '溫度': '温度', '杯型': 'サイズ',
+    '細麵': '細麺', '寬麵': '太麺', '一般': '普通', '正常': '普通', '大碗': '大盛り', '小碗': '小盛り', '不辣': '辛くない', '小辣': '小辛', '中辣': '中辛', '大辣': '大辛', '加辣': '辛め',
+    '加麵': '麺大盛り', '加滷蛋': '煮卵', '加青菜': '青菜', '加蛋': '卵', '加荷包蛋': '目玉焼き', '配貢丸湯': '肉団子スープ付き', '少飯': 'ご飯少なめ', '加飯': 'ご飯大盛り',
+    '全糖': '普通の甘さ', '少糖': '甘さ控えめ', '半糖': '甘さ半分', '微糖': '微糖', '無糖': '無糖', '正常冰': '氷普通', '少冰': '氷少なめ', '微冰': '氷ほんの少し', '去冰': '氷なし', '冰的': '冷たい', '溫的': '温かい', '熱的': 'ホット',
+    '大杯': 'L', '中杯': 'M', '小杯': 'S', '小菜一份': '小皿料理 1 品' }
+};
+const T = (s, v) => { let r = (LANG !== 'zh' && I18N[LANG] && I18N[LANG][s]) || s; if (v) r = r.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? ''); return r; };
+const TX = s => { if (LANG === 'zh' || !s) return s || ''; const st = STORE && STORE.i18n && STORE.i18n[LANG]; return (st && typeof st[s] === 'string' && st[s].trim()) || (MD[LANG] && MD[LANG][s]) || s; };
 
 const SPICY={n:'辣度',o:[['不辣',0],['小辣',0],['中辣',0],['大辣',0]]};
 const G={
@@ -174,6 +287,8 @@ function normStore(x) {
   if (!Array.isArray(x.groups)) { const { groups, map } = legacyGroups(); x.groups = groups; x.menu.forEach(m => { if (!Array.isArray(m.gs)) m.gs = map[m.g] || []; }); x._legacy = 1; }
   x.cats = x.cats.filter(c => c && c.id).map(c => ({ id: String(c.id).replace(/[^\w-]/g, '').slice(0, 30), n: String(c.n ?? '').slice(0, 20) }));
   x.groups = x.groups.filter(g => g && g.id).map(g => ({ id: String(g.id).replace(/[^\w-]/g, '').slice(0, 30), n: String(g.n ?? '').slice(0, 20), m: g.m ? 1 : 0, ...(g.d ? { d: 1 } : {}), o: (Array.isArray(g.o) ? g.o : []).slice(0, 20).map(o => ({ n: String(o?.n ?? '').slice(0, 20), p: Math.max(0, Math.round(+o?.p || 0)), ...(o?.x ? { x: String(o.x).slice(0, 10) } : {}) })).filter(o => o.n) }));
+  const tmap = v => { const o = {}; if (v && typeof v === 'object' && !Array.isArray(v)) Object.entries(v).slice(0, 400).forEach(([k, t]) => { if (typeof t === 'string' && t.trim()) o[String(k).slice(0, 80)] = t.slice(0, 80); }); return o; };
+  x.i18n = { en: tmap(x.i18n && x.i18n.en), ja: tmap(x.i18n && x.i18n.ja) };
   x.off = Array.isArray(x.off) ? [...new Set(x.off.map(Number).filter(i => i >= 0 && i <= 6))] : [];
   x.menu.forEach(m => { if (!Array.isArray(m.gs)) m.gs = []; });
   GR = Object.fromEntries(x.groups.map(g => [g.id, g]));
@@ -191,7 +306,7 @@ async function lkey(phone) { const b = await crypto.subtle.digest('SHA-256', new
 const dots = (p, need) => `<div class="dots" aria-label="${p} / ${need} 點">${Array.from({ length: need }, (_, i) => `<i class="${i < p ? 'on' : ''}"></i>`).join('')}</div>`;
 /* 等候時間：店家後台算好寫進 stores/{店}.wait，客人直接讀（超過 20 分鐘沒更新就不顯示） */
 function waitNow() { const w = STORE && STORE.wait; if (!w || !w.at || !(+w.m > 0) || Date.now() - toMs(w.at) > 20 * 60000 || !isOpen() || STORE.accepting === false) return null; return { m: Math.round(+w.m), n: Math.max(0, Math.round(+w.n || 0)) }; }
-const waitTxt = w => `現在點，大約 ${w.m} 分鐘可以好${w.n ? `（前面還有 ${w.n} 張單）` : ''}`;
+const waitTxt = w => T('現在點，大約 {m} 分鐘可以好', { m: w.m }) + (w.n ? T('（前面還有 {n} 張單）', { n: w.n }) : '');
 
 /* ---------- 共用 ---------- */
 let STORE = null;
@@ -231,14 +346,14 @@ function slots() {
 const slotDay = v => String(v).startsWith('明天') ? dayAdd(tzDay(), 1) : tzDay();
 function storeHero() {
   hero(STORE.name, hoursTxt(), [STORE.addr, STORE.tel].filter(Boolean).join(' · '));
-  const o = isOpen(); $('#open').className = 'stat' + (o ? '' : ' off'); $('#open span').textContent = o ? '營業中' : (slots().length ? '休息中，外帶可先預約' : '休息中');
+  const o = isOpen(); $('#open').className = 'stat' + (o ? '' : ' off'); $('#open span').textContent = o ? T('營業中') : (slots().length ? T('休息中，外帶可先預約') : T('休息中'));
 }
 
 /* =====================================================================
    客人點餐
    ===================================================================== */
-const CK = 'dd-' + SID;
-let S = { mode: 'dine', table: '1', pick: '', name: '', phone: '', note: '', cart: [], mine: [], lon: false, lphone: '', lk: '' };
+const CK = 'dd-' + (POS ? 'pos-' : '') + SID;
+let S = { mode: 'dine', table: '1', pick: '', name: '', phone: '', note: '', cart: [], mine: [], lon: false, lphone: '', lk: '', paid: false };
 let D = null, editAt = -1, q = '', upFor = '';
 const trk = {}, subs = {}, lastSt = {};
 const B = id => STORE && STORE.menu.find(m => m.id === id);
@@ -254,29 +369,42 @@ const outPick = l => { const m = B(l.id); if (!m) return ''; for (const g of gsO
 const chOk = l => { const m = B(l.id); return m && l.ch && typeof l.ch === 'object' && gsOf(m).every(g => g.id in l.ch) && Object.keys(l.ch).every(k => GR[k]); };
 const recs = () => STORE.menu.filter(m => m.rec && !isOut(m) && !S.cart.some(l => l.id === m.id)).slice(0, 4);
 
+/* 店員點餐（?v=pos）：同一套點餐畫面，但不擋營業時間、不用填電話，外帶可以選「現場」 */
+const pickList = () => POS ? ['現場', ...slots()] : slots();
+const pickLabel = v => v === '現場' ? T('現場') : String(v).startsWith('明天') ? T('明天') + ' ' + String(v).slice(3) : v;
+const optTxtL = l => { const m = B(l.id); if (!m) return ''; return gsOf(m).flatMap(g => { const v = l.ch[g.id]; return g.m ? (Array.isArray(v) ? v : []) : [v]; }).filter(v => v && !HIDE.includes(v)).map(TX).join(LANG === 'en' ? ', ' : '、'); };
 function modeLine() {
-  if (S.mode === 'dine') return `內用 · ${esc(S.table)} 號桌`;
-  const s = slots(); if (!s.length) return '外帶自取 · 今天和明天都沒有可取餐的時間'; return `外帶自取 · ${S.pick && s.includes(S.pick) ? '預約 ' + esc(S.pick) : '最快 ' + s[0]}可取餐`;
+  if (S.mode === 'dine') return T('內用 · {n} 號桌', { n: esc(S.table) });
+  if (POS) return `外帶 · ${S.pick && pickList().includes(S.pick) ? esc(pickLabel(S.pick)) : '現場'}`;
+  const s = slots(); if (!s.length) return T('外帶自取 · 今天和明天都沒有可取餐的時間');
+  return S.pick && s.includes(S.pick) ? T('外帶自取 · 預約 {t} 取餐', { t: esc(pickLabel(S.pick)) }) : T('外帶自取 · 最快 {t} 可取餐', { t: esc(pickLabel(s[0])) });
+}
+function applyStatic() {
+  document.documentElement.lang = LANG === 'zh' ? 'zh-Hant' : LANG;
+  document.querySelectorAll('[data-i]').forEach(e => { e.textContent = T(e.dataset.i); });
+  document.querySelectorAll('[data-ip]').forEach(e => { e.placeholder = T(e.dataset.ip); });
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === LANG));
+  const bb = $('#bigBtn'); if (bb) bb.setAttribute('aria-pressed', document.body.classList.contains('bigt'));
 }
 function renderHeroC() {
   storeHero();
   document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === S.mode));
   $('#modeinfo').innerHTML = modeLine();
   $('#paused').hidden = STORE.accepting !== false;
-  $('#offline').hidden = STORE.accepting === false || !offlineNow();
-  const w = waitNow(); $('#wait').hidden = !w; $('#wait').textContent = w ? waitTxt(w) : '';
+  $('#offline').hidden = POS || STORE.accepting === false || !offlineNow();
+  const w = POS ? null : waitNow(); $('#wait').hidden = !w; $('#wait').textContent = w ? waitTxt(w) : '';
 }
 function hotItems() { return (Array.isArray(STORE.hot) ? STORE.hot : []).map(h => ({ m: STORE.menu.find(m => m.n === h.n && !isOut(m)), q: +h.q || 0 })).filter(x => x.m).slice(0, 3); }
 function renderMenu() {
-  const hot = q ? [] : hotItems();
+  const hot = q || POS ? [] : hotItems();
   const CS = catsOf();
-  $('#cats').innerHTML = (hot.length ? '<a href="#c-hot" data-k="hot">熱銷</a>' : '') + CS.map((c, i) => STORE.menu.some(m => inCat(m, c)) ? `<a href="#c-${i}" data-k="${i}">${esc(c.n)}</a>` : '').join('');
+  $('#cats').innerHTML = (hot.length ? `<a href="#c-hot" data-k="hot">${T('熱銷')}</a>` : '') + CS.map((c, i) => STORE.menu.some(m => inCat(m, c)) ? `<a href="#c-${i}" data-k="${i}">${esc(TX(c.n))}</a>` : '').join('');
   const inCart = {}; S.cart.forEach(l => inCart[l.id] = (inCart[l.id] || 0) + l.q);
-  const hit = m => !q || (m.n + (m.d || '')).includes(q);
-  const card = m => `<button class="item" data-id="${esc(m.id)}"${isOut(m) ? ' disabled' : ''}><span><b>${esc(m.n)}</b>${m.tag ? `<i class="tag">${esc(m.tag)}</i>` : ''}<small>${esc(m.d)}</small><span class="pr">$${+m.p || 0}${isOut(m) ? ' · 今日售完' : ''}</span></span><span>${pic(m)}</span>${inCart[m.id] ? `<span class="badge">${inCart[m.id]}</span>` : ''}</button>`;
-  const html = CS.map((c, i) => { const items = STORE.menu.filter(m => inCat(m, c) && hit(m)); if (!items.length) return ''; return `<section class="cat" id="c-${i}" data-k="${i}"><h2>${esc(c.n)}</h2><div class="grid">${items.map(card).join('')}</div></section>`; }).join('');
-  const hotH = hot.length ? `<section class="cat" id="c-hot" data-k="hot"><h2>本店熱銷<span class="hotnote">近 30 天實際銷量</span></h2><div class="hotrow">${hot.map((x, i) => `<button class="item hotc" data-id="${esc(x.m.id)}"><span class="rank">${i + 1}</span>${pic(x.m)}<b>${esc(x.m.n)}</b><small>賣出 ${x.q} 份</small><span class="pr">$${+x.m.p || 0}</span></button>`).join('')}</div></section>` : '';
-  $('#menu').innerHTML = (hotH + html) || (q ? `<p class="none">找不到「${esc(q)}」，換個關鍵字試試。</p>` : '<p class="none">店家還沒有放菜單。</p>');
+  const ql = q.toLowerCase(), hit = m => !q || [m.n, m.d, TX(m.n), TX(m.d)].join(' ').toLowerCase().includes(ql);
+  const card = m => `<button class="item" data-id="${esc(m.id)}"${isOut(m) ? ' disabled' : ''}><span><b>${esc(TX(m.n))}</b>${m.tag ? `<i class="tag">${esc(TX(m.tag))}</i>` : ''}${LANG !== 'zh' && TX(m.n) !== m.n ? `<small class="zh">${esc(m.n)}</small>` : ''}<small>${esc(TX(m.d))}</small><span class="pr">$${+m.p || 0}${isOut(m) ? ' · ' + T('今日售完') : ''}</span></span><span>${pic(m)}</span>${inCart[m.id] ? `<span class="badge">${inCart[m.id]}</span>` : ''}</button>`;
+  const html = CS.map((c, i) => { const items = STORE.menu.filter(m => inCat(m, c) && hit(m)); if (!items.length) return ''; return `<section class="cat" id="c-${i}" data-k="${i}"><h2>${esc(TX(c.n))}</h2><div class="grid">${items.map(card).join('')}</div></section>`; }).join('');
+  const hotH = hot.length ? `<section class="cat" id="c-hot" data-k="hot"><h2>${T('本店熱銷')}<span class="hotnote">${T('近 30 天實際銷量')}</span></h2><div class="hotrow">${hot.map((x, i) => `<button class="item hotc" data-id="${esc(x.m.id)}"><span class="rank">${i + 1}</span>${pic(x.m)}<b>${esc(TX(x.m.n))}</b><small>${T('賣出 {q} 份', { q: x.q })}</small><span class="pr">$${+x.m.p || 0}</span></button>`).join('')}</div></section>` : '';
+  $('#menu').innerHTML = (hotH + html) || (q ? `<p class="none">${T('找不到「{q}」，換個關鍵字試試。', { q: esc(q) })}</p>` : `<p class="none">${T('店家還沒有放菜單。')}</p>`);
   spy();
 }
 let io = null;
@@ -287,33 +415,33 @@ function spy() {
 }
 function renderCart() {
   S.cart = S.cart.filter(l => B(l.id));
-  const n = count(), t = total(), s = slots(), paused = STORE.accepting === false;
+  const n = count(), t = total(), s = pickList(), paused = STORE.accepting === false;
   $('#bar').hidden = !n;
-  $('#barbtn').innerHTML = `<span class="n">${n}</span><span>查看購物車</span><span>$${t}</span>`;
+  $('#barbtn').innerHTML = `<span class="n">${n}</span><span>${T('查看購物車')}</span><span>$${t}</span>`;
   const who = S.mode === 'dine'
-    ? `<label for="table">桌號</label><select id="table">${Array.from({ length: Math.max(1, STORE.tables || 1) }, (_, i) => `<option${String(i + 1) === S.table ? ' selected' : ''}>${i + 1}</option>`).join('')}</select>`
-    : `<label for="pick">取餐時間</label><select id="pick">${s.map((x, i) => `<option value="${x}"${x === S.pick ? ' selected' : ''}>${i ? x : '最快 ' + x}</option>`).join('')}</select>
-      <label for="cname">取餐人</label><input id="cname" autocomplete="name" maxlength="30" placeholder="例如 王先生" value="${esc(S.name)}">
-      <label for="cphone">手機</label><input id="cphone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0912-345-678" value="${esc(S.phone)}">
-      <p class="sample privacy">手機只用來通知你取餐，不會拿來發廣告，90 天後自動刪除。</p>`;
-  const rc = n ? recs() : [], ly = LOY(), w = waitNow();
-  const loyH = ly ? `<div class="loy"><label class="sw"><input type="checkbox" id="lon"${S.lon ? ' checked' : ''}>我要集點（每次消費 1 點，集滿 ${ly.need} 點送${esc(ly.gift)}）</label>
-    ${S.lon ? `${S.mode === 'take' ? '<p class="sample" style="margin:4px 0 0">會用上面填的手機號碼集點。</p>' : `<label for="lphone">集點用的手機</label><input id="lphone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0912-345-678" value="${esc(S.lphone)}">`}
-    <p class="sample privacy">勾選代表你同意本店用手機號碼幫你記點數。號碼會先轉成一串代碼才存，只用來集點，不會拿來發廣告；想刪除點數可以跟店員說。</p>` : ''}</div>` : '';
-  $('#cart').innerHTML = `<div class="sh"><h2>購物車</h2><button class="x" data-close aria-label="關閉">×</button></div>
-    <div class="seg" style="margin:6px 0 4px" role="group" aria-label="用餐方式"><button data-mode="dine" aria-pressed="${S.mode === 'dine'}">內用</button><button data-mode="take" aria-pressed="${S.mode === 'take'}">外帶自取</button></div>
-    ${n ? S.cart.map((l, i) => { const m = B(l.id), o = optTxt(l); return `<div class="line"><div><b>${esc(m.n)}</b>${o ? `<small>${esc(o)}</small>` : ''}${l.nt ? `<small>備註：${esc(l.nt)}</small>` : ''}${isOut(m) ? '<small style="color:var(--red)">剛賣完了，請移除</small>' : outPick(l) ? `<small style="color:var(--red)">「${esc(outPick(l))}」賣完了，請按修改</small>` : missing(l).length ? `<small style="color:var(--red)">還沒選${esc(missing(l).map(g => g.n).join('、'))}，請按修改</small>` : ''}<button class="edit" data-edit="${i}">修改</button></div>
-      <div class="r">$${unit(l) * l.q}<div class="step"><button data-dec="${i}" aria-label="減少">−</button><b>${l.q}</b><button data-inc="${i}" aria-label="增加">+</button></div></div></div>`; }).join('')
-      : `<div class="empty">${pic(STORE.menu[0] || DEFMENU[0])}<p>還沒點餐，從菜單挑一樣吧。</p></div>`}
-    ${rc.length ? `<div class="upstrip"><div class="cap" style="margin:0 0 8px">再加一點？</div><div class="chips">${rc.map(m => `<button class="chip" data-up="${esc(m.id)}">＋ ${esc(m.n)}<small>$${+m.p || 0}</small></button>`).join('')}</div></div>` : ''}
+    ? `<label for="table">${T('桌號')}</label><select id="table">${Array.from({ length: Math.max(1, STORE.tables || 1) }, (_, i) => `<option${String(i + 1) === S.table ? ' selected' : ''}>${i + 1}</option>`).join('')}</select>`
+    : `<label for="pick">${T('取餐時間')}</label><select id="pick">${s.map((x, i) => `<option value="${esc(x)}"${x === S.pick ? ' selected' : ''}>${i || POS ? esc(pickLabel(x)) : T('最快 {t}', { t: esc(pickLabel(x)) })}</option>`).join('')}</select>
+      <label for="cname">${T('取餐人')}</label><input id="cname" autocomplete="name" maxlength="30" placeholder="${POS ? '可不填' : T('例如 王先生')}" value="${esc(S.name)}">
+      <label for="cphone">${T('手機')}</label><input id="cphone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="${POS ? '可不填' : '0912-345-678'}" value="${esc(S.phone)}">
+      <p class="sample privacy">${T('手機只用來通知你取餐，不會拿來發廣告，90 天後自動刪除。')}</p>`;
+  const rc = n && !POS ? recs() : [], ly = LOY(), w = POS ? null : waitNow();
+  const loyH = ly ? `<div class="loy"><label class="sw"><input type="checkbox" id="lon"${S.lon ? ' checked' : ''}>${POS ? `客人要集點（集滿 ${ly.need} 點送${esc(ly.gift)}，要先問過客人同意）` : T('我要集點（每次消費 1 點，集滿 {n} 點送{g}）', { n: ly.need, g: esc(TX(ly.gift)) })}</label>
+    ${S.lon ? `${S.mode === 'take' ? `<p class="sample" style="margin:4px 0 0">${T('會用上面填的手機號碼集點。')}</p>` : `<label for="lphone">${T('集點用的手機')}</label><input id="lphone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0912-345-678" value="${esc(S.lphone)}">`}
+    <p class="sample privacy">${T('勾選代表你同意本店用手機號碼幫你記點數。號碼會先轉成一串代碼才存，只用來集點，不會拿來發廣告；想刪除點數可以跟店員說。')}</p>` : ''}</div>` : '';
+  $('#cart').innerHTML = `<div class="sh"><h2>${POS ? '店員點餐' : T('購物車')}</h2><button class="x" data-close aria-label="${T('關閉')}">×</button></div>
+    <div class="seg" style="margin:6px 0 4px" role="group" aria-label="${T('用餐方式')}"><button data-mode="dine" aria-pressed="${S.mode === 'dine'}">${T('內用')}</button><button data-mode="take" aria-pressed="${S.mode === 'take'}">${POS ? '外帶' : T('外帶自取')}</button></div>
+    ${n ? S.cart.map((l, i) => { const m = B(l.id), o = optTxtL(l); return `<div class="line"><div><b>${esc(TX(m.n))}</b>${o ? `<small>${esc(o)}</small>` : ''}${l.nt ? `<small>${T('備註')}：${esc(l.nt)}</small>` : ''}${isOut(m) ? `<small style="color:var(--red)">${T('剛賣完了，請移除')}</small>` : outPick(l) ? `<small style="color:var(--red)">${T('「{o}」賣完了，請按修改', { o: esc(TX(outPick(l))) })}</small>` : missing(l).length ? `<small style="color:var(--red)">${T('還沒選{g}，請按修改', { g: esc(missing(l).map(g => TX(g.n)).join('、')) })}</small>` : ''}<button class="edit" data-edit="${i}">${T('修改')}</button></div>
+      <div class="r">$${unit(l) * l.q}<div class="step"><button data-dec="${i}" aria-label="${T('減少')}">−</button><b>${l.q}</b><button data-inc="${i}" aria-label="${T('增加')}">+</button></div></div></div>`; }).join('')
+      : `<div class="empty">${pic(STORE.menu[0] || DEFMENU[0])}<p>${POS ? '還沒點，從左邊菜單點客人要的餐。' : T('還沒點餐，從菜單挑一樣吧。')}</p></div>`}
+    ${rc.length ? `<div class="upstrip"><div class="cap" style="margin:0 0 8px">${T('再加一點？')}</div><div class="chips">${rc.map(m => `<button class="chip" data-up="${esc(m.id)}">＋ ${esc(TX(m.n))}<small>$${+m.p || 0}</small></button>`).join('')}</div></div>` : ''}
     ${who}
     ${loyH}
-    <label for="onote">給店家的備註</label><textarea id="onote" maxlength="300" placeholder="例如 不要香菜、餐具兩副">${esc(S.note)}</textarea>
-    <div class="tot"><span>合計</span><span>$${t}</span></div>
+    <label for="onote">${T('給店家的備註')}</label><textarea id="onote" maxlength="300" placeholder="${T('例如 不要香菜、餐具兩副')}">${esc(S.note)}</textarea>
+    <div class="tot"><span>${T('合計')}</span><span>$${t}</span></div>
     ${w && n ? `<div class="waitc">${waitTxt(w)}</div>` : ''}
-    <div class="pay">付款方式：${S.mode === 'dine' ? '用餐後櫃檯結帳' : '取餐時付款'}</div>
-    <div class="err" id="err">${paused ? '店家目前暫停接單，請稍後再試。' : ''}</div>
-    <button class="btn" id="send"${n && !paused ? '' : ' disabled'}>送出訂單 $${t}</button>`;
+    ${POS ? `<label class="sw paidsw"><input type="checkbox" id="posPaid"${S.paid ? ' checked' : ''}>已經收款（先付錢的客人勾這個）</label>` : `<div class="pay">${T('付款方式')}：${S.mode === 'dine' ? T('用餐後櫃檯結帳') : T('取餐時付款')}</div>`}
+    <div class="err" id="err">${paused ? (POS ? '目前是「暫停接單」，請先回後台按恢復接單。' : T('店家目前暫停接單，請稍後再試。')) : ''}</div>
+    <button class="btn" id="send"${n && !paused ? '' : ' disabled'}>${T('送出訂單')} $${t}</button>`;
 }
 function openItem(id, at = -1, up = 0) {
   const m = B(id); if (!m || isOut(m)) return; editAt = at;
@@ -322,75 +450,78 @@ function openItem(id, at = -1, up = 0) {
 }
 function drawItem() {
   const m = B(D.id), gs = gsOf(m);
-  $('#opt').innerHTML = `<div class="sh" style="justify-content:flex-end"><button class="x" data-close aria-label="關閉">×</button></div>
-    <div class="ohead"><div><h2 style="font-size:26px;font-weight:900">${esc(m.n)}</h2><p>${esc(m.d)}</p><p style="color:var(--ink);font-weight:700">$${+m.p || 0}</p></div>${pic(m)}</div>
-    ${gs.map((g, gi) => `<div class="grp"><h3>${esc(g.n)}<small${!g.m && D.tried && !g.o.some(o => o.n === D.ch[g.id]) ? ' class="need"' : ''}>${g.m ? '可多選' : (D.tried && !g.o.some(o => o.n === D.ch[g.id]) ? '請選一項' : '必選一項')}</small></h3><div class="chips">${g.o.map((o, oi) => { const v = D.ch[g.id], on = g.m ? (Array.isArray(v) && v.includes(o.n)) : v === o.n; return `<button class="chip" data-g="${gi}" data-v="${oi}" aria-pressed="${on}"${oOut(o) && !on ? ' disabled' : ''}>${esc(o.n)}${oOut(o) ? '<small>售完</small>' : o.p ? `<small>+$${o.p}</small>` : ''}</button>`; }).join('')}</div></div>`).join('')}
-    <div class="grp"><label for="inote">單品備註</label><input id="inote" maxlength="60" placeholder="例如 湯分開裝" value="${esc(D.nt)}"></div>
-    <div class="foot"><div class="step"><button data-dq="-1" aria-label="減少">−</button><b>${D.q}</b><button data-dq="1" aria-label="增加">+</button></div>
-    <button class="btn" id="add">${editAt >= 0 ? '更新' : '加入購物車'} $${unit(D) * D.q}</button></div>`;
+  $('#opt').innerHTML = `<div class="sh" style="justify-content:flex-end"><button class="x" data-close aria-label="${T('關閉')}">×</button></div>
+    <div class="ohead"><div><h2 style="font-size:26px;font-weight:900">${esc(TX(m.n))}</h2>${LANG !== 'zh' && TX(m.n) !== m.n ? `<p>${esc(m.n)}</p>` : ''}<p>${esc(TX(m.d))}</p><p style="color:var(--ink);font-weight:700">$${+m.p || 0}</p></div>${pic(m)}</div>
+    ${gs.map((g, gi) => { const need = !g.m && D.tried && !g.o.some(o => o.n === D.ch[g.id]); return `<div class="grp"><h3>${esc(TX(g.n))}<small${need ? ' class="need"' : ''}>${g.m ? T('可多選') : need ? T('請選一項') : T('必選一項')}</small></h3><div class="chips">${g.o.map((o, oi) => { const v = D.ch[g.id], on = g.m ? (Array.isArray(v) && v.includes(o.n)) : v === o.n; return `<button class="chip" data-g="${gi}" data-v="${oi}" aria-pressed="${on}"${oOut(o) && !on ? ' disabled' : ''}>${esc(TX(o.n))}${oOut(o) ? `<small>${T('售完')}</small>` : o.p ? `<small>+$${o.p}</small>` : ''}</button>`; }).join('')}</div></div>`; }).join('')}
+    <div class="grp"><label for="inote">${T('單品備註')}</label><input id="inote" maxlength="60" placeholder="${T('例如 湯分開裝')}" value="${esc(D.nt)}"></div>
+    <div class="foot"><div class="step"><button data-dq="-1" aria-label="${T('減少')}">−</button><b>${D.q}</b><button data-dq="1" aria-label="${T('增加')}">+</button></div>
+    <button class="btn" id="add">${editAt >= 0 ? T('更新') : T('加入購物車')} $${unit(D) * D.q}</button></div>`;
 }
 function addQuick(id) { const m = B(id); if (!m || isOut(m)) return; if (gsOf(m).some(g => !g.m && !defCh(m)[g.id])) { hide(); openItem(id, -1, 1); return false; } const ch = defCh(m), k = JSON.stringify([id, ch, '']); const f = S.cart.find(l => JSON.stringify([l.id, l.ch, l.nt]) === k); if (f) f.q++; else S.cart.push({ id, ch, q: 1, nt: '', up: 1 }); saveC(); renderMenu(); renderCart(); }
 function drawUp() {
   const c = STORE.menu.filter(m => m.rec && !isOut(m)).slice(0, 4);
-  $('#up').innerHTML = `<div class="sh"><h2>要不要加點？</h2><button class="x" data-close aria-label="關閉">×</button></div>
-    <p class="sample" style="margin:0">${esc(upFor)} 已經放進購物車。要不要順便加點這些？</p>
-    <div class="ups">${c.map(m => { const inC = S.cart.some(l => l.id === m.id); return `<div class="upc">${pic(m)}<span><b>${esc(m.n)}</b><span class="pr">$${+m.p || 0}</span></span><button class="btn${inC ? ' ghost' : ''} sm" data-up="${esc(m.id)}"${inC ? ' disabled' : ''}>${inC ? '已加入' : '＋ 加入'}</button></div>`; }).join('')}</div>
-    <div class="row2" style="margin-top:8px"><button class="btn ghost" data-close>繼續看菜單</button><button class="btn" id="upGo">去結帳 $${total()}</button></div>`;
+  $('#up').innerHTML = `<div class="sh"><h2>${T('要不要加點？')}</h2><button class="x" data-close aria-label="${T('關閉')}">×</button></div>
+    <p class="sample" style="margin:0">${T('{n} 已經放進購物車。要不要順便加點這些？', { n: esc(TX(upFor)) })}</p>
+    <div class="ups">${c.map(m => { const inC = S.cart.some(l => l.id === m.id); return `<div class="upc">${pic(m)}<span><b>${esc(TX(m.n))}</b><span class="pr">$${+m.p || 0}</span></span><button class="btn${inC ? ' ghost' : ''} sm" data-up="${esc(m.id)}"${inC ? ' disabled' : ''}>${inC ? T('已加入') : T('＋ 加入')}</button></div>`; }).join('')}</div>
+    <div class="row2" style="margin-top:8px"><button class="btn ghost" data-close>${T('繼續看菜單')}</button><button class="btn" id="upGo">${T('去結帳')} $${total()}</button></div>`;
 }
 function trackHTML(m) {
   const st = trk[m.id] ?? 0, lab = LAB[m.mode] || LAB.dine;
-  if (st === 4) return '<p class="tmsg go">這張訂單已取消，有問題請找店員。</p>';
-  const msg = ['店家已收到，正在確認', '廚房正在做你的餐點', m.mode === 'take' ? `可以來拿了，報單號 ${esc(m.no)} 就可以` : '餐點正在送到你的桌上', '謝謝光臨，歡迎再來'][st];
-  return `<ol class="trk">${lab.map((x, i) => `<li class="${i < st ? 'done' : i === st ? 'now' : ''}">${x}</li>`).join('')}</ol><p class="tmsg${st === 2 ? ' go' : ''}">${msg}</p>`;
+  if (st === 4) return `<p class="tmsg go">${T('這張訂單已取消，有問題請找店員。')}</p>`;
+  const msg = [T('店家已收到，正在確認'), T('廚房正在做你的餐點'), m.mode === 'take' ? T('可以來拿了，報單號 {no} 就可以', { no: esc(m.no) }) : T('餐點正在送到你的桌上'), T('謝謝光臨，歡迎再來')][st];
+  return `<ol class="trk">${lab.map((x, i) => `<li class="${i < st ? 'done' : i === st ? 'now' : ''}">${T(x)}</li>`).join('')}</ol><p class="tmsg${st === 2 ? ' go' : ''}">${msg}</p>`;
 }
 function renderMine() {
+  if (POS) { $('#mine').innerHTML = ''; return; }
   S.mine = (S.mine || []).filter(m => m.day >= tzDay());
   S.mine.forEach(m => {
     if (!subs[m.id]) subs[m.id] = db.doc(`stores/${SID}/orders/${m.id}`).onSnapshot(d => { if (d.exists) { trk[m.id] = d.data().st; renderMine(); } }, () => { });
     const st = trk[m.id];
-    if (st != null) { if (lastSt[m.id] != null && lastSt[m.id] < 2 && st === 2) { ding(); toast(m.mode === 'take' ? `${m.no} 可以取餐了！` : `${m.no} 的餐點來了`); } lastSt[m.id] = st; }
+    if (st != null) { if (lastSt[m.id] != null && lastSt[m.id] < 2 && st === 2) { ding(); toast(m.mode === 'take' ? T('{no} 可以取餐了！', { no: m.no }) : T('{no} 的餐點來了', { no: m.no })); } lastSt[m.id] = st; }
   });
-  $('#mine').innerHTML = S.mine.map(m => `<div class="mine"><div class="mh"><b>我的訂單 ${esc(m.no)}</b><button class="x" data-unmine="${esc(m.id)}" aria-label="不再顯示這張訂單">×</button></div>${trackHTML(m)}</div>`).join('');
+  $('#mine').innerHTML = S.mine.map(m => `<div class="mine"><div class="mh"><b>${T('我的訂單 {no}', { no: esc(m.no) })}</b><button class="x" data-unmine="${esc(m.id)}" aria-label="${T('不再顯示這張訂單')}">×</button></div>${trackHTML(m)}</div>`).join('');
   document.querySelectorAll('[data-track]').forEach(e => { const m = S.mine.find(x => x.id === e.dataset.track); if (m) e.innerHTML = trackHTML(m); });
 }
 let LP = null, lunsub = null, lsubK = '';
 function watchLoy() {
-  if (!S.lk || !LOY()) { lunsub?.(); lunsub = null; lsubK = ''; LP = null; return renderLoy(); }
+  if (POS || !S.lk || !LOY()) { lunsub?.(); lunsub = null; lsubK = ''; LP = null; return renderLoy(); }
   if (lsubK === S.lk) return renderLoy();
   lunsub?.(); lsubK = S.lk; LP = null;
-  lunsub = db.doc(`stores/${SID}/pts/${S.lk}`).onSnapshot(d => { const np = d.exists ? Math.max(0, Math.round(+d.data().p || 0)) : 0; if (LP != null && np > LP) { ding(); toast(`集點 +${np - LP}！`); } LP = np; renderLoy(); }, () => { LP = 0; renderLoy(); });
+  lunsub = db.doc(`stores/${SID}/pts/${S.lk}`).onSnapshot(d => { const np = d.exists ? Math.max(0, Math.round(+d.data().p || 0)) : 0; if (LP != null && np > LP) { ding(); toast(T('集點 +{n}！', { n: np - LP })); } LP = np; renderLoy(); }, () => { LP = 0; renderLoy(); });
 }
 function renderLoy() {
   const ly = LOY(), el = $('#loyc'); if (!el) return;
   if (!ly || !S.lk || LP == null) { el.innerHTML = ''; return; }
-  const full = LP >= ly.need;
-  el.innerHTML = `<div class="loyc"><div class="mh"><b>我的集點卡</b><button class="x" data-unloy aria-label="這支手機不再顯示集點卡">×</button></div>${dots(Math.min(LP, ly.need), ly.need)}<p class="tmsg${full ? ' go' : ''}">${full ? `集滿了！結帳時跟店員說要兌換${esc(ly.gift)}` : `目前 ${LP} 點，再 ${ly.need - LP} 點就送${esc(ly.gift)}`}</p></div>`;
+  const full = LP >= ly.need, g = esc(TX(ly.gift));
+  el.innerHTML = `<div class="loyc"><div class="mh"><b>${T('我的集點卡')}</b><button class="x" data-unloy aria-label="${T('這支手機不再顯示集點卡')}">×</button></div>${dots(Math.min(LP, ly.need), ly.need)}<p class="tmsg${full ? ' go' : ''}">${full ? T('集滿了！結帳時跟店員說要兌換{g}', { g }) : T('目前 {p} 點，再 {r} 點就送{g}', { p: LP, r: ly.need - LP, g })}</p></div>`;
 }
 async function send() {
   const err = $('#err'), btn = $('#send');
   if (!S.cart.length || STORE.accepting === false) return;
   unlock();
   const wait = Math.ceil((20000 - (Date.now() - (+S.lastSent || 0))) / 1000);
-  if (wait > 0) { err.textContent = `剛剛已經送出一張訂單，${wait} 秒後才能再送（避免重複下單）`; return; }
+  if (!POS && wait > 0) { err.textContent = T('剛剛已經送出一張訂單，{s} 秒後才能再送（避免重複下單）', { s: wait }); return; }
   const gone = S.cart.map(l => B(l.id)).find(m => isOut(m));
-  if (gone) { err.textContent = `${gone.n} 剛賣完了，請先移除`; return; }
+  if (gone) { err.textContent = T('{n} 剛賣完了，請先移除', { n: TX(gone.n) }); return; }
   const miss = S.cart.find(l => missing(l).length), op = S.cart.find(l => outPick(l));
-  if (miss) { err.textContent = `「${B(miss.id).n}」還沒選${missing(miss).map(g => g.n).join('、')}，請按「修改」選好`; return; }
-  if (op) { err.textContent = `「${B(op.id).n}」的「${outPick(op)}」今天賣完了，請按「修改」改選`; return; }
-  if (offlineNow()) { err.textContent = '店家的接單畫面現在沒有開，線上點餐送不到。請直接到櫃台點餐。'; return; }
-  if (S.mode === 'dine' && !isOpen()) { err.textContent = '店家現在沒有營業，內用要在營業時間才能點。'; return; }
-  if (S.mode === 'take' && !slots().length) { err.textContent = '今天和明天都沒有可以取餐的時間。'; return; }
-  if (S.mode === 'take') {
-    if (!S.name.trim()) { err.textContent = '請填取餐人的稱呼'; $('#cname')?.focus(); return; }
-    if (!/^[0-9\-\s+]{8,20}$/.test(S.phone.trim())) { err.textContent = '請填正確的手機號碼'; $('#cphone')?.focus(); return; }
+  if (miss) { err.textContent = T('「{n}」還沒選{g}，請按「修改」選好', { n: TX(B(miss.id).n), g: missing(miss).map(g => TX(g.n)).join('、') }); return; }
+  if (op) { err.textContent = T('「{n}」的「{o}」今天賣完了，請按「修改」改選', { n: TX(B(op.id).n), o: TX(outPick(op)) }); return; }
+  if (!POS) {
+    if (offlineNow()) { err.textContent = T('店家的接單畫面現在沒有開，線上點餐送不到。請直接到櫃台點餐。'); return; }
+    if (S.mode === 'dine' && !isOpen()) { err.textContent = T('店家現在沒有營業，內用要在營業時間才能點。'); return; }
+    if (S.mode === 'take' && !slots().length) { err.textContent = T('今天和明天都沒有可以取餐的時間。'); return; }
+    if (S.mode === 'take') {
+      if (!S.name.trim()) { err.textContent = T('請填取餐人的稱呼'); $('#cname')?.focus(); return; }
+      if (!/^[0-9\-\s+]{8,20}$/.test(S.phone.trim())) { err.textContent = T('請填正確的手機號碼'); $('#cphone')?.focus(); return; }
+    }
   }
   let lp = '';
   if (LOY() && S.lon) {
     const ph = S.mode === 'take' ? S.phone : S.lphone;
-    if (!okPhone(ph)) { err.textContent = '集點要填正確的手機號碼，或取消勾選集點'; $('#lphone')?.focus(); return; }
+    if (!okPhone(ph)) { err.textContent = T('集點要填正確的手機號碼，或取消勾選集點'); (S.mode === 'take' ? $('#cphone') : $('#lphone'))?.focus(); return; }
     try { lp = await lkey(ph); } catch (e) { console.error(e); lp = ''; }
   }
-  const s = slots(), pk = S.mode === 'take' ? (S.pick && s.includes(S.pick) ? S.pick : s[0]) : '', day = S.mode === 'take' ? slotDay(pk) : tzDay(), w = waitNow();
+  const s = pickList(), pk = S.mode === 'take' ? (S.pick && s.includes(S.pick) ? S.pick : s[0]) : '', day = S.mode === 'take' ? slotDay(pk) : tzDay(), w = POS ? null : waitNow();
   const base = {
     mode: S.mode, table: S.mode === 'dine' ? String(S.table).slice(0, 6) : '', pickL: pk,
     name: S.mode === 'take' ? S.name.trim().slice(0, 30) : '', phone: S.mode === 'take' ? S.phone.trim().slice(0, 20) : '', note: S.note.trim().slice(0, 300), st: 0, day,
@@ -398,7 +529,8 @@ async function send() {
     total: total()
   };
   if (lp) base.lp = lp;
-  btn.disabled = true; btn.textContent = '送出中…';
+  if (POS) { base.src = 'pos'; if (S.paid) base.paid = true; }
+  btn.disabled = true; btn.textContent = T('送出中…');
   const cref = db.doc(`stores/${SID}/counters/${day}`), oref = db.collection(`stores/${SID}/orders`).doc();
   let no = '';
   try {
@@ -410,26 +542,39 @@ async function send() {
     });
   } catch (e) {
     console.error(e);
-    err.textContent = STORE.accepting === false ? '店家剛剛暫停接單了。' : '送出失敗，請再按一次，或直接跟店員點餐';
-    btn.disabled = false; btn.textContent = `送出訂單 $${total()}`; return;
+    err.textContent = STORE.accepting === false ? T('店家剛剛暫停接單了。') : T('送出失敗，請再按一次，或直接跟店員點餐');
+    btn.disabled = false; btn.textContent = `${T('送出訂單')} $${total()}`; return;
   }
   const o = { ...base, no, id: oref.id };
-  S.cart = []; S.note = ''; S.lastSent = Date.now();
+  S.cart = []; S.note = '';
+  if (POS) {
+    S.name = ''; S.phone = ''; S.lphone = ''; S.lon = false; S.paid = false; saveC();
+    renderMenu(); renderCart();
+    $('#done').innerHTML = `<div class="sh" style="justify-content:flex-end"><button class="x" data-close aria-label="關閉">×</button></div>
+      <div class="center"><div class="ok">✓</div><div>已送到廚房</div><div class="no">${esc(no)}</div>
+      <p style="margin:6px 0 0">${o.mode === 'dine' ? `${esc(o.table)} 號桌` : `外帶 · ${esc(pickLabel(o.pickL))}${o.name ? ' · ' + esc(o.name) : ''}`}，合計 <b>$${o.total}</b>${o.paid ? '（已收款）' : '（還沒收款）'}</p>
+      <p class="sample" style="margin:6px 0 0">請跟客人說單號 ${esc(no)}。</p></div>
+      <div class="row2"><button class="btn" data-close>點下一位</button></div>`;
+    hide(); show('#done'); return;
+  }
+  S.lastSent = Date.now();
   if (lp) S.lk = lp;
   S.mine = [{ id: o.id, no, mode: o.mode, pickL: o.pickL, table: o.table, day }, ...(S.mine || []).filter(m => m.id !== o.id)].slice(0, 5);
   trk[o.id] = 0; saveC();
   renderMenu(); renderCart();
-  $('#done').innerHTML = `<div class="sh" style="justify-content:flex-end"><button class="x" data-close aria-label="關閉">×</button></div>
-    <div class="center"><div class="ok">✓</div><div>訂單已送出</div><div class="no">${esc(no)}</div>
-    <p style="margin:6px 0 0">${o.mode === 'dine' ? `${esc(o.table)} 號桌，餐點做好會直接送到桌邊` : `請在 ${esc(o.pickL)} 到店取餐，報單號 ${esc(no)} 就可以`}</p>
-    <p style="margin:2px 0 0;font-weight:900;font-size:20px">合計 $${o.total}</p>${w ? `<p class="waitc" style="margin-top:8px">大約 ${w.m} 分鐘可以好</p>` : ''}${lp ? '<p class="loyd">集點：這張單出餐後會自動 +1 點</p>' : ''}</div>
-    <div data-track="${esc(o.id)}"></div><p class="sample center" style="margin:0">進度會自動更新，關掉後也可以在菜單上方看到。</p>
-    <div class="row2"><button class="btn ghost" data-close>繼續點餐</button></div>`;
+  $('#done').innerHTML = `<div class="sh" style="justify-content:flex-end"><button class="x" data-close aria-label="${T('關閉')}">×</button></div>
+    <div class="center"><div class="ok">✓</div><div>${T('訂單已送出')}</div><div class="no">${esc(no)}</div>
+    <p style="margin:6px 0 0">${o.mode === 'dine' ? T('{t} 號桌，餐點做好會直接送到桌邊', { t: esc(o.table) }) : T('請在 {t} 到店取餐，報單號 {no} 就可以', { t: esc(pickLabel(o.pickL)), no: esc(no) })}</p>
+    <p style="margin:2px 0 0;font-weight:900;font-size:20px">${T('合計')} $${o.total}</p>${w ? `<p class="waitc" style="margin-top:8px">${T('大約 {m} 分鐘可以好', { m: w.m })}</p>` : ''}${lp ? `<p class="loyd">${T('集點：這張單出餐後會自動 +1 點')}</p>` : ''}</div>
+    <div data-track="${esc(o.id)}"></div><p class="sample center" style="margin:0">${T('進度會自動更新，關掉後也可以在菜單上方看到。')}</p>
+    <div class="row2"><button class="btn ghost" data-close>${T('繼續點餐')}</button></div>`;
   hide(); renderMine(); watchLoy(); show('#done');
 }
 function bindCustomer() {
   document.addEventListener('click', e => {
     const t = e.target.closest('button,a'); if (!t) return; const ds = t.dataset;
+    if (ds.lang) { LANG = LANGS.includes(ds.lang) ? ds.lang : 'zh'; try { localStorage.setItem('dd-lang', LANG); } catch (e) { } applyStatic(); renderHeroC(); renderMenu(); renderCart(); renderMine(); renderLoy(); if (D && $('#opt').classList.contains('open')) drawItem(); return; }
+    if (t.id === 'bigBtn') { const on = document.body.classList.toggle('bigt'); try { localStorage.setItem('dd-big', on ? '1' : '0'); } catch (e) { } return applyStatic(); }
     if (t.matches('.item')) return openItem(ds.id);
     if (ds.mode) { S.mode = ds.mode; saveC(); renderHeroC(); return renderCart(); }
     if (t.hasAttribute('data-close')) return hide();
@@ -438,15 +583,15 @@ function bindCustomer() {
     if (ds.dq) { D.q = Math.max(1, Math.min(99, D.q + +ds.dq)); D.nt = $('#inote').value; return drawItem(); }
     if (t.id === 'add') {
       D.nt = $('#inote').value.trim();
-      if (missing(D).length) { D.tried = 1; drawItem(); return toast(`請先選${missing(D).map(g => g.n).join('、')}`); }
-      if (outPick(D)) return toast(`「${outPick(D)}」今天賣完了，請改選`);
+      if (missing(D).length) { D.tried = 1; drawItem(); return toast(T('請先選{g}', { g: missing(D).map(g => TX(g.n)).join('、') })); }
+      if (outPick(D)) return toast(T('「{o}」今天賣完了，請改選', { o: TX(outPick(D)) }));
       delete D.tried;
       if (editAt >= 0) S.cart[editAt] = D; else { const k = JSON.stringify([D.id, D.ch, D.nt]), f = S.cart.find(l => JSON.stringify([l.id, l.ch, l.nt]) === k); if (f) f.q += D.q; else S.cart.push(D); }
       const was = editAt >= 0, m = B(D.id); hide(); saveC(); renderMenu(); renderCart();
-      if (!was && !m.rec && recs().length && !S.cart.some(l => B(l.id)?.rec)) { upFor = m.n; drawUp(); return show('#up'); }
-      toast(was ? '已更新' : '已加入購物車'); if (was && !wide()) show('#cart'); return;
+      if (!POS && !was && !m.rec && recs().length && !S.cart.some(l => B(l.id)?.rec)) { upFor = m.n; drawUp(); return show('#up'); }
+      toast(was ? T('已更新') : T('已加入購物車')); if (was && !wide()) show('#cart'); return;
     }
-    if (ds.up) { if (addQuick(ds.up) === false) return; if ($('#up').classList.contains('open')) drawUp(); return toast(`已加入 ${B(ds.up)?.n || ''}`); }
+    if (ds.up) { if (addQuick(ds.up) === false) return; if ($('#up').classList.contains('open')) drawUp(); return toast(T('已加入 {n}', { n: TX(B(ds.up)?.n || '') })); }
     if (t.id === 'upGo') { hide(); if (!wide()) show('#cart'); return; }
     if (t.hasAttribute('data-unloy')) { S.lk = ''; S.lon = false; saveC(); watchLoy(); return renderCart(); }
     if (ds.unmine) { S.mine = S.mine.filter(m => m.id !== ds.unmine); saveC(); return renderMine(); }
@@ -466,6 +611,7 @@ function bindCustomer() {
     const t = e.target;
     if (t.id === 'table') { S.table = t.value; saveC(); renderHeroC(); }
     if (t.id === 'pick') { S.pick = t.value; saveC(); renderHeroC(); }
+    if (t.id === 'posPaid') { S.paid = t.checked; saveC(); }
     if (t.id === 'lon') { S.lon = t.checked; saveC(); renderCart(); if (S.lon && S.mode === 'dine') $('#lphone')?.focus(); }
   });
   $('#bd').addEventListener('click', hide);
@@ -473,8 +619,10 @@ function bindCustomer() {
 }
 function bootCustomer() {
   try { const l = JSON.parse(localStorage.getItem(CK)); if (l && Array.isArray(l.cart)) S = { ...S, ...l }; } catch (e) { }
-  const tq = Q.get('t'); if (tq) { S.table = String(tq).replace(/[^\w-]/g, '').slice(0, 6) || '1'; S.mode = 'dine'; saveC(); }
+  const tq = Q.get('t'); if (tq && !POS) { S.table = String(tq).replace(/[^\w-]/g, '').slice(0, 6) || '1'; S.mode = 'dine'; saveC(); }
   document.body.classList.add('cust');
+  try { if (!POS && localStorage.getItem('dd-big') === '1') document.body.classList.add('bigt'); } catch (e) { }
+  applyStatic();
   let first = true;
   db.doc('stores/' + SID).onSnapshot(d => {
     if (!d.exists) { only('#missing'); return; }
@@ -497,7 +645,7 @@ function alertNew(L) { L.forEach(o => NEW.add(o.id)); ding(sound); clearInterval
 function showAlert() { const a = $('#alert'); if (!NEW.size) { a.hidden = true; return; } $('#alertT').textContent = `新訂單 ${ORD.filter(o => NEW.has(o.id)).map(o => o.no).join('、')} 進來了`; a.hidden = false; }
 function ack() { NEW.clear(); clearInterval(tf); document.title = baseT; $('#alert').hidden = true; }
 function setUndo(msg, fn) { undo = fn; $('#undoT').textContent = msg; $('#undo').classList.add('on'); clearTimeout(ut); ut = setTimeout(() => $('#undo').classList.remove('on'), 6000); }
-const ORDER_FIELDS = o => ({ st: o.st, lines: o.lines, total: o.total, edited: o.edited ? 1 : FV.delete(), prevSt: o.prevSt != null ? o.prevSt : FV.delete() });
+const ORDER_FIELDS = o => ({ st: o.st, lines: o.lines, total: o.total, edited: o.edited ? 1 : FV.delete(), prevSt: o.prevSt != null ? o.prevSt : FV.delete(), ...(o.paid != null ? { paid: !!o.paid } : {}) });
 const AWD = new Set(), RTD = new Set();
 /* 出餐（狀態到「可取餐／送餐中」）時：記下出餐時間（算等候用），有勾集點的單自動 +1 點，每張單只加一次 */
 function extras(o) {
@@ -561,18 +709,20 @@ function renderOwner() {
   $('#snd').textContent = `提醒聲音：${sound ? '開' : '關'}`;
   $('#acc').textContent = STORE.accepting === false ? '目前暫停接單（按這裡恢復）' : '接單中（按這裡暫停）';
   $('#acc').className = 'btn sm' + (STORE.accepting === false ? '' : ' ghost');
-  $('#stats').innerHTML = `<div><b>${A.length}</b><span>今日訂單</span></div><div><b>${money(A.reduce((a, o) => a + o.total, 0))}</b><span>今日營業額</span></div><div><b>${L.filter(o => o.st < 2 && o.day <= curDay).length}</b><span>待處理</span></div><div><b>${money(A.reduce((a, o) => a + o.lines.reduce((b, l) => b + (l.up ? l.s : 0), 0), 0))}</b><span>加購推薦帶來</span></div><div><b>${calcWait().m} 分</b><span>客人看到的等候${calcWait().auto ? '（依今天出餐速度）' : '（依你設定的時間）'}</span></div>`;
+  const unpaid = ORD.filter(o => o.st !== 4 && !o.paid && o.day <= curDay).reduce((a, o) => a + payAmt(o), 0);
+  $('#stats').innerHTML = `<div><b>${A.length}</b><span>今日訂單</span></div><div><b>${money(A.reduce((a, o) => a + o.total, 0))}</b><span>今日營業額</span></div><div><b>${L.filter(o => o.st < 2 && o.day <= curDay).length}</b><span>待處理</span></div><div><b>${money(A.reduce((a, o) => a + o.lines.reduce((b, l) => b + (l.up ? l.s : 0), 0), 0))}</b><span>加購推薦帶來</span></div><div><b>${calcWait().m} 分</b><span>客人看到的等候${calcWait().auto ? '（依今天出餐速度）' : '（依你設定的時間）'}</span></div><div><b>${money(unpaid)}</b><span>還沒收款</span></div>`;
   $('#ocards').innerHTML = L.map(o => {
     const ed = editNo === o.id, id = esc(o.id), ck = checkOrder(o);
-    return `<article class="oc s${o.st}${NEW.has(o.id) ? ' new' : ''}"><div class="och"><b>${esc(o.no)}</b><span class="pill">${o.mode === 'dine' ? `內用 ${esc(o.table)} 號桌` : `外帶 ${esc(o.pickL)} 取`}</span>${o.day > curDay ? '<span class="pill fut">明天的預約</span>' : o.day < curDay ? '<span class="pill">昨天的單</span>' : ''}${o.edited ? '<span class="pill">已修改</span>' : ''}${o.lp ? `<span class="pill">${o.lpd ? '已集點' : '要集點'}</span>` : ''}${ck ? '<span class="pill bad">金額不符</span>' : ''}<span class="pill s${o.st}">${ST[o.st]}</span></div>
+    return `<article class="oc s${o.st}${NEW.has(o.id) ? ' new' : ''}"><div class="och"><b>${esc(o.no)}</b><span class="pill">${o.mode === 'dine' ? `內用 ${esc(o.table)} 號桌` : `外帶 ${esc(o.pickL)} 取`}</span>${o.day > curDay ? '<span class="pill fut">明天的預約</span>' : o.day < curDay ? '<span class="pill">昨天的單</span>' : ''}${o.edited ? '<span class="pill">已修改</span>' : ''}${o.src === 'pos' ? '<span class="pill">店員點的</span>' : ''}${o.paid ? '<span class="pill paid">已收款</span>' : ''}${o.lp ? `<span class="pill">${o.lpd ? '已集點' : '要集點'}</span>` : ''}${ck ? '<span class="pill bad">金額不符</span>' : ''}<span class="pill s${o.st}">${ST[o.st]}</span></div>
     ${o.mode === 'take' ? `<div class="who">${esc(o.name)} · ${esc(o.phone)}</div>` : ''}
     <ul>${o.lines.map((l, j) => `<li><span>${esc(l.n)} ×${l.q}${l.o ? ` <small>${esc(l.o)}</small>` : ''}</span>${ed ? `<span class="step"><button data-lq="${id}|${j}|-1" aria-label="減少">−</button><b>${l.q}</b><button data-lq="${id}|${j}|1" aria-label="增加">+</button></span>` : `<span>$${l.s}</span>`}</li>`).join('')}</ul>
     ${o.note ? `<div class="nt">備註：${esc(o.note)}</div>` : ''}
     ${ck ? `<div class="warn">這張單的金額跟菜單算出來的不一樣：客人送出 $${o.total}，照目前菜單應收 <b>$${ck.exp}</b>。結帳時請照應收金額收；如果你剛改過價格，可以忽略。</div>` : ''}
     ${askNo === o.id ? `<div class="ask"><p>確定要取消 ${esc(o.no)} 嗎？記得另外通知客人。</p><div class="acts" style="justify-content:flex-start"><button class="btn sm" data-cancel-ok="${id}">確定取消</button><button class="btn ghost sm" data-cancel-no>不要取消</button></div></div>` : ''}
     <div class="ocf"><span><b>$${o.total}</b> <span class="sample">${hm(o.t)} 下單</span></span><span class="acts">${ed ? `<button class="btn" data-edit-done="${id}">完成修改</button>` : o.st === 4 ? `<button class="btn ghost" data-restore="${id}">恢復訂單</button>` : `${o.st > 0 ? `<button class="btn ghost" data-back="${id}">退回上一步</button>` : ''}${o.st < 3 ? `<button class="btn${o.st ? ' ghost' : ''}" data-adv="${id}">${NEXT[o.st]}</button>` : ''}`}</span></div>
-    ${!ed && o.st < 3 && askNo !== o.id ? `<div class="more"><button class="lnk" data-edit-o="${id}">修改品項</button><button class="lnk red" data-cancel="${id}">取消訂單</button></div>` : ''}</article>`;
+    ${!ed && o.st !== 4 && askNo !== o.id ? `<div class="more">${o.st < 3 ? `<button class="lnk" data-edit-o="${id}">修改品項</button>` : ''}<button class="lnk" data-paid="${id}">${o.paid ? '改回還沒收款' : '標記已收款'}</button>${o.st < 3 ? `<button class="lnk red" data-cancel="${id}">取消訂單</button>` : ''}</div>` : ''}</article>`;
   }).join('') || '<p class="none">今天還沒有訂單。</p>';
+  renderPay();
   $('#gsheet').innerHTML = sheetHTML(L);
   renderReport(false);
   showAlert();
@@ -593,6 +743,7 @@ function renderMenuAdmin() {
       <div class="mx"><span class="thumb">${pic(m)}</span><button class="btn ghost sm" data-mpic="${id}">${ph ? '換照片' : '加照片'}</button>${ph ? `<button class="lnk red" data-mpicdel="${id}">移除照片</button>` : ''}<select data-mf="c" data-id="${id}" aria-label="${esc(m.n)} 分類">${STORE.cats.map(x => `<option value="${x.id}"${x.id === m.c ? ' selected' : ''}>${esc(x.n)}</option>`).join('')}</select><button class="btn ghost sm" data-mopt="${id}" aria-expanded="${openOpt === m.id}">選項：${gs.length ? esc(gs.map(g => g.n).join('、')) : '無'}</button></div>
       ${openOpt === m.id ? `<div class="mopts">${STORE.groups.map(g => `<label class="sw"><input type="checkbox" data-mg="${id}|${g.id}"${(m.gs || []).includes(g.id) ? ' checked' : ''}>${esc(g.n)} <span class="sample">${esc(g.o.map(o => o.n).join('/'))}</span></label>`).join('') || '<span class="sample">先在上面「客人要選的項目」建立選項</span>'}</div>` : ''}</div>`; }).join('')}</div>`;
   }).join('') || '<p class="none">還沒有菜色，從上面新增第一道。</p>';
+  renderI18n();
 }
 function renderSettings() {
   ['name', 'open', 'close', 'addr', 'tel', 'tables'].forEach(k => { const e = $('#set-' + k); if (e && document.activeElement !== e) e.value = STORE[k] ?? ''; });
@@ -746,6 +897,7 @@ function norm(id, x) {
   const o = { id, no: String(x.no ?? '').slice(0, 8), day: String(x.day ?? ''), t: toMs(x.t), st: [0, 1, 2, 3, 4].includes(x.st) ? x.st : 0, mode: x.mode === 'take' ? 'take' : 'dine', table: String(x.table ?? ''), pickL: String(x.pickL ?? ''), name: String(x.name ?? ''), phone: String(x.phone ?? ''), note: String(x.note ?? ''), lines, total: n(x.total) };
   if (x.edited) o.edited = 1; if (x.prevSt != null) o.prevSt = x.prevSt;
   if (/^[0-9a-f]{40}$/.test(String(x.lp || ''))) o.lp = x.lp; if (x.lpd) o.lpd = 1; if (x.rt && x.rt.toMillis) o.rt = x.rt.toMillis();
+  if (x.paid === true) o.paid = true; if (x.src === 'pos') o.src = 'pos';
   return o;
 }
 function csv(list) { const rows = [['日期', '時間', '單號', '方式', '桌號/取餐', '顧客', '電話', '品項', '金額', '狀態', '備註'], ...list.map(o => [o.day, hm(o.t), o.no, o.mode === 'dine' ? '內用' : '外帶', o.mode === 'dine' ? o.table : o.pickL, o.name, o.phone, o.lines.map(l => `${l.n}×${l.q}`).join('、'), o.total, ST[o.st], o.note])]; return '\ufeff' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n'); }
@@ -773,11 +925,72 @@ function renderKds() {
   $('#kcount').textContent = `待做 ${L.length} 張`;
   showAlert();
 }
+/* 結帳：同一桌還沒收錢的單合在一起，一次收款；外帶一張一張收 */
+const payAmt = o => { const c = checkOrder(o); return c ? c.exp : o.total; };
+function mergeLines(L) { const m = {}; L.forEach(o => o.lines.forEach(l => { const k = l.n + '|' + (l.o || ''); if (!m[k]) m[k] = { n: l.n, o: l.o, q: 0, s: 0 }; m[k].q += l.q; m[k].s += l.s; })); return Object.values(m); }
+function renderPay() {
+  const el = $('#paylist'); if (!el) return;
+  const U = ORD.filter(o => o.st !== 4 && !o.paid && o.day <= curDay);
+  const tb = {}; U.filter(o => o.mode === 'dine').forEach(o => { (tb[o.table] = tb[o.table] || []).push(o); });
+  const keys = Object.keys(tb).sort((a, b) => (+a || 0) - (+b || 0) || a.localeCompare(b));
+  const card = (title, L, act) => { const sum = L.reduce((a, o) => a + payAmt(o), 0), bad = L.some(o => checkOrder(o)); return `<article class="pc"><div class="pch"><b>${title}</b><span class="sample">${L.length > 1 ? `${L.length} 張單合併：` : ''}${L.map(o => esc(o.no)).join('、')}</span></div>
+    <ul>${mergeLines(L).map(l => `<li><span>${esc(l.n)} ×${l.q}${l.o ? ` <small>${esc(l.o)}</small>` : ''}</span><span>$${l.s}</span></li>`).join('')}</ul>
+    ${bad ? '<div class="warn">裡面有金額不符的單，下面的金額已經照目前菜單重算。</div>' : ''}
+    <div class="pcf"><b>$${sum}</b><button class="btn sm" ${act}>收款 $${sum}</button></div></article>`; };
+  el.innerHTML = [...keys.map(k => card(`${esc(k)} 號桌`, tb[k], `data-paytab="${esc(k)}"`)), ...U.filter(o => o.mode === 'take').map(o => card(`外帶 ${esc(o.no)}${o.name ? ' · ' + esc(o.name) : ''}`, [o], `data-payo="${esc(o.id)}"`))].join('') || '<p class="sample">目前沒有還沒收款的單。</p>';
+}
+function setPaid(ids, v, msg) {
+  const prev = ids.map(id => O(id)).filter(Boolean).map(clone);
+  ids.forEach(id => { const o = O(id); if (o) { o.paid = v; commit(o); } });
+  renderOwner();
+  setUndo(msg, () => { prev.forEach(p => { p.paid = !!p.paid; const i = ORD.findIndex(x => x.id === p.id); if (i >= 0) { ORD[i] = p; commit(p); } }); renderOwner(); });
+}
+/* 外文菜單：列出所有要翻的字，店家可以改；灰字是沒填時會用的內建翻譯 */
+function i18nTerms() {
+  const s = new Set(); const add = v => { v = String(v || '').trim(); if (v) s.add(v); };
+  STORE.cats.forEach(c => add(c.n)); STORE.menu.forEach(m => { add(m.n); add(m.d); add(m.tag); });
+  STORE.groups.forEach(g => { add(g.n); g.o.forEach(o => add(o.n)); }); if (LOY()) add(LOY().gift);
+  return [...s].slice(0, 400);
+}
+function renderI18n() {
+  const el = $('#i18nlist'); if (!el) return;
+  const I = STORE.i18n || {}, terms = i18nTerms();
+  const missN = terms.filter(k => !(I.en && I.en[k]) && !MD.en[k]).length;
+  el.innerHTML = `<p class="sample">${missN ? `還有 ${missN} 個詞沒有英文翻譯，外國客人會看到中文。` : '每個詞都有英文了。'}</p><div class="trow th"><span>中文</span><span>English</span><span>日本語</span></div>` + terms.map(k => `<div class="trow"><span>${esc(k)}</span>${['en', 'ja'].map(l => `<input data-tr="${l}" data-k="${esc(k)}" maxlength="80" value="${esc((I[l] || {})[k] || '')}" placeholder="${esc(MD[l][k] || '（沒填就顯示中文）')}" aria-label="${esc(k)} ${l === 'en' ? '英文' : '日文'}">`).join('')}</div>`).join('');
+}
+let i18nT = 0;
+function saveI18n() {
+  clearTimeout(i18nT);
+  i18nT = setTimeout(() => {
+    const keep = new Set(i18nTerms()), out = { en: {}, ja: {} };
+    ['en', 'ja'].forEach(l => Object.entries((STORE.i18n || {})[l] || {}).forEach(([k, v]) => { v = String(v || '').trim().slice(0, 80); if (keep.has(k) && v) out[l][k] = v; }));
+    STORE.i18n = out;
+    db.doc('stores/' + SID).update({ i18n: out }).then(() => toast('翻譯已更新')).catch(e => { console.error(e); toast('翻譯沒存到，請檢查網路'); });
+  }, 600);
+}
+/* 店員點餐：要用店家帳號登入 */
+function bootPos() {
+  let started = false;
+  document.body.classList.add('pos');
+  auth.onAuthStateChanged(async u => {
+    USER = u;
+    if (!u) return gate('店員點餐登入', '請用店家的 Google 帳號登入，才能幫客人點餐。');
+    let ok = false;
+    try { ok = (await db.doc('acl/' + SID).get()).exists; } catch (e) { ok = false; }
+    if (!ok) return gate('這個帳號沒有權限', `你登入的是 ${u.email}，它不是這家店的管理者。請換帳號，或請平台把這個信箱加進店主名單。`);
+    if (started) return; started = true;
+    $('#posbar').hidden = false; $('#posBack').href = link(SID, '&v=admin');
+    bootCustomer();
+  });
+}
 function bindOwner() {
   document.addEventListener('click', e => {
     const t = e.target.closest('button,a'); if (!t) return; const ds = t.dataset;
     if (ds.adv) { const o = O(ds.adv); if (!o) return; const n = Math.min(3, o.st + 1); return change(ds.adv, x => x.st = n, `${o.no} 改成「${ST[n]}」`); }
     if (ds.back) { const o = O(ds.back); if (!o) return; const n = Math.max(0, o.st - 1); return change(ds.back, x => x.st = n, `${o.no} 退回「${ST[n]}」`); }
+    if (ds.paytab != null) { const ids = ORD.filter(o => o.mode === 'dine' && o.table === ds.paytab && o.st !== 4 && !o.paid && o.day <= curDay).map(o => o.id); if (!ids.length) return; return setPaid(ids, true, `${ds.paytab} 號桌已收款（${ids.length} 張單）`); }
+    if (ds.payo) { const o = O(ds.payo); if (!o) return; return setPaid([o.id], true, `${o.no} 已收款`); }
+    if (ds.paid) { const o = O(ds.paid); if (!o) return; return setPaid([o.id], !o.paid, `${o.no} ${o.paid ? '改回還沒收款' : '已收款'}`); }
     if (ds.cancel) { askNo = ds.cancel; editNo = null; return renderOwner(); }
     if (t.hasAttribute('data-cancel-no')) { askNo = null; return renderOwner(); }
     if (ds.cancelOk) { askNo = null; const o = O(ds.cancelOk); return change(ds.cancelOk, x => { x.prevSt = x.st; x.st = 4; }, `${o?.no} 已取消`); }
@@ -846,6 +1059,7 @@ function bindOwner() {
       return editMenu(() => { STORE.menu.push(m); }, `已新增 ${n}${m.gs.length ? '（選項沿用同分類的菜）' : ''}`);
     }
   });
+  document.addEventListener('input', e => { const t = e.target; if (!t.dataset || !t.dataset.tr) return; const l = t.dataset.tr, k = t.dataset.k; STORE.i18n = STORE.i18n || { en: {}, ja: {} }; STORE.i18n[l] = STORE.i18n[l] || {}; STORE.i18n[l][k] = t.value; saveI18n(); });
   document.addEventListener('change', async e => {
     const t = e.target, ds = t.dataset;
     if (t.id === 'picIn') {
@@ -922,7 +1136,7 @@ function bootOwner() {
       baseT = STORE.name + (VIEW === 'kitchen' ? ' 廚房' : ' 後台'); if (!NEW.size) document.title = baseT;
       storeHero();
       if (VIEW === 'kitchen') { only('#kds'); $('#kname').textContent = STORE.name; }
-      else { only('#store'); if (!$('#sec-menu').contains(document.activeElement) || document.activeElement.tagName === 'BUTTON') renderMenuAdmin(); renderSettings(); renderQr(); }
+      else { only('#store'); $('#posLink').href = link(SID, '&v=pos'); if (!$('#sec-menu').contains(document.activeElement) || document.activeElement.tagName === 'BUTTON') renderMenuAdmin(); renderSettings(); renderQr(); }
       renderOwner();
       if (fresh) { const beat = () => db.doc(`stores/${SID}/hb/live`).set({ at: FV.serverTimestamp() }).catch(e => console.error(e)); beat(); setInterval(beat, 60000); keepAwake(); setInterval(() => { $('#sndtip').hidden = !sound || !!(ac && ac.state === 'running'); }, 1500); bindOwner(); subscribeOrders(); if (VIEW !== 'kitchen') { loadReport(); watchPics(() => renderMenuAdmin()); } setInterval(() => { if (VIEW === 'kitchen') renderKds(); pushWait(); }, 30000); }
     });
@@ -998,5 +1212,6 @@ if (VIEW === 'platform') bootPlatform();
 else if (VIEW === 'privacy' || VIEW === 'terms') bootLegal(VIEW);
 else if (!SID) bootLanding();
 else if (VIEW === 'admin' || VIEW === 'kitchen') bootOwner();
+else if (VIEW === 'pos') bootPos();
 else bootCustomer();
 })();

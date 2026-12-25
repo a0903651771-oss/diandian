@@ -16,14 +16,14 @@
   <div class="in">
     <div class="top">
       <div class="logo"><span id="logoC">點</span><b id="shopN1"></b></div>
-      <nav class="views" aria-label="後台區塊"><a href="#sec-orders">訂單</a><a href="#sec-report">報表</a><a href="#sec-menu">菜單</a><a href="#sec-loy">集點</a><a href="#sec-qr">QR 立牌</a><a href="#sec-set">店家資料</a></nav>
+      <nav class="views" aria-label="後台區塊"><a href="#sec-orders">訂單</a><a href="#sec-pay">結帳</a><a href="#sec-report">報表</a><a href="#sec-menu">菜單</a><a href="#sec-loy">集點</a><a href="#sec-qr">QR 立牌</a><a href="#sec-set">店家資料</a></nav>
     </div>
     <div>
       <h1 id="shopN2"></h1>
       <p><span class="stat" id="open"><i></i><span></span></span>　<span id="hours"></span></p>
       <p id="addr"></p>
       <div id="heroMode">
-        <div class="seg" role="group" aria-label="用餐方式"><button data-mode="dine">內用</button><button data-mode="take">外帶自取</button></div>
+        <div class="seg" role="group" aria-label="用餐方式"><button data-mode="dine" data-i="內用">內用</button><button data-mode="take" data-i="外帶自取">外帶自取</button></div>
         <div class="modeinfo" id="modeinfo"></div>
         <div class="wait" id="wait" hidden></div>
       </div>
@@ -165,25 +165,28 @@
 <div id="missing" hidden><h2>找不到這家店</h2><p class="sample">網址可能打錯了，或店家已經停用線上點餐。請直接跟店員點餐。</p></div>
 
 <div id="shop" hidden>
-  <div id="offline" hidden>店家的接單畫面現在沒有開，線上點餐可能沒人看到。請直接到櫃台點餐。</div>
-  <div id="paused" hidden>店家目前暫停線上接單，可以先看菜單，請稍後再點或直接找店員。</div>
+  <div id="posbar" hidden><b>店員點餐</b><span>現場口頭點、電話訂的單從這裡輸入，會直接進廚房和後台。</span><a class="btn ghost sm" id="posBack">回後台</a></div>
+  <div id="ctools"><div class="seg" role="group" aria-label="Language / 語言"><button data-lang="zh">中文</button><button data-lang="en">English</button><button data-lang="ja">日本語</button></div><button class="chip" id="bigBtn" aria-pressed="false" data-i="大字">大字</button></div>
+  <div id="offline" hidden data-i="店家的接單畫面現在沒有開，線上點餐可能沒人看到。請直接到櫃台點餐。">店家的接單畫面現在沒有開，線上點餐可能沒人看到。請直接到櫃台點餐。</div>
+  <div id="paused" hidden data-i="店家目前暫停線上接單，可以先看菜單，請稍後再點或直接找店員。">店家目前暫停線上接單，可以先看菜單，請稍後再點或直接找店員。</div>
   <nav id="cats" class="scroll" aria-label="菜單分類"></nav>
   <div class="wrap">
     <main>
       <div id="loyc"></div>
       <div id="mine"></div>
-      <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="搜尋餐點，例如 牛肉麵" aria-label="搜尋餐點"></div>
+      <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="搜尋餐點，例如 牛肉麵" data-ip="搜尋餐點，例如 牛肉麵" aria-label="搜尋餐點"></div>
       <div id="menu"></div>
     </main>
     <aside id="cart" class="sheet" aria-label="購物車"></aside>
   </div>
-  <footer class="foot2"><a href="?v=privacy">隱私權政策</a>・<a href="?v=terms">服務條款</a><br>© 2026 點點單 版權所有</footer>
+  <footer class="foot2"><span class="trnote" data-i="價格為新台幣，菜名翻譯僅供參考。"></span><a href="?v=privacy" data-i="隱私權政策">隱私權政策</a>・<a href="?v=terms" data-i="服務條款">服務條款</a><br>© 2026 點點單 版權所有</footer>
 </div>
 
 <section id="store" hidden>
-  <div class="bar2"><span class="sample" id="live">連線中…</span><span class="acts"><button class="btn sm" id="acc"></button><button class="btn ghost sm" id="snd"></button><button class="btn ghost sm" id="signout">登出</button></span></div>
+  <div class="bar2"><span class="sample" id="live">連線中…</span><span class="acts"><a class="btn sm" id="posLink">＋ 店員點餐</a><button class="btn sm" id="acc"></button><button class="btn ghost sm" id="snd"></button><button class="btn ghost sm" id="signout">登出</button></span></div>
   <div class="stats" id="stats"></div>
   <div class="st" id="sec-orders"><h2>今日訂單</h2><div class="ocards" id="ocards"></div></div>
+  <div class="st sec" id="sec-pay"><h2>還沒收款</h2><p class="sample">同一桌的單會合在一起算。客人結帳時按「收款」；按錯了可以按下方跳出的「復原」。</p><div class="pcards" id="paylist"></div></div>
   <div class="st sec"><h2>今日訂單一覽</h2><div class="scroll" id="gsheet"></div>
     <div class="tools"><button class="btn ghost" id="copyAll">複製今日訂單（貼到 Excel）</button></div></div>
   <div class="sec" id="sec-report"><h2>營業報表</h2><p class="sample">取消的訂單不算在內，今天的數字會即時更新。客人看到的「本店熱銷」每天自動更新一次。</p><div id="rep"><p class="sample">計算中…</p></div>
@@ -194,6 +197,10 @@
       <p class="sample">客人看到的分類和順序，例如「主餐、小菜、飲料」或「招牌麵、飯類」。</p>
       <div id="catlist"></div>
       <div class="addrow"><input id="ncat" maxlength="20" placeholder="新分類，例如 套餐" aria-label="新分類名稱"><button class="btn ghost sm" id="ncatB">新增分類</button></div>
+    </details>
+    <details class="box" id="i18nbox"><summary>外文菜單（English／日本語）</summary>
+      <p class="sample">外國客人的手機會自動顯示英文或日文，客人也可以在菜單上方自己切換。格子裡的灰字是沒填時會用的內建翻譯；想改就直接打字，改完會自動存。送到廚房的單一律是中文。</p>
+      <div id="i18nlist"></div>
     </details>
     <details class="box" id="optbox"><summary>客人要選的項目（辣度、甜度、冰塊、加料…）</summary>
       <p class="sample">先在這裡建好每一組選項，再到下面每道菜按「選項」勾選要用哪幾組。加價填 0 就是不加錢。</p>
