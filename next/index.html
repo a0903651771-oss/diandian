@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffc93c">
 <link rel="icon" href="data:,">
 <title>線上點餐</title>
-<link rel="stylesheet" href="style.css?v=0bc82c1f">
+<link rel="stylesheet" href="style.css?v=520732f8">
 </head>
 <body>
 <button id="sndtip" hidden>🔔 點這裡開啟新訂單提醒聲（手機瀏覽器要先點一下才會響）</button>
@@ -185,7 +185,7 @@
 <section id="store" hidden>
   <div class="bar2"><span class="sample" id="live">連線中…</span><span class="acts"><a class="btn sm" id="posLink">＋ 店員點餐</a><button class="btn sm" id="acc"></button><button class="btn ghost sm" id="snd"></button><button class="btn ghost sm" id="signout">登出</button></span></div>
   <div class="stats" id="stats"></div>
-  <div class="st" id="sec-orders"><h2>今日訂單</h2><div class="ocards" id="ocards"></div></div>
+  <div class="st" id="sec-orders"><h2>今日訂單</h2><p class="sample" id="flowNote"></p><div class="ocards" id="ocards"></div></div>
   <div class="st sec" id="sec-pay"><h2>還沒收款</h2><p class="sample">同一桌的單會合在一起算。客人結帳時按「收款」；按錯了可以按下方跳出的「復原」。</p><div class="pcards" id="paylist"></div></div>
   <div class="st sec"><h2>今日訂單一覽</h2><div class="scroll" id="gsheet"></div>
     <div class="tools"><button class="btn ghost" id="copyAll">複製今日訂單（貼到 Excel）</button></div></div>
@@ -233,6 +233,11 @@
   <div class="sec" id="sec-qr"><h2>桌號 QR 立牌</h2><p class="sample">每桌一張，客人掃了會自動帶入桌號。改了桌數會自動更新。建議用 A4 印出後護貝，或放進壓克力立牌。</p>
     <div class="tools"><button class="btn" id="printQr">列印全部 QR 立牌</button></div><div id="qrs"></div></div>
   <div class="sec" id="sec-set"><h2>店家資料</h2>
+    <div class="box flowbox"><h3>客人掃碼下單後</h3>
+      <label class="sw"><input type="radio" name="flow" value="auto">直接送進廚房（最快，適合客人一定在店裡的小店）</label>
+      <label class="sw"><input type="radio" name="flow" value="confirm">店員按「接單」才送進廚房（防止離開店的人用桌上的 QR 亂點）</label>
+      <label class="sw"><input type="radio" name="flow" value="pay">客人先到櫃台付款，收款後才送進廚房（最安全）</label>
+      <p class="sample">點了就會存，不用按儲存。店員自己用「店員點餐」輸入的單，一律直接送進廚房。</p></div>
     <div class="setf">
       <div><label for="set-name">店名</label><input id="set-name" maxlength="40"></div>
       <div><label for="set-open">開始營業（結束比開始早＝跨夜）</label><input id="set-open" placeholder="11:00"></div>
@@ -283,6 +288,6 @@
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=0bc82c1f"></script>
+<script src="app.js?v=520732f8"></script>
 </body>
 </html>

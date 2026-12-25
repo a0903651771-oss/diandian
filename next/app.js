@@ -82,7 +82,7 @@ const I18N = {
     '訂單已送出': 'Order placed', '{t} 號桌，餐點做好會直接送到桌邊': 'Table {t}. We will bring the food to you.', '請在 {t} 到店取餐，報單號 {no} 就可以': 'Pick up at {t}. Show number {no}.',
     '大約 {m} 分鐘可以好': 'Ready in about {m} min', '集點：這張單出餐後會自動 +1 點': 'You get 1 stamp when this order is served', '進度會自動更新，關掉後也可以在菜單上方看到。': 'Status updates by itself. You can also see it above the menu.',
     '繼續點餐': 'Order more', '請先選{g}': 'Please choose {g}', '「{o}」今天賣完了，請改選': '"{o}" is sold out today', '已加入購物車': 'Added', '已加入 {n}': 'Added {n}',
-    '價格為新台幣，菜名翻譯僅供參考。': 'Prices in NT$. Translations are for reference.'
+    '價格為新台幣，菜名翻譯僅供參考。': 'Prices in NT$. Translations are for reference.', '店員確認後才會開始做': 'we start cooking once the staff confirms', '先到櫃台付款，付款後才開始做': 'pay at the counter first; we start cooking after payment', '店員確認後，廚房才會開始做。': 'The kitchen starts once the staff confirms your order.', '請到櫃台付款並報單號 {no}，付款後廚房才會開始做。': 'Please pay at the counter and show number {no}. We start cooking after payment.', '等店員確認': 'Waiting for the staff to confirm', '請到櫃台付款，付款後開始做': 'Please pay at the counter; we start after payment'
   },
   ja: {
     '營業中': '営業中', '休息中': '準備中', '休息中，外帶可先預約': '準備中・持ち帰りの予約可', '・每週{d}公休': '・定休日 {d}曜',
@@ -118,7 +118,7 @@ const I18N = {
     '訂單已送出': '注文を送信しました', '{t} 號桌，餐點做好會直接送到桌邊': '{t}番テーブル。できあがったらお席へお持ちします', '請在 {t} 到店取餐，報單號 {no} 就可以': '{t} にお越しください。番号 {no} をお伝えください',
     '大約 {m} 分鐘可以好': '約 {m} 分でできます', '集點：這張單出餐後會自動 +1 點': 'お料理が出るとスタンプが 1 個たまります', '進度會自動更新，關掉後也可以在菜單上方看到。': '状況は自動で更新されます。メニューの上でも確認できます。',
     '繼續點餐': '追加で注文', '請先選{g}': '{g}を選んでください', '「{o}」今天賣完了，請改選': '「{o}」は本日完売です', '已加入購物車': '追加しました', '已加入 {n}': '{n}を追加しました',
-    '價格為新台幣，菜名翻譯僅供參考。': '価格は台湾ドルです。翻訳は参考です。'
+    '價格為新台幣，菜名翻譯僅供參考。': '価格は台湾ドルです。翻訳は参考です。', '店員確認後才會開始做': '店員の確認後に調理します', '先到櫃台付款，付款後才開始做': '先にレジでお支払い、お支払い後に調理します', '店員確認後，廚房才會開始做。': '店員が確認してから調理を始めます。', '請到櫃台付款並報單號 {no}，付款後廚房才會開始做。': 'レジで番号 {no} をお伝えしてお支払いください。お支払い後に調理を始めます。', '等店員確認': '店員の確認待ち', '請到櫃台付款，付款後開始做': 'レジでお支払いください。お支払い後に調理します'
   }
 };
 /* 內建常見詞（店家沒填翻譯時用） */
@@ -300,6 +300,9 @@ const inCat = (m, c) => c.id === '_other' ? !STORE.cats.some(x => x.id === m.c) 
 
 /* 集點卡：手機號碼先轉成一串代碼（SHA-256）才存，資料庫裡沒有號碼本身 */
 const LOY = () => { const l = STORE && STORE.loy; return l && l.on ? { need: Math.min(30, Math.max(3, Math.round(+l.need) || 10)), gift: String(l.gift || '小菜一份').slice(0, 30) } : null; };
+/* 接單方式：auto 直接進廚房、confirm 店員按接單才進廚房、pay 收款後才進廚房（防止離開店的人亂點） */
+const FLOW = () => ['confirm', 'pay'].includes(STORE && STORE.flow) ? STORE.flow : 'auto';
+const kOk = o => FLOW() === 'auto' || o.src === 'pos' || o.st >= 1 || !!o.paid;
 const digits = s => String(s || '').replace(/\D/g, '');
 const okPhone = s => /^\d{8,15}$/.test(digits(s));
 async function lkey(phone) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(SID + '|' + digits(phone))); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 40); }
@@ -439,7 +442,7 @@ function renderCart() {
     <label for="onote">${T('給店家的備註')}</label><textarea id="onote" maxlength="300" placeholder="${T('例如 不要香菜、餐具兩副')}">${esc(S.note)}</textarea>
     <div class="tot"><span>${T('合計')}</span><span>$${t}</span></div>
     ${w && n ? `<div class="waitc">${waitTxt(w)}</div>` : ''}
-    ${POS ? `<label class="sw paidsw"><input type="checkbox" id="posPaid"${S.paid ? ' checked' : ''}>已經收款（先付錢的客人勾這個）</label>` : `<div class="pay">${T('付款方式')}：${S.mode === 'dine' ? T('用餐後櫃檯結帳') : T('取餐時付款')}</div>`}
+    ${POS ? `<label class="sw paidsw"><input type="checkbox" id="posPaid"${S.paid ? ' checked' : ''}>已經收款（先付錢的客人勾這個）</label>` : `<div class="pay">${T('付款方式')}：${FLOW() === 'pay' ? T('先到櫃台付款，付款後才開始做') : (S.mode === 'dine' ? T('用餐後櫃檯結帳') : T('取餐時付款')) + (FLOW() === 'confirm' ? '，' + T('店員確認後才會開始做') : '')}</div>`}
     <div class="err" id="err">${paused ? (POS ? '目前是「暫停接單」，請先回後台按恢復接單。' : T('店家目前暫停接單，請稍後再試。')) : ''}</div>
     <button class="btn" id="send"${n && !paused ? '' : ' disabled'}>${T('送出訂單')} $${t}</button>`;
 }
@@ -468,7 +471,7 @@ function drawUp() {
 function trackHTML(m) {
   const st = trk[m.id] ?? 0, lab = LAB[m.mode] || LAB.dine;
   if (st === 4) return `<p class="tmsg go">${T('這張訂單已取消，有問題請找店員。')}</p>`;
-  const msg = [T('店家已收到，正在確認'), T('廚房正在做你的餐點'), m.mode === 'take' ? T('可以來拿了，報單號 {no} 就可以', { no: esc(m.no) }) : T('餐點正在送到你的桌上'), T('謝謝光臨，歡迎再來')][st];
+  const msg = [FLOW() === 'pay' ? T('請到櫃台付款，付款後開始做') : FLOW() === 'confirm' ? T('等店員確認') : T('店家已收到，正在確認'), T('廚房正在做你的餐點'), m.mode === 'take' ? T('可以來拿了，報單號 {no} 就可以', { no: esc(m.no) }) : T('餐點正在送到你的桌上'), T('謝謝光臨，歡迎再來')][st];
   return `<ol class="trk">${lab.map((x, i) => `<li class="${i < st ? 'done' : i === st ? 'now' : ''}">${T(x)}</li>`).join('')}</ol><p class="tmsg${st === 2 ? ' go' : ''}">${msg}</p>`;
 }
 function renderMine() {
@@ -565,7 +568,7 @@ async function send() {
   $('#done').innerHTML = `<div class="sh" style="justify-content:flex-end"><button class="x" data-close aria-label="${T('關閉')}">×</button></div>
     <div class="center"><div class="ok">✓</div><div>${T('訂單已送出')}</div><div class="no">${esc(no)}</div>
     <p style="margin:6px 0 0">${o.mode === 'dine' ? T('{t} 號桌，餐點做好會直接送到桌邊', { t: esc(o.table) }) : T('請在 {t} 到店取餐，報單號 {no} 就可以', { t: esc(pickLabel(o.pickL)), no: esc(no) })}</p>
-    <p style="margin:2px 0 0;font-weight:900;font-size:20px">${T('合計')} $${o.total}</p>${w ? `<p class="waitc" style="margin-top:8px">${T('大約 {m} 分鐘可以好', { m: w.m })}</p>` : ''}${lp ? `<p class="loyd">${T('集點：這張單出餐後會自動 +1 點')}</p>` : ''}</div>
+    <p style="margin:2px 0 0;font-weight:900;font-size:20px">${T('合計')} $${o.total}</p>${FLOW() === 'pay' ? `<p class="gatec">${T('請到櫃台付款並報單號 {no}，付款後廚房才會開始做。', { no: esc(no) })}</p>` : FLOW() === 'confirm' ? `<p class="gatec">${T('店員確認後，廚房才會開始做。')}</p>` : ''}${w ? `<p class="waitc" style="margin-top:8px">${T('大約 {m} 分鐘可以好', { m: w.m })}</p>` : ''}${lp ? `<p class="loyd">${T('集點：這張單出餐後會自動 +1 點')}</p>` : ''}</div>
     <div data-track="${esc(o.id)}"></div><p class="sample center" style="margin:0">${T('進度會自動更新，關掉後也可以在菜單上方看到。')}</p>
     <div class="row2"><button class="btn ghost" data-close>${T('繼續點餐')}</button></div>`;
   hide(); renderMine(); watchLoy(); show('#done');
@@ -620,6 +623,7 @@ function bindCustomer() {
 function bootCustomer() {
   try { const l = JSON.parse(localStorage.getItem(CK)); if (l && Array.isArray(l.cart)) S = { ...S, ...l }; } catch (e) { }
   const tq = Q.get('t'); if (tq && !POS) { S.table = String(tq).replace(/[^\w-]/g, '').slice(0, 6) || '1'; S.mode = 'dine'; saveC(); }
+  else if (!POS) { S.mode = 'take'; saveC(); } /* 沒有桌號的連結（社群、外帶 QR）一律先當外帶 */
   document.body.classList.add('cust');
   try { if (!POS && localStorage.getItem('dd-big') === '1') document.body.classList.add('bigt'); } catch (e) { }
   applyStatic();
@@ -714,15 +718,17 @@ function renderOwner() {
   $('#ocards').innerHTML = L.map(o => {
     const ed = editNo === o.id, id = esc(o.id), ck = checkOrder(o);
     return `<article class="oc s${o.st}${NEW.has(o.id) ? ' new' : ''}"><div class="och"><b>${esc(o.no)}</b><span class="pill">${o.mode === 'dine' ? `內用 ${esc(o.table)} 號桌` : `外帶 ${esc(o.pickL)} 取`}</span>${o.day > curDay ? '<span class="pill fut">明天的預約</span>' : o.day < curDay ? '<span class="pill">昨天的單</span>' : ''}${o.edited ? '<span class="pill">已修改</span>' : ''}${o.src === 'pos' ? '<span class="pill">店員點的</span>' : ''}${o.paid ? '<span class="pill paid">已收款</span>' : ''}${o.lp ? `<span class="pill">${o.lpd ? '已集點' : '要集點'}</span>` : ''}${ck ? '<span class="pill bad">金額不符</span>' : ''}<span class="pill s${o.st}">${ST[o.st]}</span></div>
-    ${o.mode === 'take' ? `<div class="who">${esc(o.name)} · ${esc(o.phone)}</div>` : ''}
+    ${o.mode === 'take' && (o.name || o.phone) ? `<div class="who">${[o.name, o.phone].filter(Boolean).map(esc).join(' · ')}</div>` : ''}
     <ul>${o.lines.map((l, j) => `<li><span>${esc(l.n)} ×${l.q}${l.o ? ` <small>${esc(l.o)}</small>` : ''}</span>${ed ? `<span class="step"><button data-lq="${id}|${j}|-1" aria-label="減少">−</button><b>${l.q}</b><button data-lq="${id}|${j}|1" aria-label="增加">+</button></span>` : `<span>$${l.s}</span>`}</li>`).join('')}</ul>
     ${o.note ? `<div class="nt">備註：${esc(o.note)}</div>` : ''}
+    ${o.st === 0 && !kOk(o) ? `<div class="warn gate">${FLOW() === 'pay' ? '這張單還沒送進廚房：客人付款後按「收款並接單」。' : '這張單還沒送進廚房：確認客人真的在店裡（例如看一下那桌有沒有人）再按「接單」。'}</div>` : ''}
     ${ck ? `<div class="warn">這張單的金額跟菜單算出來的不一樣：客人送出 $${o.total}，照目前菜單應收 <b>$${ck.exp}</b>。結帳時請照應收金額收；如果你剛改過價格，可以忽略。</div>` : ''}
     ${askNo === o.id ? `<div class="ask"><p>確定要取消 ${esc(o.no)} 嗎？記得另外通知客人。</p><div class="acts" style="justify-content:flex-start"><button class="btn sm" data-cancel-ok="${id}">確定取消</button><button class="btn ghost sm" data-cancel-no>不要取消</button></div></div>` : ''}
-    <div class="ocf"><span><b>$${o.total}</b> <span class="sample">${hm(o.t)} 下單</span></span><span class="acts">${ed ? `<button class="btn" data-edit-done="${id}">完成修改</button>` : o.st === 4 ? `<button class="btn ghost" data-restore="${id}">恢復訂單</button>` : `${o.st > 0 ? `<button class="btn ghost" data-back="${id}">退回上一步</button>` : ''}${o.st < 3 ? `<button class="btn${o.st ? ' ghost' : ''}" data-adv="${id}">${NEXT[o.st]}</button>` : ''}`}</span></div>
+    <div class="ocf"><span><b>$${o.total}</b> <span class="sample">${hm(o.t)} 下單</span></span><span class="acts">${ed ? `<button class="btn" data-edit-done="${id}">完成修改</button>` : o.st === 4 ? `<button class="btn ghost" data-restore="${id}">恢復訂單</button>` : `${o.st > 0 ? `<button class="btn ghost" data-back="${id}">退回上一步</button>` : ''}${o.st < 3 ? (o.st === 0 && !kOk(o) && FLOW() === 'pay' ? `<button class="btn" data-advpay="${id}">收款並接單 $${payAmt(o)}</button>` : `<button class="btn${o.st ? ' ghost' : ''}" data-adv="${id}">${NEXT[o.st]}</button>`) : ''}`}</span></div>
     ${!ed && o.st !== 4 && askNo !== o.id ? `<div class="more">${o.st < 3 ? `<button class="lnk" data-edit-o="${id}">修改品項</button>` : ''}<button class="lnk" data-paid="${id}">${o.paid ? '改回還沒收款' : '標記已收款'}</button>${o.st < 3 ? `<button class="lnk red" data-cancel="${id}">取消訂單</button>` : ''}</div>` : ''}</article>`;
   }).join('') || '<p class="none">今天還沒有訂單。</p>';
   renderPay();
+  $('#flowNote').textContent = { auto: '目前設定：客人下單後直接送進廚房。', confirm: '目前設定：店員按「接單」後才送進廚房。', pay: '目前設定：收款後才送進廚房。' }[FLOW()] + '（可以在「店家資料」改）';
   $('#gsheet').innerHTML = sheetHTML(L);
   renderReport(false);
   showAlert();
@@ -750,6 +756,7 @@ function renderSettings() {
   if (document.activeElement !== $('#set-prep')) $('#set-prep').value = Math.round(+STORE.prep) || 8;
   ['open2', 'close2'].forEach(k => { const e = $('#set-' + k); if (document.activeElement !== e) e.value = STORE[k] || ''; });
   document.querySelectorAll('[data-off]').forEach(c => { c.checked = (STORE.off || []).includes(+c.dataset.off); });
+  document.querySelectorAll('input[name=flow]').forEach(r => { r.checked = r.value === FLOW(); });
   const l = STORE.loy || {}; $('#loy-on').checked = !!l.on;
   if (document.activeElement !== $('#loy-need')) $('#loy-need').value = Math.round(+l.need) || 10;
   if (document.activeElement !== $('#loy-gift')) $('#loy-gift').value = l.gift || '小菜一份';
@@ -915,14 +922,14 @@ function subscribeOrders() {
   setInterval(() => { if (tzDay() !== curDay) { ack(); subscribeOrders(); loadReport(); } }, 60000);
 }
 function renderKds() {
-  const L = ORD.filter(o => o.st <= 1 && o.day <= curDay).slice().reverse();
+  const L = ORD.filter(o => o.st <= 1 && o.day <= curDay && kOk(o)).slice().reverse(), held = ORD.filter(o => o.st === 0 && o.day <= curDay && !kOk(o)).length;
   $('#kgrid').innerHTML = L.map(o => {
     const mins = Math.floor((Date.now() - o.t) / 60000);
     return `<article class="kc${o.st === 0 ? ' k0' : ''}${mins >= 15 ? ' late' : ''}${NEW.has(o.id) ? ' new' : ''}"><div class="kh"><b>${esc(o.no)}</b><span>${o.mode === 'dine' ? `內用 ${esc(o.table)} 桌` : `外帶 ${esc(o.pickL)}`}</span><em>${mins} 分鐘</em></div>
       <ul>${o.lines.map(l => `<li><b>${l.q}</b><span>${esc(l.n)}${l.o ? `<small>${esc(l.o)}</small>` : ''}</span></li>`).join('')}</ul>${o.note ? `<div class="nt">${esc(o.note)}</div>` : ''}
       <button class="btn" data-adv="${esc(o.id)}">${o.st === 0 ? '開始做' : '出餐'}</button></article>`;
   }).join('') || '<p class="kempty">目前沒有要做的單</p>';
-  $('#kcount').textContent = `待做 ${L.length} 張`;
+  $('#kcount').textContent = `待做 ${L.length} 張${held ? `・另有 ${held} 張${FLOW() === 'pay' ? '等客人付款' : '等店員接單'}` : ''}`;
   showAlert();
 }
 /* 結帳：同一桌還沒收錢的單合在一起，一次收款；外帶一張一張收 */
@@ -933,15 +940,16 @@ function renderPay() {
   const U = ORD.filter(o => o.st !== 4 && !o.paid && o.day <= curDay);
   const tb = {}; U.filter(o => o.mode === 'dine').forEach(o => { (tb[o.table] = tb[o.table] || []).push(o); });
   const keys = Object.keys(tb).sort((a, b) => (+a || 0) - (+b || 0) || a.localeCompare(b));
-  const card = (title, L, act) => { const sum = L.reduce((a, o) => a + payAmt(o), 0), bad = L.some(o => checkOrder(o)); return `<article class="pc"><div class="pch"><b>${title}</b><span class="sample">${L.length > 1 ? `${L.length} 張單合併：` : ''}${L.map(o => esc(o.no)).join('、')}</span></div>
-    <ul>${mergeLines(L).map(l => `<li><span>${esc(l.n)} ×${l.q}${l.o ? ` <small>${esc(l.o)}</small>` : ''}</span><span>$${l.s}</span></li>`).join('')}</ul>
+  const lis = L => L.map(l => `<li><span>${esc(l.n)} ×${l.q}${l.o ? ` <small>${esc(l.o)}</small>` : ''}</span><span>$${l.s}</span></li>`).join('');
+  const card = (title, L, act) => { const sum = L.reduce((a, o) => a + payAmt(o), 0), bad = L.some(o => checkOrder(o)); return `<article class="pc"><div class="pch"><b>${title}</b><span class="sample">${L.length > 1 ? `${L.length} 張單：${L.map(o => esc(o.no)).join('、')}。併桌的客人可以一張一張收` : esc(L[0].no)}</span></div>
+    ${L.length > 1 ? L.slice().sort((a, b) => a.t - b.t).map(o => `<div class="pso"><div class="psh"><b>${esc(o.no)}</b><span class="sample">${hm(o.t)} 下單</span><button class="btn ghost sm" data-payo="${esc(o.id)}">只收這張 $${payAmt(o)}</button></div><ul>${lis(o.lines)}</ul></div>`).join('') : `<ul>${lis(mergeLines(L))}</ul>`}
     ${bad ? '<div class="warn">裡面有金額不符的單，下面的金額已經照目前菜單重算。</div>' : ''}
-    <div class="pcf"><b>$${sum}</b><button class="btn sm" ${act}>收款 $${sum}</button></div></article>`; };
+    <div class="pcf"><b>$${sum}</b><button class="btn sm" ${act}>${L.length > 1 ? '整桌一起收' : '收款'} $${sum}</button></div></article>`; };
   el.innerHTML = [...keys.map(k => card(`${esc(k)} 號桌`, tb[k], `data-paytab="${esc(k)}"`)), ...U.filter(o => o.mode === 'take').map(o => card(`外帶 ${esc(o.no)}${o.name ? ' · ' + esc(o.name) : ''}`, [o], `data-payo="${esc(o.id)}"`))].join('') || '<p class="sample">目前沒有還沒收款的單。</p>';
 }
 function setPaid(ids, v, msg) {
   const prev = ids.map(id => O(id)).filter(Boolean).map(clone);
-  ids.forEach(id => { const o = O(id); if (o) { o.paid = v; commit(o); } });
+  ids.forEach(id => { const o = O(id); if (o) { o.paid = v; if (v && o.st === 0 && FLOW() !== 'auto') o.st = 1; commit(o); } });
   renderOwner();
   setUndo(msg, () => { prev.forEach(p => { p.paid = !!p.paid; const i = ORD.findIndex(x => x.id === p.id); if (i >= 0) { ORD[i] = p; commit(p); } }); renderOwner(); });
 }
@@ -990,6 +998,7 @@ function bindOwner() {
     if (ds.back) { const o = O(ds.back); if (!o) return; const n = Math.max(0, o.st - 1); return change(ds.back, x => x.st = n, `${o.no} 退回「${ST[n]}」`); }
     if (ds.paytab != null) { const ids = ORD.filter(o => o.mode === 'dine' && o.table === ds.paytab && o.st !== 4 && !o.paid && o.day <= curDay).map(o => o.id); if (!ids.length) return; return setPaid(ids, true, `${ds.paytab} 號桌已收款（${ids.length} 張單）`); }
     if (ds.payo) { const o = O(ds.payo); if (!o) return; return setPaid([o.id], true, `${o.no} 已收款`); }
+    if (ds.advpay) { const o = O(ds.advpay); if (!o) return; return change(ds.advpay, x => { x.st = 1; x.paid = true; }, `${o.no} 已收款，送進廚房`); }
     if (ds.paid) { const o = O(ds.paid); if (!o) return; return setPaid([o.id], !o.paid, `${o.no} ${o.paid ? '改回還沒收款' : '已收款'}`); }
     if (ds.cancel) { askNo = ds.cancel; editNo = null; return renderOwner(); }
     if (t.hasAttribute('data-cancel-no')) { askNo = null; return renderOwner(); }
@@ -1062,6 +1071,7 @@ function bindOwner() {
   document.addEventListener('input', e => { const t = e.target; if (!t.dataset || !t.dataset.tr) return; const l = t.dataset.tr, k = t.dataset.k; STORE.i18n = STORE.i18n || { en: {}, ja: {} }; STORE.i18n[l] = STORE.i18n[l] || {}; STORE.i18n[l][k] = t.value; saveI18n(); });
   document.addEventListener('change', async e => {
     const t = e.target, ds = t.dataset;
+    if (t.name === 'flow') { const v = ['auto', 'confirm', 'pay'].includes(t.value) ? t.value : 'auto'; return db.doc('stores/' + SID).update({ flow: v, updatedAt: FV.serverTimestamp() }).then(() => toast({ auto: '已改成：下單直接進廚房', confirm: '已改成：店員接單才進廚房', pay: '已改成：收款後才進廚房' }[v])).catch(e => { console.error(e); toast('沒存到，請檢查網路'); renderSettings(); }); }
     if (t.id === 'picIn') {
       const f = t.files && t.files[0], id = picFor; if (!f || !id) return;
       if (!/^image\//.test(f.type)) return toast('請選一張照片');
