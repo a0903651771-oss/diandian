@@ -3,7 +3,7 @@
 (() => {
 'use strict';
 const CFG = window.APP_CONFIG || {};
-const Q = new URLSearchParams(location.search);
+const Q = new URLSearchParams(location.search.replace(/&amp;/gi, '&')); /* 有些聊天軟體會把 & 變成 &amp; */
 const SID = (Q.get('s') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30);
 const VIEW = Q.get('v') || '';
 const EMU = Q.get('emu') === '1';
