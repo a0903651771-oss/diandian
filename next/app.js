@@ -928,6 +928,8 @@ async function setLeft(id, v, quiet) {
 }
 function renderMenuOut() { document.querySelectorAll('[data-mf="out"]').forEach(c => { const m = B(c.dataset.id); if (m) c.checked = isOut(m); }); }
 let stq = '';
+/* iPhone 點按鈕不會離開正在打的格子：先收尾（字會存起來），再做按鈕的事 */
+document.addEventListener('click', e => { const a = document.activeElement; if (a && a !== document.body && e.target.closest?.('button') && a.matches('input,textarea,select') && a.closest('#stocklist,#sec-menu')) a.blur(); }, true);
 let stockLate = false, sTyped = false;
 const stockLater = () => { if (stockLate) renderStock(); };
 document.addEventListener('change', e => { if (e.target.dataset?.stk) { sTyped = true; setTimeout(() => { sTyped = false; }, 0); } }, true);
@@ -1068,11 +1070,13 @@ function drawMenuAdmin() {
 }
 /* 改過還沒按儲存的格子先記著：別台設份數、暫停接單時，不要把剛打的字蓋回舊的 */
 const SETD = new Map(); let setN = 0;
+const SETMSG = '有改過的地方還沒儲存';
 const setKey = e => e && (/^(set|loy)-/.test(e.id || '') ? e.id : e.dataset && e.dataset.off !== undefined ? 'off' : '');
 const setHint = () => [['#setHint', k => !k.startsWith('loy-')], ['#loyHint', k => k.startsWith('loy-')]].forEach(([q, f]) => { const e = $(q); if (e) e.hidden = ![...SETD.keys()].some(f); });
-const setMark = e => { const k = setKey(e.target); if (!k || k === 'loy-q' || e.target.type === 'radio') return; SETD.set(k, ++setN); setHint(); };
+const setMark = e => { const k = setKey(e.target); if (!k || k === 'loy-q' || e.target.type === 'radio') return; SETD.set(k, ++setN); $(k.startsWith('loy-') ? '#loyHint' : '#setHint').textContent = SETMSG; setHint(); };
 document.addEventListener('input', setMark); document.addEventListener('change', setMark);
-const setSaving = loy => { const was = [...SETD].filter(([k]) => k.startsWith('loy-') === loy); return () => { was.forEach(([k, n]) => { if (SETD.get(k) === n) SETD.delete(k); }); setHint(); renderSettings(); }; }; /* 存的時候又改的，還是算沒存 */
+const setSaving = loy => { const was = [...SETD].filter(([k]) => k.startsWith('loy-') === loy); if (netOff()) { const m = '現在沒有連線，恢復後會自動儲存，先不要關掉這一頁', h = $(loy ? '#loyHint' : '#setHint'); h.textContent = m; h.hidden = false; toast(m); }
+  return () => { $(loy ? '#loyHint' : '#setHint').textContent = SETMSG; was.forEach(([k, n]) => { if (SETD.get(k) === n) SETD.delete(k); }); setHint(); renderSettings(); }; }; /* 存的時候又改的，還是算沒存 */
 function renderSettings() {
   const put = (id, v) => { const e = $('#' + id); if (e && document.activeElement !== e && !SETD.has(id)) e.value = v; };
   ['name', 'open', 'close', 'addr', 'tel', 'tables'].forEach(k => put('set-' + k, STORE[k] ?? ''));
