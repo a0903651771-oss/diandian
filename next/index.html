@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffc93c">
 <link rel="icon" href="data:,">
 <title>線上點餐</title>
-<link rel="stylesheet" href="style.css?v=f77ab534">
+<link rel="stylesheet" href="style.css?v=9eab9ebd">
 </head>
 <body>
 <button id="sndtip" hidden>🔔 點這裡開啟新訂單提醒聲（手機瀏覽器要先點一下才會響）</button>
@@ -192,7 +192,8 @@
   <div id="posbar" hidden><b>店員點餐</b><span>現場口頭點、電話訂的單從這裡輸入，會直接進廚房和後台。</span><a class="btn ghost sm" id="posBack">回後台</a></div>
   <div id="ctools"><div class="seg" role="group" aria-label="Language / 語言"><button data-lang="zh">中文</button><button data-lang="en">English</button><button data-lang="ja">日本語</button></div><button class="chip" id="bigBtn" aria-pressed="false" data-i="大字">大字</button></div>
   <div id="offline" hidden data-i="店家的接單畫面現在沒有開，線上點餐可能沒人看到。請直接到櫃台點餐。">店家的接單畫面現在沒有開，線上點餐可能沒人看到。請直接到櫃台點餐。</div>
-  <div id="paused" hidden data-i="店家目前暫停線上接單，可以先看菜單，請稍後再點或直接找店員。">店家目前暫停線上接單，可以先看菜單，請稍後再點或直接找店員。</div>
+  <p id="posPause" class="note" hidden>線上點餐暫停中，客人掃碼不能點；店員點餐照常可以送。</p>
+<div id="paused" hidden data-i="店家目前暫停線上接單，可以先看菜單，請稍後再點或直接找店員。">店家目前暫停線上接單，可以先看菜單，請稍後再點或直接找店員。</div>
   <nav id="cats" class="scroll" aria-label="菜單分類"></nav>
   <div class="wrap">
     <main>
@@ -207,11 +208,14 @@
 </div>
 
 <section id="store" hidden>
-  <div class="bar2"><span class="sample" id="live">連線中…</span><span class="acts"><a class="btn sm" id="posLink">＋ 店員點餐</a><button class="btn sm" id="acc"></button><button class="btn ghost sm" id="snd"></button><button class="btn ghost sm" id="signout">登出</button></span></div>
+  <div class="bar2"><span class="sample" id="live">連線中…</span><span class="acts"><a class="btn sm" id="posLink">＋ 店員點餐</a><button class="btn sm" id="acc"></button><span id="accOpts" class="acts" hidden><span class="sample">暫停多久？</span><button class="btn sm" data-pause="30">30 分鐘</button><button class="btn sm" data-pause="60">1 小時</button><button class="btn ghost sm" data-pause="0">我自己恢復</button></span><button class="btn ghost sm" id="snd"></button><button class="btn ghost sm" id="signout">登出</button></span></div>
   <div class="sec obox" id="obox" data-tab="orders" hidden><h2>開店準備</h2><p class="sample" id="obsum"></p><ol id="oblist"></ol></div>
   <div class="stats" id="stats" data-tab="orders"></div>
   <div class="st" id="sec-orders" data-tab="orders"><h2>今日訂單</h2><p class="sample" id="flowNote"></p><div class="ocards" id="ocards"></div></div>
-  <div class="st sec" id="sec-pay" data-tab="pay"><h2>還沒收款</h2><p class="sample">同一桌的單會合在一起算。客人結帳時按「收款」；按錯了可以按下方跳出的「復原」。</p><div class="pcards" id="paylist"></div></div>
+  <div class="st sec" id="sec-pay" data-tab="pay"><h2>還沒收款</h2><p class="sample">同一桌的單會合在一起算。客人結帳時按「收款」；按錯了可以按下方跳出的「復原」。</p><div class="pmrow"><span class="lab">收款方式</span><span class="chips" id="pmSeg"></span></div><div class="pcards" id="paylist"></div>
+    <details class="box" id="closebox"><summary><b>今天關帳</b>（打烊時對一下抽屜的現金）</summary><div class="csum" id="closeSum"></div>
+      <div class="cin"><label>開店零錢 <input id="clFloat" type="number" min="0" inputmode="numeric" placeholder="0"></label><label>抽屜裡現在的現金 <input id="clDrawer" type="number" min="0" inputmode="numeric"></label></div>
+      <p id="closeDiff"></p><button class="btn" id="clSave">存下今天的關帳紀錄</button></details></div>
   <div class="st sec" id="sec-sheet" data-tab="orders"><h2>今日訂單一覽</h2><div class="scroll" id="gsheet"></div>
     <div class="tools"><button class="btn ghost" id="copyAll">複製今日訂單（貼到 Excel）</button></div></div>
   <div class="sec" id="sec-report" data-tab="report"><h2>營業報表</h2><p class="sample">取消的訂單不算在內，今天的數字會即時更新。客人看到的「本店熱銷」每天自動更新一次。</p><div id="rep"><p class="sample">計算中…</p></div>
@@ -287,6 +291,7 @@
       <div><label for="set-addr">地址</label><input id="set-addr" maxlength="80"></div>
       <div><label for="set-tel">電話</label><input id="set-tel" maxlength="30"></div>
       <div><label for="set-prep">一張單平均幾分鐘做好</label><input id="set-prep" type="number" min="1" max="60" inputmode="numeric"></div>
+      <div><label for="set-cap">待做超過幾張，先停外帶線上單（0＝不限）</label><input id="set-cap" type="number" min="0" max="99" inputmode="numeric"></div>
       <div><button class="btn" id="saveSet">儲存店家資料</button></div>
     </div>
     <h3 style="margin:20px 0 4px">這家店的網址</h3><div id="links"></div>
@@ -333,6 +338,6 @@
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=f77ab534"></script>
+<script src="app.js?v=9eab9ebd"></script>
 </body>
 </html>
