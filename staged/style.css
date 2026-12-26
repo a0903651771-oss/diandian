@@ -673,3 +673,10 @@ details.fin[open]{display:grid;gap:12px}
 /* 店員帳號：看不到老闆的功能（資料庫規則也會擋） */
 .staff .own,.staff .views a[href="#sec-report"],.staff .views a[href="#sec-qr"],.staff .views a[href="#sec-set"],.staff #sec-report,.staff #sec-qr,.staff #sec-set,.staff #obox,.staff [data-loy^="del"]{display:none!important}
 .ofail .lnk{color:inherit}
+/* 後台的「新訂單」紅色橫幅放在畫面最下面：上方有固定的分頁列，放上面會被蓋住 */
+body.boss #alert{top:auto;bottom:0;z-index:55;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px rgba(0,0,0,.25)}
+body.boss:has(#alert:not([hidden])){padding-bottom:130px}
+body.boss #alert:not([hidden])~#undo{bottom:116px}
+body.boss #alert:not([hidden])~#toast{bottom:184px}
+body.pos #alert:not([hidden])~#toast{bottom:204px}
+body.pos #alert{top:auto;bottom:calc(88px + env(safe-area-inset-bottom,0px));left:12px;right:12px;z-index:29;border-radius:16px}
