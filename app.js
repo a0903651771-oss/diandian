@@ -928,10 +928,23 @@ async function setLeft(id, v, quiet) {
 }
 function renderMenuOut() { document.querySelectorAll('[data-mf="out"]').forEach(c => { const m = B(c.dataset.id); if (m) c.checked = isOut(m); }); }
 let stq = '';
+/* iPhone 點按鈕不會離開正在打的格子：先收尾（字會存起來），再做按鈕的事 */
+document.addEventListener('click', e => { const a = document.activeElement; if (a && a !== document.body && e.target.closest?.('button') && a.matches('input,textarea,select') && a.closest('#stocklist,#sec-menu')) a.blur(); }, true);
+let stockLate = false, sTyped = false;
+const stockLater = () => { if (stockLate) renderStock(); };
+document.addEventListener('change', e => { if (e.target.dataset?.stk) { sTyped = true; setTimeout(() => { sTyped = false; }, 0); } }, true);
+document.addEventListener('focusout', () => { if (stockLate) setTimeout(stockLater, 350); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.dataset?.stk) e.target.blur(); }); /* 按 Enter 就算填完 */
 function renderStock() {
-  const el = $('#stocklist'); if (!el || !STORE) return; const a = document.activeElement; if (a && a.dataset && a.dataset.stk && el.contains(a)) return; /* 正在打字就先不重畫 */
-  const row = m => { const k = leftOf(m.id), fo = flagOut(m), out = isOut(m), l = LIM(), hard = fo || !!(l && l.q[m.id] < 0), id = esc(m.id);
-    return `<div class="stk${out ? ' out' : ''}"><b>${esc(m.n)}</b><span class="stt">${hard ? '今天售完' : k === null ? '不限' : k === 0 ? '賣完了' : `剩 ${k} 份`}</span><span class="acts"><label class="stn">還能賣 <input type="number" min="0" max="999" inputmode="numeric" data-stk="${id}" value="${hard || k === null ? '' : k}" placeholder="不限" aria-label="${esc(m.n)} 還能賣幾份"> 份</label>${out ? `<button class="btn sm" data-stkon="${id}">恢復供應</button>` : `<button class="btn ghost sm" data-stkoff="${id}">售完</button>`}</span></div>`; };
+  const el = $('#stocklist'); if (!el || !STORE) return; const a = document.activeElement;
+  const st = m => { const k = leftOf(m.id), l = LIM(), hard = flagOut(m) || !!(l && l.q[m.id] < 0); return { out: isOut(m), t: hard ? '今天售完' : k === null ? '不限' : k === 0 ? '賣完了' : `剩 ${k} 份`, v: hard || k === null ? '' : String(k) }; };
+  if (sTyped || PDOWN || (a && a.dataset && a.dataset.stk && el.contains(a))) { /* 正在打字或手指還按著：只改旁邊的字，格子先不換掉 */
+    stockLate = true; el.querySelectorAll('[data-stk]').forEach(i => { const m = B(i.dataset.stk), r = i.closest('.stk'); if (!m || !r) return; const x = st(m); r.classList.toggle('out', x.out); r.querySelector('.stt').textContent = x.t; if (i !== a) i.value = x.v; });
+    if (sTyped) setTimeout(stockLater, 350); return;
+  }
+  stockLate = false;
+  const row = m => { const { out, t, v } = st(m), id = esc(m.id);
+    return `<div class="stk${out ? ' out' : ''}"><b>${esc(m.n)}</b><span class="stt">${t}</span><span class="acts"><label class="stn">還能賣 <input type="number" min="0" max="999" inputmode="numeric" data-stk="${id}" value="${v}" placeholder="不限" aria-label="${esc(m.n)} 還能賣幾份"> 份</label>${out ? `<button class="btn sm" data-stkon="${id}">恢復供應</button>` : `<button class="btn ghost sm" data-stkoff="${id}">售完</button>`}</span></div>`; };
   el.innerHTML = catsOf().map(c => { const L = STORE.menu.filter(m => inCat(m, c) && (!stq || m.n.toLowerCase().includes(stq))); return L.length ? `<h3>${esc(c.n)}</h3>${L.map(row).join('')}` : ''; }).join('') || '<p class="none">找不到這道菜。</p>';
 }
 function hbBeat() {
@@ -979,7 +992,7 @@ setInterval(() => { if (OWNV) { fixPause(); const l = LIM(); if (l && l.c !== tz
 let sdAsk = '', accAsk = false, mvNo = null, mvTo = '', finOpen = false, PDOWN = false, RDEF = false;
 document.addEventListener('toggle', e => { if (e.target.classList?.contains('fin')) finOpen = e.target.open; }, true);
 let PDT = 0;
-const pUp = () => { PDOWN = false; clearTimeout(PDT); if (RDEF) { RDEF = false; setTimeout(renderOwner, 0); } };
+const pUp = () => { PDOWN = false; clearTimeout(PDT); setTimeout(() => { if (menuLate) softMenu(); stockLater(); }, 0); if (RDEF) { RDEF = false; setTimeout(renderOwner, 0); } };
 addEventListener('pointerdown', () => { PDOWN = true; clearTimeout(PDT); PDT = setTimeout(pUp, 3000); }, true);
 addEventListener('pointerup', pUp, true);
 addEventListener('pointercancel', pUp, true);
@@ -1029,7 +1042,7 @@ let menuLate = false, mTyped = false;
 const optAt = (g, i, n) => { const o = g && g.o[+i]; return o && o.n === n ? o : g && g.o.filter(x => x.n === n).length === 1 ? g.o.find(x => x.n === n) : null; };
 const isTyping = e => !!e && (e.tagName === 'TEXTAREA' || e.tagName === 'SELECT' || (e.tagName === 'INPUT' && !['checkbox', 'radio', 'button'].includes(e.type)));
 const menuTyping = () => { const e = document.activeElement, c = $('#sec-menu'); return !!c && c.contains(e) && isTyping(e); };
-function softMenu() { if (menuTyping()) { menuLate = true; return; } menuLate = false; renderMenuAdmin(); }
+function softMenu() { if (menuTyping() || PDOWN) { menuLate = true; return; } menuLate = false; renderMenuAdmin(); }
 const menuLater = () => { menuLate = true; setTimeout(() => { if (menuLate) softMenu(); }, 350); };
 document.addEventListener('change', e => { if ($('#sec-menu')?.contains(e.target) && isTyping(e.target) && e.target.tagName !== 'SELECT') { mTyped = true; setTimeout(() => { mTyped = false; }, 0); } }, true);
 document.addEventListener('focusout', () => { if (menuLate) menuLater(); });
@@ -1055,16 +1068,24 @@ function drawMenuAdmin() {
   }).join('') || '<p class="none">還沒有菜色，從上面新增第一道。</p>';
   renderI18n();
 }
+/* 改過還沒按儲存的格子先記著：別台設份數、暫停接單時，不要把剛打的字蓋回舊的 */
+const SETD = new Map(); let setN = 0;
+const SETMSG = '有改過的地方還沒儲存';
+const setKey = e => e && (/^(set|loy)-/.test(e.id || '') ? e.id : e.dataset && e.dataset.off !== undefined ? 'off' : '');
+const setHint = () => [['#setHint', k => !k.startsWith('loy-')], ['#loyHint', k => k.startsWith('loy-')]].forEach(([q, f]) => { const e = $(q); if (e) e.hidden = ![...SETD.keys()].some(f); });
+const setMark = e => { const k = setKey(e.target); if (!k || k === 'loy-q' || e.target.type === 'radio') return; SETD.set(k, ++setN); $(k.startsWith('loy-') ? '#loyHint' : '#setHint').textContent = SETMSG; setHint(); };
+document.addEventListener('input', setMark); document.addEventListener('change', setMark);
+const setSaving = loy => { const was = [...SETD].filter(([k]) => k.startsWith('loy-') === loy); if (netOff()) { const m = '現在沒有連線，恢復後會自動儲存，先不要關掉這一頁', h = $(loy ? '#loyHint' : '#setHint'); h.textContent = m; h.hidden = false; toast(m); }
+  return () => { $(loy ? '#loyHint' : '#setHint').textContent = SETMSG; was.forEach(([k, n]) => { if (SETD.get(k) === n) SETD.delete(k); }); setHint(); renderSettings(); }; }; /* 存的時候又改的，還是算沒存 */
 function renderSettings() {
-  ['name', 'open', 'close', 'addr', 'tel', 'tables'].forEach(k => { const e = $('#set-' + k); if (e && document.activeElement !== e) e.value = STORE[k] ?? ''; });
-  if (document.activeElement !== $('#set-prep')) $('#set-prep').value = Math.round(+STORE.prep) || 8;
-  if (document.activeElement !== $('#set-cap')) $('#set-cap').value = +STORE.cap || 0;
-  ['open2', 'close2'].forEach(k => { const e = $('#set-' + k); if (document.activeElement !== e) e.value = STORE[k] || ''; });
-  document.querySelectorAll('[data-off]').forEach(c => { c.checked = (STORE.off || []).includes(+c.dataset.off); });
+  const put = (id, v) => { const e = $('#' + id); if (e && document.activeElement !== e && !SETD.has(id)) e.value = v; };
+  ['name', 'open', 'close', 'addr', 'tel', 'tables'].forEach(k => put('set-' + k, STORE[k] ?? ''));
+  put('set-prep', Math.round(+STORE.prep) || 8); put('set-cap', +STORE.cap || 0);
+  ['open2', 'close2'].forEach(k => put('set-' + k, STORE[k] || ''));
+  if (!SETD.has('off')) document.querySelectorAll('[data-off]').forEach(c => { c.checked = (STORE.off || []).includes(+c.dataset.off); });
   document.querySelectorAll('input[name=flow]').forEach(r => { r.checked = r.value === FLOW(); });
-  const l = STORE.loy || {}; $('#loy-on').checked = !!l.on;
-  if (document.activeElement !== $('#loy-need')) $('#loy-need').value = Math.round(+l.need) || 10;
-  if (document.activeElement !== $('#loy-gift')) $('#loy-gift').value = l.gift || '小菜一份';
+  const l = STORE.loy || {}; if (!SETD.has('loy-on')) $('#loy-on').checked = !!l.on;
+  put('loy-need', Math.round(+l.need) || 10); put('loy-gift', l.gift || '小菜一份');
   $('#links').innerHTML = [['客人點餐（外帶、社群貼文用）', link(SID)], ['店家後台', link(SID, '&v=admin&openExternalBrowser=1')], ['廚房出餐畫面', link(SID, '&v=kitchen&openExternalBrowser=1')], ['取餐叫號螢幕（放在櫃台或電視）', link(SID, '&v=board&openExternalBrowser=1')], ['店員點餐', link(SID, '&v=pos&openExternalBrowser=1')]].map(([n, u]) => `<div class="lk"><span>${n}</span><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></div>`).join('');
 }
 function qrSvg(text) { const qr = qrcode(0, 'M'); qr.addData(text); qr.make(); return qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
@@ -1674,13 +1695,13 @@ function bindOwner() {
       const pr = Math.round(+v('prep')); if (!(pr >= 1 && pr <= 60)) return toast('出餐時間請填 1～60 分鐘');
       const o2 = v('open2'), c2 = v('close2'); if ((o2 || c2) && !(okHM(o2) && okHM(c2))) return toast('第二段營業時間要兩格都填，例如 17:00 和 20:30；不需要就兩格都空白');
       const off = [...document.querySelectorAll('[data-off]')].filter(c => c.checked).map(c => +c.dataset.off); if (off.length >= 7) return toast('不能每天都公休');
-      return db.doc('stores/' + SID).update({ name: v('name').slice(0, 40), open: v('open'), close: v('close'), addr: v('addr').slice(0, 80), tel: v('tel').slice(0, 30), tables: tb, prep: pr, cap: Math.max(0, Math.min(99, Math.round(+v('cap')) || 0)), open2: o2, close2: c2, off, updatedAt: FV.serverTimestamp() }).then(() => { toast('店家資料已更新'); obMark('hours'); renderOb(); }).catch(e => { console.error(e); toast('沒存到，請檢查格式或網路'); });
+      const saved = setSaving(false); return db.doc('stores/' + SID).update({ name: v('name').slice(0, 40), open: v('open'), close: v('close'), addr: v('addr').slice(0, 80), tel: v('tel').slice(0, 30), tables: tb, prep: pr, cap: Math.max(0, Math.min(99, Math.round(+v('cap')) || 0)), open2: o2, close2: c2, off, updatedAt: FV.serverTimestamp() }).then(() => { saved(); toast('店家資料已更新'); obMark('hours'); renderOb(); }).catch(e => { console.error(e); toast('沒存到，請檢查格式或網路'); });
     }
     if (t.id === 'saveLoy') {
       const need = Math.round(+$('#loy-need').value), gift = $('#loy-gift').value.trim().slice(0, 30);
       if (!(need >= 3 && need <= 30)) return toast('集滿點數請填 3～30'); if (!gift) return toast('請填集滿要送什麼');
-      const on = $('#loy-on').checked;
-      return db.doc('stores/' + SID).update({ loy: { on: on ? 1 : 0, need, gift }, updatedAt: FV.serverTimestamp() }).then(() => toast(on ? '集點卡已開啟，客人結帳時會看到' : '集點設定已儲存（目前關閉）')).catch(e => { console.error(e); toast('沒存到，請檢查網路'); });
+      const on = $('#loy-on').checked, saved = setSaving(true);
+      return db.doc('stores/' + SID).update({ loy: { on: on ? 1 : 0, need, gift }, updatedAt: FV.serverTimestamp() }).then(() => { saved(); toast(on ? '集點卡已開啟，客人結帳時會看到' : '集點設定已儲存（目前關閉）'); }).catch(e => { console.error(e); toast('沒存到，請檢查網路'); });
     }
     if (t.id === 'loyFind') return loyFind();
     if (ds.loy) return loyAct(ds.loy);
@@ -1715,7 +1736,7 @@ function bindOwner() {
   document.addEventListener('input', e => { const t = e.target; if (!t.dataset || !t.dataset.tr) return; const l = t.dataset.tr, k = t.dataset.k; STORE.i18n = STORE.i18n || { en: {}, ja: {} }; STORE.i18n[l] = STORE.i18n[l] || {}; STORE.i18n[l][k] = t.value; saveI18n(); });
   document.addEventListener('change', async e => {
     const t = e.target, ds = t.dataset;
-    if (ds.stk) { const m = B(ds.stk), v = t.value.trim(); t.blur(); if (!m) return; if (v !== '' && !(+v >= 0)) return renderStock(); if (flagOut(m) && v !== '') { if (STAFF) return outSet(m, false); m.out = 0; delete m.outD; menuChanged(); } return setLeft(m.id, v === '' ? null : +v); }
+    if (ds.stk) { const m = B(ds.stk), v = t.value.trim(); if (!m) return; if (v !== '' && !(+v >= 0)) return renderStock(); if (flagOut(m) && v !== '') { if (STAFF) return outSet(m, false); m.out = 0; delete m.outD; menuChanged(); } return setLeft(m.id, v === '' ? null : +v); }
     if (t.name === 'flow') { const v = ['auto', 'confirm', 'pay'].includes(t.value) ? t.value : 'auto'; return db.doc('stores/' + SID).update({ flow: v, updatedAt: FV.serverTimestamp() }).then(() => { toast({ auto: '已改成：下單直接進廚房', confirm: '已改成：店員接單才進廚房', pay: '已改成：收款後才進廚房' }[v]); obMark('flow'); renderOb(); }).catch(e => { console.error(e); toast('沒存到，請檢查網路'); renderSettings(); }); }
     if (t.id === 'picIn') {
       const f = t.files && t.files[0], id = picFor; if (!f || !id) return;
