@@ -108,7 +108,7 @@ const I18N = {
     '還沒點餐，從菜單挑一樣吧。': 'Nothing yet. Pick something from the menu.', '再加一點？': 'Add something?', '給店家的備註': 'Note for the shop', '例如 不要香菜、餐具兩副': 'e.g. no cilantro, 2 sets of cutlery',
     '現在單子比較多，外帶線上單先暫停一下，請稍後再試或到櫃台點。': 'We are very busy, so online takeout orders are paused for a while. Please try again later or order at the counter.', '內用可以照常點。': ' Dine-in orders are still open.',
     '加料、加量請用上面的選項；備註店家會盡量，不一定做得到。過敏請直接跟店員說。': 'Please use the options above for extras. We will try to follow your note but cannot promise. For allergies, please tell the staff directly.',
-    '店員幫你換到 {n} 號桌了，加點會送到新的桌子': 'Staff moved you to table {n}. New orders will go there.', '{t} 號桌': 'Table {t}',
+    '店員幫你換到 {n} 號桌了，加點會送到新的桌子': 'Staff moved you to table {n}. New orders will go there.', '價格剛剛改了，請看一下新的金額，沒問題再按送出': 'The price has just changed. Please check the new total, then press send again.', '{t} 號桌': 'Table {t}',
     '合計': 'Total', '付款方式': 'Payment', '用餐後櫃檯結帳': 'pay at the counter after eating', '取餐時付款': 'pay at pickup', '店家目前暫停接單，請稍後再試。': 'Ordering is paused. Please try again later.',
     '送出訂單': 'Place order', '可多選': 'choose any', '請選一項': 'please choose one', '必選一項': 'choose one', '售完': 'sold out', '單品備註': 'Note for this item', '例如 湯分開裝': 'e.g. soup on the side',
     '更新': 'Update', '已更新': 'Updated', '加入購物車': 'Add', '要不要加點？': 'Anything else?', '{n} 已經放進購物車。要不要順便加點這些？': '{n} is in your order. Add one of these?', '已加入': 'Added', '＋ 加入': '+ Add',
@@ -147,7 +147,7 @@ const I18N = {
     '還沒點餐，從菜單挑一樣吧。': 'まだ何も選ばれていません。', '再加一點？': 'もう一品いかがですか？', '給店家的備註': 'お店へのメモ', '例如 不要香菜、餐具兩副': '例：パクチー抜き、食器 2 人分',
     '現在單子比較多，外帶線上單先暫停一下，請稍後再試或到櫃台點。': 'ただいま混雑のため、テイクアウトのオンライン注文を一時停止しています。しばらくしてからお試しいただくか、レジでご注文ください。', '內用可以照常點。': '店内のご注文は可能です。',
     '加料、加量請用上面的選項；備註店家會盡量，不一定做得到。過敏請直接跟店員說。': 'トッピングや増量は上の選択肢からお選びください。備考はできるだけ対応しますが、ご希望に沿えない場合があります。アレルギーはスタッフに直接お伝えください。',
-    '店員幫你換到 {n} 號桌了，加點會送到新的桌子': 'スタッフが {n} 番テーブルに変更しました。追加注文は新しいテーブルに届きます。', '{t} 號桌': '{t} 番テーブル',
+    '店員幫你換到 {n} 號桌了，加點會送到新的桌子': 'スタッフが {n} 番テーブルに変更しました。追加注文は新しいテーブルに届きます。', '價格剛剛改了，請看一下新的金額，沒問題再按送出': '価格が変更されました。新しい合計をご確認のうえ、もう一度送信してください。', '{t} 號桌': '{t} 番テーブル',
     '合計': '合計', '付款方式': 'お支払い', '用餐後櫃檯結帳': '食後にレジで', '取餐時付款': '受取時に', '店家目前暫停接單，請稍後再試。': '注文を一時停止中です。しばらくしてからお試しください。',
     '送出訂單': '注文する', '可多選': '複数可', '請選一項': '1 つ選んでください', '必選一項': '1 つ選択', '售完': '完売', '單品備註': 'この品のメモ', '例如 湯分開裝': '例：スープ別添え',
     '更新': '更新', '已更新': '更新しました', '加入購物車': '追加', '要不要加點？': 'ご一緒にいかがですか？', '{n} 已經放進購物車。要不要順便加點這些？': '{n}を追加しました。こちらもいかがですか？', '已加入': '追加済み', '＋ 加入': '＋ 追加',
@@ -480,7 +480,7 @@ function spy() {
 }
 /* 店家改菜單、標售完、換桌時：客人正在購物車裡打字就先等一下，打完離開格子再重畫，字才不會不見。
    送出時會用最新資料再檢查一次，所以晚一點重畫不會送錯 */
-let cartLate = false;
+let cartLate = false, cartShown = 0; /* cartShown：送出鈕上現在寫的金額 */
 function cartTyping() { const e = document.activeElement, c = $('#cart'); return !!(e && c && c.contains(e) && (e.tagName === 'TEXTAREA' || e.tagName === 'SELECT' || (e.tagName === 'INPUT' && e.type !== 'checkbox')) && (wide() || c.classList.contains('open'))) && e; }
 function softCart() {
   const e = cartTyping(); if (!e) { cartLate = false; return renderCart(); }
@@ -493,7 +493,7 @@ document.addEventListener('focusout', () => { if (cartLate) setTimeout(() => { i
 function renderCart() {
   S.cart = S.cart.filter(l => B(l.id));
   const n = count(), t = total(), s = pickList(), paused = PAUSED(), prevErr = n && !paused ? SERR : ''; /* 店家資料更新時保留錯誤訊息 */
-  $('#bar').hidden = !n;
+  cartShown = t; $('#bar').hidden = !n;
   $('#barbtn').innerHTML = `<span class="n">${n}</span><span>${T('查看購物車')}</span><span>$${t}</span>`;
   const who = S.mode === 'dine'
     ? `<label for="table">${T('桌號')}</label><select id="table">${Array.from({ length: Math.max(1, STORE.tables || 1) }, (_, i) => `<option${String(i + 1) === S.table ? ' selected' : ''}>${i + 1}</option>`).join('')}</select>`
@@ -591,6 +591,9 @@ async function send() {
   if (SENDING) return;
   const err = { set textContent(v) { SERR = v; const e = $('#err'); if (e) e.textContent = v; } }; SERR = '';
   if (!S.cart.length || PAUSED()) return;
+  /* 店家剛改價、畫面還沒重畫：先讓客人看到新的金額，再按一次才送 */
+  const repriced = () => { if (total() === cartShown) return false; err.textContent = T('價格剛剛改了，請看一下新的金額，沒問題再按送出'); cartLate = false; renderCart(); return true; };
+  if (repriced()) return;
   if (BUSY() && Date.now() - hbPolled > 15000) { await pollHb(); if (SENDING) return; } /* 可能已經忙完了，先問一次最新的 */
   if (BUSY()) { err.textContent = busyTxt(); renderHeroC(); return; }
   unlock();
@@ -618,6 +621,7 @@ async function send() {
     if (!okPhone(ph)) { err.textContent = T('集點要填正確的手機號碼，或取消勾選集點'); (S.mode === 'take' ? $('#cphone') : $('#lphone'))?.focus(); return; }
     try { lp = await lkey(ph); } catch (e) { console.error(e); lp = ''; }
   }
+  if (repriced()) return;
   const s = pickList(), pk = S.mode === 'take' ? (S.pick && s.includes(S.pick) ? S.pick : s[0]) : '', asap = !POS && S.mode === 'take' && pk === s[0] && !String(pk).startsWith('明天') && isOpen(new Date(nowS())), /* 營業中選「最快」才算現做；開門前選的照預約時間 */ day = S.mode === 'take' ? slotDay(pk) : tzDay(), w = POS ? null : waitNow();
   const base = {
     mode: S.mode, table: S.mode === 'dine' ? String(S.table).slice(0, 6) : '', pickL: asap ? '最快 ' + pk : pk,
