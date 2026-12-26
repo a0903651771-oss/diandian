@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffc93c">
 <link rel="icon" href="data:,">
 <title>線上點餐</title>
-<link rel="stylesheet" href="style.css?v=21d335e1">
+<link rel="stylesheet" href="style.css?v=72e1a0ff">
 </head>
 <body>
 <button id="sndtip" hidden>🔔 點這裡開啟新訂單提醒聲（手機瀏覽器要先點一下才會響）</button>
@@ -270,7 +270,7 @@
       <label class="sw"><input type="checkbox" id="loy-on">開啟集點卡</label>
       <div><label for="loy-need">集滿幾點</label><input id="loy-need" type="number" min="3" max="30" inputmode="numeric"></div>
       <div><label for="loy-gift">集滿送什麼</label><input id="loy-gift" maxlength="30" placeholder="例如 小菜一份"></div>
-      <div><button class="btn" id="saveLoy">儲存集點設定</button></div>
+      <div><button class="btn" id="saveLoy">儲存集點設定</button><p class="sample" id="loyHint" role="status" hidden>有改過的地方還沒儲存</p></div>
     </div>
     <h3 style="margin:20px 0 4px">查客人的點數、兌換</h3>
     <p class="sample">客人說要兌換時，輸入他的手機號碼查詢。</p>
@@ -297,7 +297,7 @@
       <div><label for="set-tel">電話</label><input id="set-tel" maxlength="30"></div>
       <div><label for="set-prep">一張單平均幾分鐘做好</label><input id="set-prep" type="number" min="1" max="60" inputmode="numeric"></div>
       <div><label for="set-cap">待做超過幾張，先停外帶線上單（0＝不限）</label><input id="set-cap" type="number" min="0" max="99" inputmode="numeric"></div>
-      <div><button class="btn" id="saveSet">儲存店家資料</button></div>
+      <div><button class="btn" id="saveSet">儲存店家資料</button><p class="sample" id="setHint" role="status" hidden>有改過的地方還沒儲存</p></div>
     </div>
     <div class="box" id="staffbox"><h3>店員帳號</h3>
       <p class="sample">填店員的 Gmail，他用自己的 Google 帳號登入這家店的後台、廚房或店員點餐就能用。店員可以接單、收款、取消、暫停接單、設定剩幾份和幫客人兌換點數；不能改菜單和店家資料，也看不到營業報表和關帳。誰取消、誰退款都會留下帳號。</p>
@@ -347,6 +347,6 @@
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=21d335e1"></script>
+<script src="app.js?v=72e1a0ff"></script>
 </body>
 </html>
