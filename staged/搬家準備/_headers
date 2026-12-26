@@ -1,0 +1,10 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+/*.js
+  Cache-Control: no-cache
+/*.css
+  Cache-Control: no-cache
+/img/*
+  Cache-Control: public, max-age=604800

@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<!-- © 2026 點點單 版權所有。未經書面同意，不得重製、修改或散布。 -->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffc93c">
+<link rel="icon" href="data:,">
+<title>線上點餐</title>
+<link rel="stylesheet" href="style.css?v=3add6806">
+</head>
+<body>
+<button id="sndtip" hidden>🔔 點這裡開啟新訂單提醒聲（手機瀏覽器要先點一下才會響）</button>
+<div id="netbar" role="alert" hidden>網路斷了：新訂單進不來，按的動作也存不了。請檢查 Wi-Fi 或手機網路，恢復後會自動補上。</div>
+<div id="alert" role="alert" hidden><span id="alertT"></span><button id="alertB">知道了</button></div>
+<header class="hero">
+  <div class="in">
+    <div class="top">
+      <div class="logo"><span id="logoC">點</span><b id="shopN1"></b></div>
+      <nav class="views" aria-label="後台區塊"><a href="#sec-orders">訂單<i class="bdg" id="bdgO" hidden></i></a><a href="#sec-pay">結帳<i class="bdg" id="bdgP" hidden></i></a><a href="#sec-report">報表</a><a href="#sec-menu" id="tabMenu">菜單</a><a href="#sec-loy">集點</a><a href="#sec-qr">QR 立牌</a><a href="#sec-set">店家資料</a></nav>
+    </div>
+    <div>
+      <h1 id="shopN2"></h1>
+      <p><span class="stat" id="open"><i></i><span></span></span>　<span id="hours"></span></p>
+      <p id="addr"></p>
+      <div id="heroMode">
+        <div class="seg" role="group" aria-label="用餐方式"><button data-mode="dine" data-i="內用">內用</button><button data-mode="take" data-i="外帶自取">外帶自取</button></div>
+        <div class="modeinfo" id="modeinfo"></div>
+        <div class="wait" id="wait" hidden></div>
+      </div>
+    </div>
+    <div class="big" id="big"></div>
+  </div>
+</header>
+
+<section id="landing" hidden>
+  <div class="lhero">
+    <p class="kick">給小吃店、麵店的手機點餐系統</p>
+    <h2>尖峰不用喊單，客人點完還想再來</h2>
+    <p>客人掃桌上的 QR code 就能點餐，不用下載 App。訂單一秒跳到店家和廚房的畫面，客人在手機上看得到還要等多久。集點卡、加購推薦、每週經營建議都內建，不抽成。</p>
+    <p class="lbtns"><a class="btn demoLink" href="#">看示範店家，實際點一次</a></p>
+  </div>
+
+  <h3 class="lh">實際畫面長這樣</h3>
+  <p class="lsub">下面都是示範店「好日子麵館」的真實畫面，不是設計稿。</p>
+  <div class="show">
+    <div class="srow"><div class="stxt"><span class="snum">1</span><h4>客人用自己的手機點</h4><ul><li>掃桌上的 QR code 就能點，不用下載 App</li><li>麵條、辣度、加料一項一項選，廚房不會看錯</li><li>送出後看得到單號、做到哪一步、還要等多久</li></ul></div>
+      <div class="simg"><figure class="phone"><img src="img/shot-options.webp" width="540" height="1169" loading="lazy" alt="客人選麵條、辣度和加料的畫面"></figure><figure class="phone"><img src="img/shot-done.webp" width="540" height="1169" loading="lazy" alt="送出後顯示單號和製作進度"></figure></div></div>
+    <div class="srow rev"><div class="stxt"><span class="snum">2</span><h4>店家用手機或平板接單</h4><ul><li>新訂單響鈴加閃爍，按一下就接單</li><li>今天賣了多少、還有幾張沒做，一眼看到</li><li>同一桌的帳自動合在一起，可以整桌收</li></ul></div>
+      <div class="simg"><figure class="laptop"><div class="scr"><img src="img/shot-admin.webp" width="1100" height="688" loading="lazy" alt="店家後台的今日訂單畫面"></div><div class="kb"></div></figure></div></div>
+    <div class="srow"><div class="stxt"><span class="snum">3</span><h4>廚房照順序出餐</h4><ul><li>平板放廚房，大字顯示要做什麼、做幾份</li><li>選項寫在品名下面，不用再對單</li><li>按「出餐」，客人手機和叫號螢幕馬上更新</li></ul></div>
+      <div class="simg"><figure class="tablet"><img src="img/shot-kitchen.webp" width="1000" height="359" loading="lazy" alt="廚房出餐畫面"></figure></div></div>
+    <div class="srow rev"><div class="stxt"><span class="snum">4</span><h4>櫃台螢幕叫號</h4><ul><li>舊平板或電視就能用，做好的號碼會跳出來</li><li>會用中文念「A 001 號，可以取餐了」</li><li>角落有點餐 QR，排隊的人也能先點</li></ul></div>
+      <div class="simg dark"><figure class="tv"><img src="img/shot-board.webp" width="1000" height="562" loading="lazy" alt="取餐叫號螢幕"></figure><div class="stand"></div></div></div>
+  </div>
+
+  <h3 class="lh">老闆最常遇到的三件事</h3>
+  <div class="pains">
+    <div><b>尖峰時段喊單、寫錯單</b><p>客人一多，口頭點餐容易聽錯、漏單，廚房也看不清楚順序。</p><p class="fix">→ 客人自己點，選項（辣度、加麵、大小碗）寫得清清楚楚，廚房畫面照順序排好。</p></div>
+    <div><b>客人一直問「好了沒」</b><p>櫃台一邊收錢一邊回答，越忙越亂。</p><p class="fix">→ 客人手機上顯示大約要等幾分鐘、做到哪一步，做好了會響。</p></div>
+    <div><b>不知道生意哪裡可以更好</b><p>哪天最空、哪道菜沒人點、客人會不會回來，只能憑感覺。</p><p class="fix">→ 後台每週自動整理數字，直接告訴你可以試什麼。</p></div>
+  </div>
+
+  <h3 class="lh">功能</h3><p class="lsub">用店裡現有的手機或平板就能開始，不用買機器。</p>
+  <div class="fgrp g1"><h4>接單不漏、不亂</h4><div class="feat">
+    <div><b>即時接單</b><p>客人一送出，店家畫面一秒內出現，響鈴加閃爍。</p></div>
+    <div><b>網路差也不會重複下單</b><p>客人連按好幾次送出，也只會有一張單。</p></div>
+    <div><b>接單方式三選一</b><p>直接進廚房、店員確認後才做，或先付款再做，防止亂點。</p></div>
+    <div><b>廚房出餐畫面</b><p>平板放廚房，大字顯示待做的單和等了幾分鐘。</p></div>
+    <div><b>店員點餐</b><p>電話訂、現場口頭點的單也從同一個畫面輸入，全部一起排。</p></div>
+    <div><b>改錯可以復原</b><p>按錯狀態、改錯菜單，6 秒內都能一鍵復原。</p></div>
+  </div></div>
+  <div class="fgrp g2"><h4>客人更方便</h4><div class="feat">
+    <div><b>取餐叫號螢幕</b><p>舊平板或電視放櫃台，餐好了號碼跳出來，還會用中文念出來。</p></div>
+    <div><b>等候時間預估</b><p>依今天實際出餐速度，告訴客人大約要等幾分鐘。</p></div>
+    <div><b>中文、English、日本語</b><p>外國客人的手機自動切換語言，送到廚房一律是中文。</p></div>
+    <div><b>大字模式</b><p>長輩按一下，菜單字變大，好讀好點。</p></div>
+    <div><b>集點卡，不用下載</b><p>客人勾選同意後輸入手機就能集點，出餐自動 +1。</p></div>
+    <div><b>不會用手機也沒關係</b><p>桌卡上寫清楚可以直接跟店員點，店員幫他輸入。</p></div>
+  </div></div>
+  <div class="fgrp g3"><h4>老闆更好管</h4><div class="feat">
+    <div><b>範本開店，改幾項就能用</b><p>麵店、小吃便當範本已經放好菜單和選項，後台清單帶你一步步完成。</p></div>
+    <div><b>還沒收款一目了然</b><p>同一桌的單自動合在一起，可以整桌收或只收一張。</p></div>
+    <div><b>加購推薦</b><p>點完主餐推小菜、飲料，後台算出加購多賺了多少。</p></div>
+    <div><b>報表和每週建議</b><p>營業額、熱銷、最忙的時段，還告訴你下週可以試什麼。</p></div>
+    <div><b>桌號 QR 立牌</b><p>一鍵產生每一桌的 QR code，直接列印。</p></div>
+    <div><b>不抽成、個資有保護</b><p>訂單金額不抽成；外帶電話約 90 天自動刪除。</p></div>
+  </div></div>
+
+  <h3 class="lh">怎麼開始</h3>
+  <ol class="steps">
+    <li><b>給我們一張菜單照片</b><p>我們幫你把菜單、選項和價格建好，你只要檢查。</p></li>
+    <li><b>印出 QR 立牌</b><p>後台一鍵列印，放在桌上或櫃台。</p></li>
+    <li><b>開始接單</b><p>用你的手機登入後台就能接單。第一週我們每天幫你看一次有沒有問題。</p></li>
+  </ol>
+
+  <h3 class="lh">試用店家</h3>
+  <div class="case">
+    <p><b>第一家試用店家準備中。</b>試用結束後，這裡會放真實的數字：每天多少張線上訂單、加購推薦多帶來多少營業額、客人平均等多久。</p>
+    <p class="sample">在那之前，可以先用示範店家「好日子麵館」實際點一次看看。</p>
+    <p><a class="btn ghost demoLink" href="#">打開示範店家</a></p>
+  </div>
+
+  <h3 class="lh">常見問題</h3>
+  <div class="faq">
+    <details><summary>要買平板或收銀機嗎？</summary><p>不用。店家用現有的手機或平板登入後台就能接單，客人用自己的手機點。</p></details>
+    <details><summary>客人要下載 App 嗎？</summary><p>不用。掃 QR code 或點 IG、Google 地圖上的連結就會打開菜單。</p></details>
+    <details><summary>會抽成嗎？費用怎麼算？</summary><p>不抽成，訂單金額全部是店家的。目前開放少數店家試用，正式費用會在試用前說清楚，沒有隱藏費用。</p></details>
+    <details><summary>客人怎麼付錢？</summary><p>目前是到店付款：內用在結帳時付，外帶在取餐時付，店家原本的收款方式都不用改。</p></details>
+    <details><summary>網路斷了怎麼辦？</summary><p>客人可以照原本的方式在櫃台點餐。店家的畫面恢復連線後會自動補上新訂單。</p></details>
+    <details><summary>客人的個資安全嗎？</summary><p>外帶留的稱呼和電話約 90 天自動刪除；集點只有客人勾選同意才會記錄，而且手機號碼會先轉成代碼才存。詳細內容請看<a href="?v=privacy">隱私權政策</a>。</p></details>
+    <details><summary>只做外帶可以嗎？</summary><p>可以。把桌數設成 0，客人就只會看到外帶自取。</p></details>
+    <details><summary>菜單常常換，會很麻煩嗎？</summary><p>不會。改價格、加新品、標今日售完都在手機上按一下就生效，客人的畫面會自動更新。</p></details>
+  </div>
+  <footer class="foot2"><a href="?v=privacy">隱私權政策</a>・<a href="?v=terms">服務條款</a><br>© 2026 <span class="brand">點點單</span> 版權所有</footer>
+</section>
+
+<section id="legal" hidden>
+  <article id="lg-privacy">
+    <h2>隱私權政策</h2>
+    <p class="sample">生效日期：2026 年 12 月 19 日</p>
+    <p>這份政策說明「<span class="brand">點點單</span>」線上點餐服務（以下稱「本服務」）會蒐集哪些個人資料、怎麼使用、保存多久，以及你有哪些權利。本服務提供給合作店家使用；你在某家店點餐時，訂單資料由該店家使用與管理。</p>
+    <h3>一、我們蒐集哪些資料</h3>
+    <ul>
+      <li><b>點餐內容</b>：品項、數量、金額、備註、桌號或取餐時間。</li>
+      <li><b>外帶資料</b>：取餐人的稱呼和手機號碼，用來在取餐時確認身分。</li>
+      <li><b>集點資料</b>（只有你在結帳時勾選「我要集點」才會記錄）：由手機號碼轉換而成的代碼、點數、最後集點時間。資料庫裡不會存你的手機號碼本身。</li>
+      <li><b>店家帳號</b>：店主用來登入後台的 Google 帳號電子郵件。</li>
+      <li><b>只存在你手機上的資料</b>：購物車內容、最近幾張訂單的編號、你填過的稱呼與電話，存在你自己瀏覽器裡，方便下次點餐和查看進度，不會上傳。</li>
+    </ul>
+    <h3>二、使用目的</h3>
+    <p>處理與製作你的訂單、通知取餐、計算集點點數，以及讓店家看營業統計（例如每天營業額、熱銷品項，只用彙總數字）。我們不會把你的資料拿來發廣告，也不會出售或提供給與訂單無關的第三方。</p>
+    <h3>三、保存多久</h3>
+    <ul>
+      <li>外帶的稱呼與手機號碼：約 90 天後自動清除。</li>
+      <li>訂單內容（不含上面兩項）：保留給店家對帳和做報表。</li>
+      <li>集點代碼與點數：保留到你或店家要求刪除為止。</li>
+    </ul>
+    <h3>四、資料存在哪裡</h3>
+    <p>訂單和集點資料存放在 Google Firebase（Cloud Firestore），資料中心位於台灣（asia-east1）。網頁本身放在 <span class="hostn">GitHub Pages</span>。所有傳輸都使用 HTTPS 加密。</p>
+    <h3>五、你的權利</h3>
+    <p>依照個人資料保護法第 3 條，你可以要求查詢或閱覽、製給複製本、補充或更正、停止蒐集處理或利用，以及刪除你的個人資料。請直接向你點餐的店家提出，店家可以在後台刪除你的集點資料，或轉請我們協助處理。</p>
+    <h3>六、Cookie 與追蹤</h3>
+    <p>本服務不使用廣告追蹤或第三方分析工具。店家登入時會用到 Google 登入所需的必要儲存。</p>
+    <h3>七、政策修改</h3>
+    <p>如果這份政策有修改，會在這一頁公告，並更新上方的生效日期。</p>
+  </article>
+  <article id="lg-terms" hidden>
+    <h2>服務條款</h2>
+    <p class="sample">生效日期：2026 年 12 月 19 日</p>
+    <p>使用「<span class="brand">點點單</span>」線上點餐服務（以下稱「本服務」），代表你同意以下條款。</p>
+    <h3>一、服務內容</h3>
+    <p>本服務提供店家線上菜單、手機點餐、即時接單、廚房出餐畫面、營業報表、集點卡等工具。客人透過店家提供的網址或 QR code 點餐。</p>
+    <h3>二、給點餐的客人</h3>
+    <ul>
+      <li>餐點內容、價格、付款、退換與客訴由店家負責處理。</li>
+      <li>畫面上的等候時間是依店家當天出餐速度估算的參考值，實際時間可能不同。</li>
+      <li>集點的點數與兌換方式依各店家公告，店家可以調整或停止集點活動。</li>
+    </ul>
+    <h3>三、給使用本服務的店家</h3>
+    <ul>
+      <li>請確認菜單品項、價格與營業時間正確，並妥善保管登入用的 Google 帳號（建議開啟兩步驟驗證）。</li>
+      <li>客人的個人資料只能用在處理訂單與集點，並遵守個人資料保護法。</li>
+      <li>店家的菜單與訂單資料屬於店家，可以隨時在後台下載；停止使用時可以要求刪除。</li>
+      <li>本服務不抽成。費用與合作期間依雙方另外的約定。</li>
+    </ul>
+    <h3>四、服務穩定性</h3>
+    <p>我們會盡力維持服務穩定，但可能因為網路、Google 或網站主機等第三方服務維護而暫時無法使用。建議店家保留原本的點餐方式作為備用。</p>
+    <h3>五、禁止的行為</h3>
+    <p>不得大量送出假訂單、攻擊或干擾系統、冒用他人身分，或用本服務從事違法行為。發現時我們可以停止提供服務。</p>
+    <h3>六、智慧財產權</h3>
+    <p>本服務的程式、介面設計與文字內容屬於<span class="brand">點點單</span>所有，未經書面同意，不得重製、修改、散布或用於其他服務。店家上傳的菜單、照片等內容仍屬於店家。</p>
+    <h3>七、責任範圍</h3>
+    <p>在法律允許的範圍內，本服務對因網路中斷、第三方服務故障或不可抗力造成的損失不負賠償責任。</p>
+    <h3>八、條款修改與準據法</h3>
+    <p>條款修改會在這一頁公告並更新生效日期。本條款以中華民國法律為準據法。</p>
+  </article>
+  <p><a class="btn ghost" href="./">回到首頁</a></p>
+</section>
+
+<div id="gate" hidden>
+  <h2 id="gateT">店家登入</h2>
+  <p class="sample" id="gateP"></p>
+  <div class="err" id="gateErr"></div>
+  <button class="btn gbtn" id="gateIn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.8-2 5.1-4.4 6.7v5.6h7.1c4.2-3.8 6.5-9.5 6.5-16.3z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.3l-7.1-5.6c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.6-3.9-12.3-9.1H4.4v5.7C8 41.1 15.4 46 24 46z"/><path fill="#FBBC05" d="M11.7 28.1c-.4-1.3-.7-2.7-.7-4.1s.3-2.8.7-4.1v-5.7H4.4C2.9 17.1 2 20.4 2 24s.9 6.9 2.4 9.8l7.3-5.7z"/><path fill="#EA4335" d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C34.9 4.2 29.9 2 24 2 15.4 2 8 6.9 4.4 14.2l7.3 5.7c1.7-5.2 6.6-9.1 12.3-9.1z"/></svg>用 Google 帳號登入</button>
+  <button class="btn ghost" id="gateOut" hidden>登出，換一個帳號</button>
+</div>
+
+<div id="missing" hidden><h2>找不到這家店</h2><p class="sample">網址可能打錯了，或店家已經停用線上點餐。請直接跟店員點餐。</p></div>
+
+<div id="shop" hidden>
+  <div id="posbar" hidden><b>店員點餐</b><span>現場口頭點、電話訂的單從這裡輸入，會直接進廚房和後台。</span><a class="btn ghost sm" id="posBack">回後台</a></div>
+  <div id="ctools"><div class="seg" role="group" aria-label="Language / 語言"><button data-lang="zh">中文</button><button data-lang="en">English</button><button data-lang="ja">日本語</button></div><button class="chip" id="bigBtn" aria-pressed="false" data-i="大字">大字</button></div>
+  <div id="offline" hidden data-i="店家的接單畫面現在沒有開，線上點餐可能沒人看到。請直接到櫃台點餐。">店家的接單畫面現在沒有開，線上點餐可能沒人看到。請直接到櫃台點餐。</div>
+  <p id="posPause" class="note" hidden>線上點餐暫停中，客人掃碼不能點；店員點餐照常可以送。</p>
+<div id="paused" hidden data-i="店家目前暫停線上接單，可以先看菜單，請稍後再點或直接找店員。">店家目前暫停線上接單，可以先看菜單，請稍後再點或直接找店員。</div>
+  <nav id="cats" class="scroll" aria-label="菜單分類"></nav>
+  <div class="wrap">
+    <main>
+      <div id="loyc"></div>
+      <div id="mine"></div>
+      <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="搜尋餐點，例如 牛肉麵" data-ip="搜尋餐點，例如 牛肉麵" aria-label="搜尋餐點"></div>
+      <div id="menu"></div>
+    </main>
+    <aside id="cart" class="sheet" aria-label="購物車"></aside>
+  </div>
+  <footer class="foot2"><span class="trnote" data-i="價格為新台幣，菜名翻譯僅供參考。"></span><a href="?v=privacy" data-i="隱私權政策">隱私權政策</a>・<a href="?v=terms" data-i="服務條款">服務條款</a><br>© 2026 <span class="brand">點點單</span> 版權所有</footer>
+</div>
+
+<section id="store" hidden>
+  <div class="bar2"><span class="sample" id="live">連線中…</span><span class="acts"><a class="btn sm" id="posLink">＋ 店員點餐</a><button class="btn sm" id="acc"></button><span id="accOpts" class="acts" hidden><span class="sample">暫停多久？</span><button class="btn sm" data-pause="30">30 分鐘</button><button class="btn sm" data-pause="60">1 小時</button><button class="btn ghost sm" data-pause="0">我自己恢復</button></span><button class="btn ghost sm" id="snd"></button><button class="btn ghost sm" id="signout">登出</button></span></div>
+  <div class="sec obox" id="obox" data-tab="orders" hidden><h2>開店準備</h2><p class="sample" id="obsum"></p><ol id="oblist"></ol></div>
+  <div class="stats" id="stats" data-tab="orders"></div>
+  <div class="st" id="sec-orders" data-tab="orders"><h2>今日訂單</h2><p class="sample" id="flowNote"></p><div class="ocards" id="ocards"></div></div>
+  <div class="st sec" id="sec-pay" data-tab="pay"><h2>還沒收款</h2><p class="sample">同一桌的單會合在一起算。客人結帳時按「收款」；按錯了可以按下方跳出的「復原」。</p><div class="pmrow"><span class="lab">收款方式</span><span class="chips" id="pmSeg"></span></div><div class="pcards" id="paylist"></div>
+    <details class="box" id="closebox"><summary><b>今天關帳</b>（打烊時對一下抽屜的現金）</summary><div class="csum" id="closeSum"></div>
+      <div class="cin"><label>開店零錢 <input id="clFloat" type="number" min="0" inputmode="numeric" placeholder="0"></label><label>抽屜裡現在的現金 <input id="clDrawer" type="number" min="0" inputmode="numeric"></label></div>
+      <p id="closeDiff"></p><button class="btn" id="clSave">存下今天的關帳紀錄</button></details></div>
+  <div class="st sec" id="sec-sheet" data-tab="orders"><h2>今日訂單一覽</h2><div class="scroll" id="gsheet"></div>
+    <div class="tools"><button class="btn ghost" id="copyAll">複製今日訂單（貼到 Excel）</button></div></div>
+  <div class="sec" id="sec-report" data-tab="report"><h2>營業報表</h2><p class="sample">取消的訂單不算在內，今天的數字會即時更新。客人看到的「本店熱銷」每天自動更新一次。</p><div id="rep"><p class="sample">計算中…</p></div>
+    <div class="tools"><button class="btn ghost" id="csvAll">下載近 30 天訂單（Excel 可開）</button></div></div>
+  <div class="sec" id="sec-stock" data-tab="menu"><h2>今天還剩幾份</h2>
+    <p class="sample">填「還能賣幾份」，每賣一份自動少 1，賣完客人就點不到；剩 5 份以下客人會看到「剩幾份」。空白就是不限量。明天會自動恢復成不限量。</p>
+    <details class="box" id="stockbox"><summary>設定份數、標今天售完</summary>
+      <input id="stq" type="search" placeholder="找一道菜，例如 滷蛋" aria-label="找一道菜"><div id="stocklist"></div></details></div>
+  <div class="sec own" id="sec-menu" data-tab="menu"><h2>菜單管理</h2>
+    <p class="sample">改完立刻生效，客人的手機會自動更新。改錯了可以按下方跳出的「復原」。</p>
+    <details class="box imp" id="impbox"><summary>拍菜單匯入：用照片一次建好整份菜單</summary>
+      <ol class="impsteps">
+        <li><b>拍下你的菜單</b><span class="sample">紙本菜單、牆上的價目表都可以，字要拍清楚。</span></li>
+        <li><b>把照片和指令一起傳給 AI</b><span class="sample">ChatGPT、Gemini、Claude 的免費版都可以。先按「複製指令」，到 AI 的對話框貼上，再附上菜單照片送出。</span>
+          <span class="impbtns"><button class="btn ghost sm" id="impCopy">複製指令</button><a class="btn ghost sm" href="https://chatgpt.com/" target="_blank" rel="noopener">打開 ChatGPT</a><a class="btn ghost sm" href="https://gemini.google.com/" target="_blank" rel="noopener">打開 Gemini</a></span>
+          <textarea id="impPrompt" rows="6" readonly hidden></textarea></li>
+        <li><b>把 AI 回覆的文字整段貼到下面</b><span class="sample">也可以自己打，或從 Excel 複製「分類、品名、價格」三欄貼上。</span></li>
+      </ol>
+      <textarea id="impText" rows="8" aria-label="貼上整理好的菜單文字" placeholder="# 麵類&#10;紅燒牛肉麵 小 150 大 180 | 燉 6 小時的牛腱&#10;陽春麵 40&#10;# 小菜&#10;燙青菜 35"></textarea>
+      <div id="impPrev"></div>
+      <div class="impacts"><button class="btn" id="impAdd" disabled>加到現有菜單</button><button class="btn ghost" id="impRep" disabled>整份取代</button></div>
+      <p class="sample">照片只會傳到你自己選的 AI，不會傳到我們這裡。匯入後按錯了，可以按下方跳出的「復原」。</p>
+    </details>
+    <details class="box" id="catbox"><summary>菜單分類</summary>
+      <p class="sample">客人看到的分類和順序，例如「主餐、小菜、飲料」或「招牌麵、飯類」。</p>
+      <div id="catlist"></div>
+      <div class="addrow"><input id="ncat" maxlength="20" placeholder="新分類，例如 套餐" aria-label="新分類名稱"><button class="btn ghost sm" id="ncatB">新增分類</button></div>
+    </details>
+    <details class="box" id="i18nbox"><summary>外文菜單（English／日本語）</summary>
+      <p class="sample">外國客人的手機會自動顯示英文或日文，客人也可以在菜單上方自己切換。格子裡的灰字是沒填時會用的內建翻譯；想改就直接打字，改完會自動存。送到廚房的單一律是中文。</p>
+      <div id="i18nlist"></div>
+    </details>
+    <details class="box" id="optbox"><summary>客人要選的項目（辣度、甜度、冰塊、加料…）</summary>
+      <p class="sample">先在這裡建好每一組選項，再到下面每道菜按「選項」勾選要用哪幾組。加價填 0 就是不加錢。</p>
+      <div id="glist"></div>
+      <button class="btn ghost sm" id="ngB">＋ 新增一組選項</button>
+    </details>
+    <div class="madd">
+      <div><label for="nn">新品名</label><input id="nn" maxlength="40" placeholder="例如 餛飩湯"></div>
+      <div><label for="nc">分類</label><select id="nc"></select></div>
+      <div><label for="np">價格</label><input id="np" type="number" min="1" inputmode="numeric" placeholder="50"></div>
+      <div><label for="nd">一句話介紹</label><input id="nd" maxlength="80" placeholder="可不填"></div>
+      <div><button class="btn" id="nadd">新增餐點</button></div>
+    </div>
+    <input type="file" id="picIn" accept="image/*" hidden>
+    <div id="mlist"></div>
+  </div>
+  <div class="sec" id="sec-loy" data-tab="loy"><h2>集點卡</h2>
+    <p class="sample">客人結帳時勾「我要集點」並留手機，出餐後自動 +1 點，不用下載 App，也不用印紙本集點卡。手機號碼會先轉成一串代碼才存，資料庫裡看不到客人的號碼。</p>
+    <div class="setf own">
+      <label class="sw"><input type="checkbox" id="loy-on">開啟集點卡</label>
+      <div><label for="loy-need">集滿幾點</label><input id="loy-need" type="number" min="3" max="30" inputmode="numeric"></div>
+      <div><label for="loy-gift">集滿送什麼</label><input id="loy-gift" maxlength="30" placeholder="例如 小菜一份"></div>
+      <div><button class="btn" id="saveLoy">儲存集點設定</button></div>
+    </div>
+    <h3 style="margin:20px 0 4px">查客人的點數、兌換</h3>
+    <p class="sample">客人說要兌換時，輸入他的手機號碼查詢。</p>
+    <div class="addrow"><input id="loy-q" type="tel" inputmode="tel" maxlength="20" placeholder="客人的手機號碼" aria-label="客人的手機號碼"><button class="btn ghost sm" id="loyFind">查詢</button></div>
+    <div id="loyres"></div>
+  </div>
+  <div class="sec" id="sec-qr" data-tab="qr"><h2>桌號 QR 立牌</h2><p class="sample">每桌一張，客人掃了會自動帶入桌號。改了桌數會自動更新。建議用 A4 印出後護貝，或放進壓克力立牌。</p>
+    <div class="tools"><button class="btn" id="printQr">列印全部 QR 立牌</button></div><div id="qrs"></div></div>
+  <div class="sec" id="sec-set" data-tab="set"><h2>店家資料</h2>
+    <div class="box flowbox"><h3>客人掃碼下單後</h3>
+      <label class="sw"><input type="radio" name="flow" value="auto">直接送進廚房（最快，適合客人一定在店裡的小店）</label>
+      <label class="sw"><input type="radio" name="flow" value="confirm">店員按「接單」才送進廚房（防止離開店的人用桌上的 QR 亂點）</label>
+      <label class="sw"><input type="radio" name="flow" value="pay">客人先到櫃台付款，收款後才送進廚房（最安全）</label>
+      <p class="sample">點了就會存，不用按儲存。店員自己用「店員點餐」輸入的單，一律直接送進廚房。</p></div>
+    <div class="setf">
+      <div><label for="set-name">店名</label><input id="set-name" maxlength="40"></div>
+      <div><label for="set-open">開始營業（結束比開始早＝跨夜）</label><input id="set-open" placeholder="11:00"></div>
+      <div><label for="set-close">結束營業</label><input id="set-close" placeholder="20:30"></div>
+      <div><label for="set-open2">第二段開始（午休後，可不填）</label><input id="set-open2" placeholder="17:00"></div>
+      <div><label for="set-close2">第二段結束</label><input id="set-close2" placeholder="20:30"></div>
+      <div class="offd"><span class="lab">每週公休</span><label class="sw"><input type="checkbox" data-off="0">日</label><label class="sw"><input type="checkbox" data-off="1">一</label><label class="sw"><input type="checkbox" data-off="2">二</label><label class="sw"><input type="checkbox" data-off="3">三</label><label class="sw"><input type="checkbox" data-off="4">四</label><label class="sw"><input type="checkbox" data-off="5">五</label><label class="sw"><input type="checkbox" data-off="6">六</label></div>
+      <div><label for="set-tables">桌數</label><input id="set-tables" type="number" min="0" max="200" inputmode="numeric"></div>
+      <div><label for="set-addr">地址</label><input id="set-addr" maxlength="80"></div>
+      <div><label for="set-tel">電話</label><input id="set-tel" maxlength="30"></div>
+      <div><label for="set-prep">一張單平均幾分鐘做好</label><input id="set-prep" type="number" min="1" max="60" inputmode="numeric"></div>
+      <div><label for="set-cap">待做超過幾張，先停外帶線上單（0＝不限）</label><input id="set-cap" type="number" min="0" max="99" inputmode="numeric"></div>
+      <div><button class="btn" id="saveSet">儲存店家資料</button></div>
+    </div>
+    <div class="box" id="staffbox"><h3>店員帳號</h3>
+      <p class="sample">填店員的 Gmail，他用自己的 Google 帳號登入這家店的後台、廚房或店員點餐就能用。店員可以接單、收款、取消、暫停接單、設定剩幾份和幫客人兌換點數；不能改菜單和店家資料，也看不到營業報表和關帳。誰取消、誰退款都會留下帳號。</p>
+      <div class="addrow"><input id="staffin" type="email" maxlength="80" placeholder="店員的 Gmail" aria-label="店員的 Gmail"><button class="btn ghost sm" id="staffadd">加入店員</button></div>
+      <div id="stafflist"></div></div>
+    <h3 style="margin:20px 0 4px">這家店的網址</h3><div id="links"></div>
+  </div>
+</section>
+
+<section id="board" hidden>
+  <div class="bhd"><h1 id="bname"></h1><span id="bwait"></span></div>
+  <div class="bcols"><div class="bcol"><h2>製作中</h2><div id="bcook" class="bnums"></div></div><div class="bcol ready"><h2>請取餐</h2><div id="bready" class="bnums"></div></div></div>
+  <div class="bfoot"><div id="bqr"></div><span>掃碼點餐・免下載<br>不會用手機？請直接跟店員點餐</span></div>
+  <button id="bstart" class="btn">點一下開始（開啟叫號聲音）</button>
+</section>
+
+<section id="kds" hidden>
+  <div class="khd"><h1><span id="kname"></span> 廚房</h1><span id="kcount"></span><span class="acts"><button class="btn sm" id="fs">全螢幕</button></span></div>
+  <div id="kgrid"></div>
+</section>
+
+<section id="plat" hidden>
+  <h2 style="font-size:26px;font-weight:900">開一家新店</h2>
+  <div class="setf">
+    <div><label for="p-id">店家代號（網址用）</label><input id="p-id" maxlength="30" placeholder="例如 haorizi"></div>
+    <div><label for="p-name">店名</label><input id="p-name" maxlength="40"></div>
+    <div><label for="p-owners">店主的 Gmail（可多個，用逗號分開）</label><input id="p-owners" type="email" placeholder="boss@gmail.com"></div>
+    <label for="p-tpl">開店範本</label><select id="p-tpl"><option value="noodle">麵店（牛肉麵、乾麵、小菜、飲料）</option><option value="snack">小吃便當（便當、滷肉飯、湯、飲料）</option><option value="blank">空白，自己建</option></select>
+    <div><button class="btn" id="pAdd">建立店家</button></div>
+  </div>
+  <h2 style="font-size:22px;font-weight:900;margin-top:32px">所有店家</h2>
+  <div id="plist"></div>
+  <p><button class="btn ghost sm" id="signout2">登出</button></p>
+</section>
+
+<div id="bar" hidden><button class="btn" id="barbtn"></button></div>
+<div id="bd"></div>
+<section id="opt" class="sheet" role="dialog" aria-modal="true" aria-label="選擇餐點"></section>
+<section id="done" class="sheet" role="dialog" aria-modal="true" aria-label="訂單已送出"></section>
+<section id="up" class="sheet" role="dialog" aria-modal="true" aria-label="加點推薦"></section>
+<div id="toast" role="status"></div>
+<div id="undo" role="status"><span id="undoT"></span><button id="undoB">復原</button></div>
+<div id="qrprint"></div>
+
+<script src="vendor/firebase-app-compat.js"></script>
+<script src="vendor/firebase-auth-compat.js"></script>
+<script src="vendor/firebase-firestore-compat.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="config.js"></script>
+<script src="app.js?v=3add6806"></script>
+</body>
+</html>
