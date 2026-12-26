@@ -702,3 +702,4 @@ body.pos #alert{top:auto;bottom:calc(88px + env(safe-area-inset-bottom,0px));lef
 .bn .ono{font-size:.42em;opacity:.85}.bn.tw .ono{font-size:.7em;opacity:1}
 .twin{margin:6px 0;padding:6px 10px;border-radius:10px;background:#ffc93c;color:#1d1a16;font-weight:700;font-size:14px}
 .bn .ono,.kh .ono{display:block;margin:0;line-height:1.15}.bn{line-height:1.15}
+.twin.same{background:#d9ecff;color:#12344f}
