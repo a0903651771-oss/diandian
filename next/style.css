@@ -695,3 +695,10 @@ body.pos #alert{top:auto;bottom:calc(88px + env(safe-area-inset-bottom,0px));lef
 .cld{white-space:nowrap;border-radius:999px;padding:3px 10px;font-size:14px}.cld.clok{background:#d9f2e1;color:#14552c}.cld.clno{background:#ffdeda;color:#8a1c14}
 .cln{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 6px}.cln small{color:var(--mut);margin-left:4px}
 .clw{color:var(--mut);overflow-wrap:anywhere}
+
+/* 取餐號碼：電話後三碼＋原單號小字 */
+.ono{font-size:.5em;font-weight:700;letter-spacing:0;margin-left:.45em;opacity:.75;white-space:nowrap}
+.mh .ono{font-size:13px}.och .ono{font-size:14px}.kh .ono{font-size:17px}
+.bn .ono{font-size:.42em;opacity:.85}.bn.tw .ono{font-size:.7em;opacity:1}
+.twin{margin:6px 0;padding:6px 10px;border-radius:10px;background:#ffc93c;color:#1d1a16;font-weight:700;font-size:14px}
+.bn .ono,.kh .ono{display:block;margin:0;line-height:1.15}.bn{line-height:1.15}
