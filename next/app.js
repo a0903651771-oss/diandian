@@ -569,7 +569,7 @@ function renderMine() {
   if (POS) { $('#mine').innerHTML = ''; return; }
   S.mine = (S.mine || []).filter(m => m.day >= tzDay());
   S.mine.forEach(m => {
-    if (!subs[m.id]) subs[m.id] = db.doc(`stores/${SID}/orders/${m.id}`).onSnapshot(d => { if (d.exists) { trk[m.id] = d.data().st; followTable(m.id, d.data()); renderMine(); } }, () => { });
+    if (!subs[m.id]) subs[m.id] = db.doc(`stores/${SID}/orders/${m.id}`).onSnapshot(d => { if (d.exists) { trk[m.id] = d.data().st; const k = tail3(d.data()), me = S.mine.find(x => x.id === m.id); if (k && me && me.k3 !== k) { me.k3 = k; saveC(); } followTable(m.id, d.data()); renderMine(); } }, () => { });
     const st = trk[m.id];
     if (st != null) { if (lastSt[m.id] != null && lastSt[m.id] < 2 && st === 2) { ding(); toast(m.mode === 'take' ? T('{no} 可以取餐了！', { no: m.k3 || m.no }) : T('{no} 的餐點來了', { no: m.no })); } lastSt[m.id] = st; }
   });
