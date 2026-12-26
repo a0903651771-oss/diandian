@@ -1388,6 +1388,9 @@ const noT = o => { const k = tail3(o); return k ? `${k}（${o.no}）` : o.no; };
 const noH = o => { const k = tail3(o); return k ? `${k}<small class="ono">${esc(o.no)}</small>` : esc(o.no); };
 const twinH = o => { const L = twins(o), me = L.filter(x => digs(x) === digs(o)), ot = L.length > me.length;
   return (ot ? `<p class="twin">有別的客人電話後三碼也是 ${tail3(o)}，請再對單號 ${esc(o.no)}</p>` : '') + (me.length ? `<p class="twin same">同一支電話還有 ${me.map(x => esc(x.no)).join('、')}，可以一起交給客人</p>` : ''); };
+/* 結帳頁：先取餐、後付款的單也要比，免得收錯張 */
+const twinP = (o, U) => { const k = tail3(o); if (!k) return ''; const un = U.filter(x => x.id !== o.id && tail3(x) === k), me = un.filter(x => digs(x) === digs(o)), ot = [...un, ...twins(o)].some(x => digs(x) !== digs(o));
+  return (ot ? `<p class="twin">有別的客人電話後三碼也是 ${k}，請再對單號 ${esc(o.no)}</p>` : '') + (me.length ? `<p class="twin same">同一支電話還有 ${me.map(x => esc(x.no)).join('、')} 還沒收款，可以一起收</p>` : ''); };
 const PGRACE = 60000; /* 改價後 1 分鐘內，客人的畫面可能還是舊價 */
 const priceOld = o => { /* 單子裡有點到的菜是在下單後才改價的，而且金額等於改價前的價格 */
   if (!o.lines.some(l => { const m = l.i && STORE.menu.find(x => x.id === l.i); return m && (+m.pt > o.t - PGRACE || (m.gs || []).some(g => +GR[g]?.pt > o.t - PGRACE)); })) return false;
@@ -1407,7 +1410,7 @@ function renderPay() {
   const tb = {}; U.filter(o => o.mode === 'dine').forEach(o => { (tb[o.table] = tb[o.table] || []).push(o); });
   const keys = Object.keys(tb).sort((a, b) => (+a || 0) - (+b || 0) || a.localeCompare(b));
   const lis = L => L.map(l => `<li><span>${esc(l.n)} ×${l.q}${l.o ? ` <small>${esc(l.o)}</small>` : ''}</span><span>$${l.s}</span></li>`).join('');
-  const card = (title, L, act) => { const sum = L.reduce((a, o) => a + payAmt(o), 0), bad = L.some(o => checkOrder(o) && !priceOld(o)); return `<article class="pc"><div class="pch"><b>${title}</b><span class="sample">${L.length > 1 ? `${L.length} 張單：${L.map(o => esc(o.no)).join('、')}。併桌的客人可以一張一張收` : esc(L[0].no)}</span></div>${L.length === 1 ? twinH(L[0]) : ''}
+  const card = (title, L, act) => { const sum = L.reduce((a, o) => a + payAmt(o), 0), bad = L.some(o => checkOrder(o) && !priceOld(o)); return `<article class="pc"><div class="pch"><b>${title}</b><span class="sample">${L.length > 1 ? `${L.length} 張單：${L.map(o => esc(o.no)).join('、')}。併桌的客人可以一張一張收` : esc(L[0].no)}</span></div>${L.length === 1 ? twinP(L[0], U) : ''}
     ${L.length > 1 ? L.slice().sort((a, b) => a.t - b.t).map(o => `<div class="pso"><div class="psh"><b>${esc(o.no)}</b><span class="sample">${hm(o.t)} 下單</span><button class="btn ghost sm" data-payo="${esc(o.id)}">只收這張 $${payAmt(o)}</button></div><ul>${lis(o.lines)}</ul></div>`).join('') : `<ul>${lis(mergeLines(L))}</ul>`}
     ${bad ? '<div class="warn">裡面有金額不符的單，下面的金額已經照目前菜單重算。</div>' : ''}
     <div class="pcf"><b>$${sum}</b><button class="btn sm" ${act}>${L.length > 1 ? '整桌一起收' : '收款'} $${sum}</button></div></article>`; };
