@@ -1444,19 +1444,19 @@ function i18nTerms() {
 }
 function renderI18n() {
   const el = $('#i18nlist'); if (!el) return;
-  const I = STORE.i18n || {}, terms = i18nTerms();
+  const I = { en: { ...STORE.i18n?.en }, ja: { ...STORE.i18n?.ja } }, terms = i18nTerms(); TRD.forEach(o => { I[o.l][o.k] = o.v; }); /* 還沒存到的字也要顯示 */
   const missN = terms.filter(k => !(I.en && I.en[k]) && !MD.en[k]).length;
   el.innerHTML = `<p class="sample">${missN ? `還有 ${missN} 個詞沒有英文翻譯，外國客人會看到中文。` : '每個詞都有英文了。'}</p><div class="trow th"><span>中文</span><span>English</span><span>日本語</span></div>` + terms.map(k => `<div class="trow"><span>${esc(k)}</span>${['en', 'ja'].map(l => `<input data-tr="${l}" data-k="${esc(k)}" maxlength="80" value="${esc((I[l] || {})[k] || '')}" placeholder="${esc(MD[l][k] || '（沒填就顯示中文）')}" aria-label="${esc(k)} ${l === 'en' ? '英文' : '日文'}">`).join('')}</div>`).join('');
 }
-let i18nT = 0;
+/* 改過的翻譯另外記著，只存改過的那幾個字：別台同時翻別的字也不會互相蓋掉 */
+const TRD = new Map(); let i18nT = 0;
 function saveI18n() {
-  clearTimeout(i18nT);
-  i18nT = setTimeout(() => {
-    const keep = new Set(i18nTerms()), out = { en: {}, ja: {} };
-    ['en', 'ja'].forEach(l => Object.entries((STORE.i18n || {})[l] || {}).forEach(([k, v]) => { v = String(v || '').trim().slice(0, 80); if (keep.has(k) && v) out[l][k] = v; }));
-    STORE.i18n = out;
-    db.doc('stores/' + SID).update({ i18n: out }).then(() => toast('翻譯已更新')).catch(e => { console.error(e); toast('翻譯沒存到，請檢查網路'); });
-  }, 600);
+  clearTimeout(i18nT); const L = [...TRD].filter(([, o]) => !o.busy); if (!L.length) return;
+  const FP = (...a) => new firebase.firestore.FieldPath('i18n', ...a), args = [], keep = new Set(i18nTerms());
+  L.forEach(([, o]) => { const v = o.v.trim().slice(0, 80); o.busy = true; args.push(FP(o.l, o.k), v || FV.delete()); });
+  ['en', 'ja'].forEach(l => { const K = Object.keys(STORE.i18n?.[l] || {}); if (K.length > 300) K.forEach(k => { if (!keep.has(k) && !TRD.has(l + k)) args.push(FP(l, k), FV.delete()); }); }); /* 太多時才清掉已經沒有的菜 */
+  db.doc('stores/' + SID).update(...args).then(() => { L.forEach(([k, o]) => { if (TRD.get(k) === o) TRD.delete(k); }); toast('翻譯已更新'); })
+    .catch(e => { console.error(e); L.forEach(([, o]) => { o.busy = false; }); toast('翻譯沒存到，請檢查網路'); });
 }
 /* 店員點餐：要用店家帳號登入 */
 const POSN = [];
@@ -1616,11 +1616,12 @@ function renderImp() {
     ${bad.length ? `<div class="warn">這 ${bad.length} 行看不懂，不會匯入（常見原因：沒有價格、價格看不清楚寫成 ?）：<ul>${bad.slice(0, 12).map(b => `<li>${esc(b)}</li>`).join('')}</ul>改好再貼一次，或匯入後到下面自己加。</div>` : ''}
     ${by.map(([c, L]) => `<div class="impcat"><h4>${esc(c)} <span class="sample">${L.length} 道</span></h4><table class="sheetT"><tbody>${L.map(i => `<tr><td>${esc(i.n)}${i.d ? `<br><small class="sample">${esc(i.d)}</small>` : ''}</td><td class="r">${i.pr.length > 1 ? i.pr.map(x => `${esc(x.l)} $${x.p}`).join('　') : '$' + i.pr[0].p}</td></tr>`).join('')}</tbody></table></div>`).join('')}`;
 }
-document.addEventListener('input', e => { if (e.target.id === 'impText') { clearTimeout(impT); impT = setTimeout(renderImp, 250); } });
+document.addEventListener('input', e => { if (e.target.id === 'impText') { clearTimeout(impT); impT = setTimeout(() => { impT = 0; renderImp(); }, 250); } });
 document.addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.id === 'impCopy') { try { await navigator.clipboard.writeText(IMP_PROMPT); toast('指令已複製，貼到 AI 的對話框，再附上菜單照片'); } catch (er) { const ta = $('#impPrompt'); ta.hidden = false; ta.select(); toast('請長按上面的文字，全選後複製'); } return; }
   if (t.id === 'impAdd' || t.id === 'impRep') {
+    if (impT) { clearTimeout(impT); impT = 0; renderImp(); } /* 剛改完就按：先重讀一次文字 */
     if (!impRes || !impRes.items.length) return;
     if (t.id === 'impRep' && !impSure) { impSure = true; t.textContent = '會刪掉現在的整份菜單，確定就再按一次'; return; }
     const r = applyImport(impRes, t.id === 'impRep');
@@ -1733,7 +1734,8 @@ function bindOwner() {
     }
   });
   document.addEventListener('input', e => { if (e.target.id === 'stq') { stq = e.target.value.trim().toLowerCase(); renderStock(); } });
-  document.addEventListener('input', e => { const t = e.target; if (!t.dataset || !t.dataset.tr) return; const l = t.dataset.tr, k = t.dataset.k; STORE.i18n = STORE.i18n || { en: {}, ja: {} }; STORE.i18n[l] = STORE.i18n[l] || {}; STORE.i18n[l][k] = t.value; saveI18n(); });
+  document.addEventListener('input', e => { const t = e.target; if (!t.dataset || !t.dataset.tr) return; const l = t.dataset.tr, k = t.dataset.k; TRD.set(l + k, { l, k, v: t.value }); clearTimeout(i18nT); i18nT = setTimeout(saveI18n, 600); });
+  document.addEventListener('change', e => { if (e.target.dataset?.tr) saveI18n(); });
   document.addEventListener('change', async e => {
     const t = e.target, ds = t.dataset;
     if (ds.stk) { const m = B(ds.stk), v = t.value.trim(); if (!m) return; if (v !== '' && !(+v >= 0)) return renderStock(); if (flagOut(m) && v !== '') { if (STAFF) return outSet(m, false); m.out = 0; delete m.outD; menuChanged(); } return setLeft(m.id, v === '' ? null : +v); }
