@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffc93c">
 <link rel="icon" href="data:,">
 <title>線上點餐</title>
-<link rel="stylesheet" href="style.css?v=f83d0b48">
+<link rel="stylesheet" href="style.css?v=af327cda">
 </head>
 <body>
 <button id="sndtip" hidden>🔔 點這裡開啟新訂單提醒聲（手機瀏覽器要先點一下才會響）</button>
@@ -44,13 +44,13 @@
   <h3 class="lh">實際畫面長這樣</h3>
   <p class="lsub">下面都是示範店「好日子麵館」的真實畫面，不是設計稿。</p>
   <div class="show">
-    <div class="srow"><div class="stxt"><span class="snum">1</span><h4>客人用自己的手機點</h4><ul><li>掃桌上的 QR code 就能點，不用下載 App</li><li>麵條、辣度、加料一項一項選，廚房不會看錯</li><li>送出後看得到單號、做到哪一步、還要等多久</li></ul></div>
+    <div class="srow"><div class="stxt"><span class="snum">1</span><h4>客人用自己的手機點</h4><ul><li>掃桌上的 QR code 就能點，不用下載 App</li><li>麵條、辣度、加料一項一項選，廚房不會看錯</li><li>送出後看得到取餐號碼、做到哪一步、還要等多久</li></ul></div>
       <div class="simg"><figure class="phone"><img src="img/shot-options.webp" width="540" height="1169" loading="lazy" alt="客人選麵條、辣度和加料的畫面"></figure><figure class="phone"><img src="img/shot-done.webp" width="540" height="1169" loading="lazy" alt="送出後顯示單號和製作進度"></figure></div></div>
     <div class="srow rev"><div class="stxt"><span class="snum">2</span><h4>店家用手機或平板接單</h4><ul><li>新訂單響鈴加閃爍，按一下就接單</li><li>今天賣了多少、還有幾張沒做，一眼看到</li><li>同一桌的帳自動合在一起，可以整桌收</li></ul></div>
       <div class="simg"><figure class="laptop"><div class="scr"><img src="img/shot-admin.webp" width="1100" height="688" loading="lazy" alt="店家後台的今日訂單畫面"></div><div class="kb"></div></figure></div></div>
     <div class="srow"><div class="stxt"><span class="snum">3</span><h4>廚房照順序出餐</h4><ul><li>平板放廚房，大字顯示要做什麼、做幾份</li><li>選項寫在品名下面，不用再對單</li><li>按「出餐」，客人手機和叫號螢幕馬上更新</li></ul></div>
       <div class="simg"><figure class="tablet"><img src="img/shot-kitchen.webp" width="1000" height="359" loading="lazy" alt="廚房出餐畫面"></figure></div></div>
-    <div class="srow rev"><div class="stxt"><span class="snum">4</span><h4>櫃台螢幕叫號</h4><ul><li>舊平板或電視就能用，做好的號碼會跳出來</li><li>會用中文念「A 001 號，可以取餐了」</li><li>角落有點餐 QR，排隊的人也能先點</li></ul></div>
+    <div class="srow rev"><div class="stxt"><span class="snum">4</span><h4>櫃台螢幕叫號</h4><ul><li>舊平板或電視就能用，做好的號碼會跳出來</li><li>外帶用電話後三碼叫號，會用中文念出來</li><li>角落有點餐 QR，排隊的人也能先點</li></ul></div>
       <div class="simg dark"><figure class="tv"><img src="img/shot-board.webp" width="1000" height="562" loading="lazy" alt="取餐叫號螢幕"></figure><div class="stand"></div></div></div>
   </div>
 
@@ -123,7 +123,7 @@
     <h3>一、我們蒐集哪些資料</h3>
     <ul>
       <li><b>點餐內容</b>：品項、數量、金額、備註、桌號或取餐時間。</li>
-      <li><b>外帶資料</b>：取餐人的稱呼和手機號碼，用來在取餐時確認身分。</li>
+      <li><b>外帶資料</b>：取餐人的稱呼和手機號碼，用來在取餐時確認身分。手機號碼的後三碼會當作取餐號碼，顯示在店內的叫號螢幕上，不會顯示稱呼和完整號碼。</li>
       <li><b>集點資料</b>（只有你在結帳時勾選「我要集點」才會記錄）：由手機號碼轉換而成的代碼、點數、最後集點時間。資料庫裡不會存你的手機號碼本身。</li>
       <li><b>店家帳號</b>：店主用來登入後台的 Google 帳號電子郵件。</li>
       <li><b>只存在你手機上的資料</b>：購物車內容、最近幾張訂單的編號、你填過的稱呼與電話，存在你自己瀏覽器裡，方便下次點餐和查看進度，不會上傳。</li>
@@ -347,6 +347,6 @@
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=f83d0b48"></script>
+<script src="app.js?v=af327cda"></script>
 </body>
 </html>
