@@ -782,6 +782,8 @@ const busy = (ids, key, fn) => {
   if (fn) { (QUE[b[0]] = QUE[b[0]] || []).push({ key, fn }); toast('上一個動作存完就會接著做'); } else toast('上一個動作還在存，請等一下再按');
   return true;
 };
+/* 店員被老闆移除後，頁面可能還開著：說清楚是沒有權限，不是網路問題 */
+const noPerm = e => e && e.code === 'permission-denied' ? '沒存到：這個帳號沒有權限做這個動作。請跟老闆確認店員名單，再重新整理頁面' : '';
 const nextQ = id => { const q = QUE[id]; if (q && q.length) { const { fn } = q.shift(); setTimeout(fn, 60); } };
 async function saveOrder(id, from, to) {
   const ks = OF.filter(k => !sameF(k, from[k], to[k])); if (!ks.length) return true;
@@ -806,7 +808,7 @@ async function saveOrder(id, from, to) {
     return true;
   } catch (e) {
     console.error(e); delete PENDF[id]; if (pts) AWD.delete(id); if (x.rt) RTD.delete(id);
-    const msg = e.stale ? '這張單剛剛被別台改過，畫面已更新成最新的，請再確認一次' : '沒存到：網路好像斷了，請確認連線後再按一次';
+    const msg = e.stale ? '這張單剛剛被別台改過，畫面已更新成最新的，請再確認一次' : noPerm(e) || '沒存到：網路好像斷了，請確認連線後再按一次';
     toast(msg); FAILM[id] = (to.st === 4 && from.st !== 4 ? '取消沒有成功。' : '') + msg;
     try { const sn = await Promise.race([ref.get({ source: 'server' }), new Promise((_, rj) => setTimeout(() => rj(new Error('timeout')), 4000))]); const i = ORD.findIndex(o => o.id === id); if (i >= 0 && sn.exists) ORD[i] = norm(id, sn.data()); }
     catch (e2) { const i = ORD.findIndex(o => o.id === id); if (i >= 0) ORD[i] = clone(from); }
@@ -874,12 +876,17 @@ async function setLeft(id, v, quiet) {
   const lim = { d: day, c, q: L.q, l: L.l, t: TS.fromMillis(nowS()) };
   STORE.lim = { ...lim, t: nowS() }; renderStock(); renderMenuOut();
   try {
-    /* 今天已經有設定：只寫有變的那幾道，兩支手機同時設不同的菜才不會互相蓋掉 */
-    if (old) { const FPT = firebase.firestore.FieldPath, a = [new FPT('lim', 't'), lim.t]; ['q', 'l'].forEach(k => new Set([...Object.keys(old[k]), ...Object.keys(lim[k])]).forEach(i => { if (old[k][i] !== lim[k][i]) a.push(new FPT('lim', k, i), lim[k][i] ?? FV.delete()); })); await db.doc('stores/' + SID).update(...a); }
-    else await db.doc('stores/' + SID).update({ lim });
+    /* 先讀資料庫裡最新的：今天已經有設定就只寫這一道，兩支手機同時設不同的菜才不會互相蓋掉 */
+    await db.runTransaction(async tx => {
+      const ref = db.doc('stores/' + SID), sv = (await tx.get(ref)).data().lim;
+      if (!sv || sv.d !== day || sv.c !== c || !sv.q || !sv.l) return tx.update(ref, { lim });
+      const FPT = firebase.firestore.FieldPath, a = [new FPT('lim', 't'), lim.t];
+      ['q', 'l'].forEach(k => Object.keys({ ...sv[k], [id]: 0 }).forEach(i => { const v = i === id ? lim[k][i] : !B(i) ? undefined : k === 'l' && i in lim.l && old && sv.q[i] === old.q[i] ? lim.l[i] : sv[k][i]; if (v !== sv[k][i]) a.push(new FPT('lim', k, i), v ?? FV.delete()); }));
+      tx.update(ref, ...a);
+    });
     syncSold(300); clearTimeout(hbT); hbT = setTimeout(hbBeat, 1500);
     if (!quiet) setUndo(v === null ? `${m.n} 恢復供應，不限份數` : v < 0 ? `${m.n} 今天售完，明天會自動恢復` : `${m.n} 今天還可以賣 ${v} 份`, () => setLeft(id, was, true));
-  } catch (e) { console.error(e); toast('沒存到，請檢查網路'); STORE.lim = old; renderStock(); renderMenuOut(); }
+  } catch (e) { console.error(e); toast(noPerm(e) || '沒存到，請檢查網路'); STORE.lim = old; renderStock(); renderMenuOut(); }
 }
 function renderMenuOut() { document.querySelectorAll('[data-mf="out"]').forEach(c => { const m = B(c.dataset.id); if (m) c.checked = isOut(m); }); }
 let stq = '';
@@ -1493,7 +1500,7 @@ function bindOwner() {
     if (ds.cancelOk) { askNo = null; const o = O(ds.cancelOk); return change(ds.cancelOk, x => { x.prevSt = x.st; x.st = 4; }, `${o?.no} 已取消`); }
     if (ds.restore) { const o = O(ds.restore); return change(ds.restore, x => { x.st = x.prevSt ?? 0; delete x.prevSt; }, `${o?.no} 已恢復`); }
     if (ds.editO) { editNo = ds.editO; editPrev = clone(O(editNo)); askNo = null; $('#undo').classList.remove('on'); return renderOwner(); }
-    if (ds.lq) { const [id, j, d] = ds.lq.split('|'), o = O(id), l = o?.lines[+j]; if (!l) return; const u = l.u ?? l.s / l.q; l.u = u; l.q = Math.max(0, l.q + +d); l.s = Math.round(u * l.q); o.total = o.lines.reduce((a, x) => a + x.s, 0); return renderOwner(); }
+    if (ds.lq) { const [id, j, d] = ds.lq.split('|'), o = O(id), l = o?.lines[+j]; if (!l) return; if (+d > 0 && l.i && leftOf(l.i) === 0) toast(`${l.n} 今天的份數已經賣完，再加會超過，請先跟廚房確認`); const u = l.u ?? l.s / l.q; l.u = u; l.q = Math.max(0, l.q + +d); l.s = Math.round(u * l.q); o.total = o.lines.reduce((a, x) => a + x.s, 0); return renderOwner(); }
     if (ds.editDone) {
       const id = ds.editDone, o = O(id), prev = editPrev; editNo = null; if (!o) return renderOwner();
       if (JSON.stringify(o.lines.map(l => l.q)) === JSON.stringify(prev.lines.map(l => l.q))) { const i = ORD.findIndex(x => x.id === id); ORD[i] = prev; return renderOwner(); }

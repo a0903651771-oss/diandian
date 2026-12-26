@@ -91,12 +91,17 @@ const until = async (f, ms = 8000) => { const t = Date.now(); while (Date.now() 
   await O.evaluate(() => document.getElementById('undoB').click()); ok(await until(async () => (await stk(O, 'tea')) === '不限'), 'undo works');
   await setL(O, 'egg', ''); ok(await until(async () => (await stk(O, 'egg')) === '不限'), 'blank = unlimited again');
   { const O2 = await mk(1280, 900); await login(O2, 'owner@example.com', 's=aa1&v=admin', '#store'); await until(async () => (await O2.$('[data-stk]')) !== null); await sleep(1500); await setL(O, 'egg', '9'); await sleep(900); await Promise.all([setL(O, 'rice', '7'), setL(O2, 'tea', '8')]);
-    ok(await until(async () => { const q = (await getDoc('stores/aa1')).fields.lim.mapValue.fields.l.mapValue.fields; return q.rice?.integerValue === '7' && q.tea?.integerValue === '8' && q.egg?.integerValue === '9'; }), 'two devices set different dishes at once: both kept'); }
+    ok(await until(async () => { const q = (await getDoc('stores/aa1')).fields.lim.mapValue.fields.l.mapValue.fields; return q.rice?.integerValue === '7' && q.tea?.integerValue === '8' && q.egg?.integerValue === '9'; }), 'two devices set different dishes at once: both kept ' + JSON.stringify((await getDoc('stores/aa1')).fields.lim.mapValue.fields) + await tc(O, '#toast') + '|' + await tc(O2, '#toast')); }
+  { const O2 = await mk(1280, 900); await login(O2, 'owner@example.com', 's=aa1&v=admin', '#store'); let good = 0; const N = 4;
+    for (let k = 0; k < N; k++) { await patchDoc('stores/aa1', { lim: null }); await until(async () => (await stk(O, 'rice')) === '不限' && (await stk(O2, 'tea')) === '不限'); await sleep(500); await Promise.all([setL(O, 'rice', '7'), setL(O2, 'tea', '8')]); if (await until(async () => { const q = (await getDoc('stores/aa1')).fields.lim.mapValue?.fields.l.mapValue.fields; return q?.rice?.integerValue === '7' && q?.tea?.integerValue === '8'; }, 5000)) good++; await sleep(600); }
+    ok(good === N, `first setting of the day from two devices at once: both kept ${good}/${N}`); }
+  /* 改單超過份數要提醒 */
+  await setL(O, 'egg', '0'); await until(async () => (await stk(O, 'egg')) === '賣完了'); await O.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms)); const c = [...document.querySelectorAll('#ocards .oc:not(.s4)')].find(e => /滷蛋/.test(e.textContent)); c.querySelector('[data-edit-o]').click(); await W(200); document.querySelector('[data-lq$="|1"]').click(); }); ok((await txt(O, '#toast')).includes('份數已經賣完'), 'warns when an edit goes over the limit: ' + await txt(O, '#toast')); await O.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms)); document.querySelector('[data-lq$="|-1"]').click(); await W(150); document.querySelector('[data-edit-done]').click(); }); await sleep(300);
   /* 昨天設定的限量今天不算 */
   await patchDoc('stores/aa1', { lim: { d: yest, c: yest, q: { egg: 0, rice: -1 }, l: { egg: 0 }, t: new Date(Date.now() - 864e5) } }); ok(await until(async () => !(await card(C5, 'egg')).includes('[X]') && !(await card(C5, 'rice')).includes('[X]')), "yesterday's limits expire by themselves");
   /* 店員點餐也會扣 */
   await setL(O, 'egg', '1'); await sleep(900); const P = await mk(1280, 900); ok(await login(P, 'owner@example.com', 's=aa1&v=pos', '#shop'), 'POS opens'); await sleep(1200);
-  ok((await card(P, 'egg')).includes('剩 1 份'), 'POS shows 1 left'); await add(P, 'egg', 1); await go(P); ok(await sent(P), 'POS sells the last one'); ok(await until(async () => (await card(P, 'egg')).includes('[X]')), 'POS: sold out');
+  ok(await until(async () => (await card(P, 'egg')).includes('剩 1 份')), 'POS shows 1 left'); await add(P, 'egg', 1); await go(P); ok(await sent(P), 'POS sells the last one'); ok(await until(async () => (await card(P, 'egg')).includes('[X]')), 'POS: sold out');
 
   await O.evaluate(() => { document.body.dataset.tab = 'menu'; document.getElementById('stockbox').open = true; }); await setL(O, 'rice', '4'); await sleep(1500); await O.setViewport({ width: 390, height: 844 }); await O.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]); await O.screenshot({ path: '/tmp/t/stock_owner.png' }); await C1.evaluate(() => { document.querySelectorAll('[data-close]').forEach(b => b.click()); scrollTo(0, 420); }); await sleep(500); await C1.screenshot({ path: '/tmp/t/stock_cust.png' });
   };
@@ -162,6 +167,7 @@ const until = async (f, ms = 8000) => { const t = Date.now(); while (Date.now() 
   /* 移除店員：馬上不能動 */
   await OB.evaluate(async () => { const b = () => document.querySelector('[data-staffdel]'); b().click(); await new Promise(r => setTimeout(r, 200)); b().click(); }); ok(await until(async () => (await txt(OB, '#stafflist')).includes('還沒有店員')), 'owner removes staff');
   const rm = await D.evaluate(async () => { try { await firebase.firestore().doc('stores/bb1').update({ accepting: false }); return 'ok'; } catch (e) { return e.code; } }); ok(rm === 'permission-denied', 'removed staff cannot write any more');
+  await D.evaluate(() => document.querySelector('#ocards [data-adv]').click()); ok(await until(async () => (await tc(D, '#toast')).includes('沒有權限')), 'removed staff is told it is a permission problem: ' + await tc(D, '#toast'));
   await D.screenshot({ path: '/tmp/t/staff.png' });
   };
   const R = await Promise.allSettled([S1(), S2(), S3()]); R.forEach((r, i) => { if (r.status === 'rejected') { console.error(r.reason); ok(false, 'section ' + (i + 1) + ' crashed'); } });
