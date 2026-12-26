@@ -659,3 +659,10 @@ details.fin[open]{display:grid;gap:12px}
 .kc.khold .kwhy{color:#ffc93c}
 
 .cday{grid-column:1/-1;margin:0;font-weight:900}
+/* 後台的「新訂單」紅色橫幅放在畫面最下面：上方有固定的分頁列，放上面會被蓋住 */
+body.boss #alert{top:auto;bottom:0;z-index:55;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px rgba(0,0,0,.25)}
+body.boss:has(#alert:not([hidden])){padding-bottom:130px}
+body.boss #alert:not([hidden])~#undo{bottom:116px}
+body.boss #alert:not([hidden])~#toast{bottom:184px}
+body.pos #alert:not([hidden])~#toast{bottom:204px}
+body.pos #alert{top:auto;bottom:calc(88px + env(safe-area-inset-bottom,0px));left:12px;right:12px;z-index:29;border-radius:16px}
