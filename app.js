@@ -1173,7 +1173,7 @@ function renderNet() {
   const off = netOff(), bar = $('#netbar'); if (!bar) return;
   bar.hidden = !off;
   if (off && !netWarned) { netWarned = true; ding(sound); } if (!off) netWarned = false;
-  const lv = $('#live'); if (lv) lv.textContent = off ? '沒有連線：新訂單進不來，按的動作也存不了' : `即時連線中 · ${hm(lastSnapAt || Date.now())} 更新${PENDING ? ' · 儲存中…' : ''}${wlock ? ' · 螢幕不會自動變暗' : ''}`;
+  const lv = $('#live'); if (lv) lv.textContent = off ? '沒有連線：新訂單進不來，按的動作也存不了' : `即時連線中 · ${hm((lastSnapAt || Date.now()) + SKEW)} 更新${PENDING ? ' · 儲存中…' : ''}${wlock ? ' · 螢幕不會自動變暗' : ''}`;
   document.body.classList.toggle('netoff', off);
 }
 addEventListener('online', () => renderNet()); addEventListener('offline', () => renderNet());
@@ -1202,6 +1202,8 @@ function subscribeOrders() {
     }
     KL = Object.fromEntries([...vis].map(id => [id, stab(nv('lines', O(id).lines)) + '|' + O(id).table]));
     VIS = vis; first = false; if (!ORDREADY && !cacheMode) { ORDREADY = true; setTimeout(hbBeat, 500); } if (nw.length) alertNew(nw);
+    /* 還沒按「知道了」就被取消的單，不要再寫「進來了」 */
+    if (NEW.size) { [...NEW].forEach(id => { if (O(id)?.st === 4) NEW.delete(id); }); if (NEW.size) showAlert(); else ack(); }
     renderNet(); renderOwner();
   }, e => { console.error(e); cacheMode = true; renderNet(); });
   setInterval(() => { if (tzDay() !== curDay) { ack(); subscribeOrders(); if (!STAFF) loadReport(); } }, 60000);
