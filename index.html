@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffc93c">
 <link rel="icon" href="data:,">
 <title>線上點餐</title>
-<link rel="stylesheet" href="style.css?v=796b5eb8">
+<link rel="stylesheet" href="style.css?v=776432a7">
 </head>
 <body>
 <button id="sndtip" hidden>🔔 點這裡開啟新訂單提醒聲（手機瀏覽器要先點一下才會響）</button>
@@ -17,7 +17,7 @@
   <div class="in">
     <div class="top">
       <div class="logo"><span id="logoC">點</span><b id="shopN1"></b></div>
-      <nav class="views" aria-label="後台區塊"><a href="#sec-orders">訂單<i class="bdg" id="bdgO" hidden></i></a><a href="#sec-pay">結帳<i class="bdg" id="bdgP" hidden></i></a><a href="#sec-report">報表</a><a href="#sec-menu">菜單</a><a href="#sec-loy">集點</a><a href="#sec-qr">QR 立牌</a><a href="#sec-set">店家資料</a></nav>
+      <nav class="views" aria-label="後台區塊"><a href="#sec-orders">訂單<i class="bdg" id="bdgO" hidden></i></a><a href="#sec-pay">結帳<i class="bdg" id="bdgP" hidden></i></a><a href="#sec-report">報表</a><a href="#sec-menu" id="tabMenu">菜單</a><a href="#sec-loy">集點</a><a href="#sec-qr">QR 立牌</a><a href="#sec-set">店家資料</a></nav>
     </div>
     <div>
       <h1 id="shopN2"></h1>
@@ -137,7 +137,7 @@
       <li>集點代碼與點數：保留到你或店家要求刪除為止。</li>
     </ul>
     <h3>四、資料存在哪裡</h3>
-    <p>訂單和集點資料存放在 Google Firebase（Cloud Firestore），資料中心位於台灣（asia-east1）。網頁本身放在 GitHub Pages。所有傳輸都使用 HTTPS 加密。</p>
+    <p>訂單和集點資料存放在 Google Firebase（Cloud Firestore），資料中心位於台灣（asia-east1）。網頁本身放在 <span class="hostn">GitHub Pages</span>。所有傳輸都使用 HTTPS 加密。</p>
     <h3>五、你的權利</h3>
     <p>依照個人資料保護法第 3 條，你可以要求查詢或閱覽、製給複製本、補充或更正、停止蒐集處理或利用，以及刪除你的個人資料。請直接向你點餐的店家提出，店家可以在後台刪除你的集點資料，或轉請我們協助處理。</p>
     <h3>六、Cookie 與追蹤</h3>
@@ -165,7 +165,7 @@
       <li>本服務不抽成。費用與合作期間依雙方另外的約定。</li>
     </ul>
     <h3>四、服務穩定性</h3>
-    <p>我們會盡力維持服務穩定，但可能因為網路、Google 或 GitHub 等第三方服務維護而暫時無法使用。建議店家保留原本的點餐方式作為備用。</p>
+    <p>我們會盡力維持服務穩定，但可能因為網路、Google 或網站主機等第三方服務維護而暫時無法使用。建議店家保留原本的點餐方式作為備用。</p>
     <h3>五、禁止的行為</h3>
     <p>不得大量送出假訂單、攻擊或干擾系統、冒用他人身分，或用本服務從事違法行為。發現時我們可以停止提供服務。</p>
     <h3>六、智慧財產權</h3>
@@ -220,7 +220,11 @@
     <div class="tools"><button class="btn ghost" id="copyAll">複製今日訂單（貼到 Excel）</button></div></div>
   <div class="sec" id="sec-report" data-tab="report"><h2>營業報表</h2><p class="sample">取消的訂單不算在內，今天的數字會即時更新。客人看到的「本店熱銷」每天自動更新一次。</p><div id="rep"><p class="sample">計算中…</p></div>
     <div class="tools"><button class="btn ghost" id="csvAll">下載近 30 天訂單（Excel 可開）</button></div></div>
-  <div class="sec" id="sec-menu" data-tab="menu"><h2>菜單管理</h2>
+  <div class="sec" id="sec-stock" data-tab="menu"><h2>今天還剩幾份</h2>
+    <p class="sample">填「還能賣幾份」，每賣一份自動少 1，賣完客人就點不到；剩 5 份以下客人會看到「剩幾份」。空白就是不限量。明天會自動恢復成不限量。</p>
+    <details class="box" id="stockbox"><summary>設定份數、標今天售完</summary>
+      <input id="stq" type="search" placeholder="找一道菜，例如 滷蛋" aria-label="找一道菜"><div id="stocklist"></div></details></div>
+  <div class="sec own" id="sec-menu" data-tab="menu"><h2>菜單管理</h2>
     <p class="sample">改完立刻生效，客人的手機會自動更新。改錯了可以按下方跳出的「復原」。</p>
     <details class="box imp" id="impbox"><summary>拍菜單匯入：用照片一次建好整份菜單</summary>
       <ol class="impsteps">
@@ -261,7 +265,7 @@
   </div>
   <div class="sec" id="sec-loy" data-tab="loy"><h2>集點卡</h2>
     <p class="sample">客人結帳時勾「我要集點」並留手機，出餐後自動 +1 點，不用下載 App，也不用印紙本集點卡。手機號碼會先轉成一串代碼才存，資料庫裡看不到客人的號碼。</p>
-    <div class="setf">
+    <div class="setf own">
       <label class="sw"><input type="checkbox" id="loy-on">開啟集點卡</label>
       <div><label for="loy-need">集滿幾點</label><input id="loy-need" type="number" min="3" max="30" inputmode="numeric"></div>
       <div><label for="loy-gift">集滿送什麼</label><input id="loy-gift" maxlength="30" placeholder="例如 小菜一份"></div>
@@ -294,6 +298,10 @@
       <div><label for="set-cap">待做超過幾張，先停外帶線上單（0＝不限）</label><input id="set-cap" type="number" min="0" max="99" inputmode="numeric"></div>
       <div><button class="btn" id="saveSet">儲存店家資料</button></div>
     </div>
+    <div class="box" id="staffbox"><h3>店員帳號</h3>
+      <p class="sample">填店員的 Gmail，他用自己的 Google 帳號登入這家店的後台、廚房或店員點餐就能用。店員可以接單、收款、取消、暫停接單、設定剩幾份和幫客人兌換點數；不能改菜單和店家資料，也看不到營業報表和關帳。誰取消、誰退款都會留下帳號。</p>
+      <div class="addrow"><input id="staffin" type="email" maxlength="80" placeholder="店員的 Gmail" aria-label="店員的 Gmail"><button class="btn ghost sm" id="staffadd">加入店員</button></div>
+      <div id="stafflist"></div></div>
     <h3 style="margin:20px 0 4px">這家店的網址</h3><div id="links"></div>
   </div>
 </section>
@@ -338,6 +346,6 @@
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=796b5eb8"></script>
+<script src="app.js?v=776432a7"></script>
 </body>
 </html>
