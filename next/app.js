@@ -1058,7 +1058,49 @@ function renderQr() {
   $('#qrs').innerHTML = cards.map(c => `<div class="qcard"><b class="qn">${esc(STORE.name)}</b><div class="qimg">${qrSvg(c.u)}</div><b class="qt">${esc(c.t)}</b><span>手機掃碼點餐・免下載</span><span class="qhelp">不會用手機？請直接跟店員點餐</span></div>`).join('');
 }
 const MENU_PUSH = () => db.doc('stores/' + SID).update({ menu: clone(STORE.menu), cats: clone(STORE.cats), groups: clone(STORE.groups), updatedAt: FV.serverTimestamp() });
+const uid36 = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6); /* 兩台同時新增也不會撞編號 */
 let mt = 0;
+/* 兩台後台同時改菜單：只送出自己改的地方，別台改的留著。base＝兩邊都看過的版本、mine＝我現在的、theirs＝資料庫最新的 */
+const eqv = (a, b) => stab(a ?? null) === stab(b ?? null);
+function mergeObj(b, m, t) {
+  const o = {}; new Set([...Object.keys(t), ...Object.keys(m)]).forEach(k => {
+    let v = eqv(m[k], b[k]) ? t[k] : m[k];
+    if (k === 'o' && [b.o, m.o, t.o].every(Array.isArray) && b.o.length === m.o.length && m.o.length === t.o.length) v = m.o.map((x, i) => mergeObj(b.o[i], x, t.o[i])); /* 選項組：一個一個選項比 */
+    if (v !== undefined) o[k] = v;
+  });
+  return o;
+}
+function mergeList(b, m, t) {
+  const by = L => new Map(L.map(x => [x.id, x])), B0 = by(b), M = by(m), T0 = by(t), out = new Map();
+  T0.forEach((x, id) => { if (M.has(id)) out.set(id, B0.has(id) ? mergeObj(B0.get(id), M.get(id), x) : M.get(id)); else if (!B0.has(id)) out.set(id, x); }); /* 我刪掉的就刪掉；別台新增的留著 */
+  M.forEach((x, id) => { if (!T0.has(id) && !B0.has(id)) out.set(id, x); }); /* 我新增的 */
+  const both = L => L.map(x => x.id).filter(id => B0.has(id) && M.has(id)).join('|'), mineFirst = both(b) !== both(m); /* 我有調順序就照我的，沒有就照別台的 */
+  const lead = (mineFirst ? m : t).map(x => x.id).filter(id => out.has(id)), rest = mineFirst ? t : m;
+  rest.forEach((x, i) => { if (!out.has(x.id) || lead.includes(x.id)) return; let j = i - 1; while (j >= 0 && !lead.includes(rest[j].id)) j--; lead.splice(j < 0 ? (rest.length > 1 ? 0 : lead.length) : lead.indexOf(rest[j].id) + 1, 0, x.id); });
+  return lead.map(id => out.get(id));
+}
+const mParts = x => clone({ menu: x.menu, cats: x.cats, groups: x.groups });
+const merge3 = (b, m, t) => ({ menu: mergeList(b.menu, m.menu, t.menu), cats: mergeList(b.cats, m.cats, t.cats), groups: mergeList(b.groups, m.groups, t.groups) });
+function useMenu(p) { Object.assign(STORE, clone(p)); GR = Object.fromEntries(STORE.groups.map(g => [g.id, g])); }
+let MBASE = null, MQ = Promise.resolve(), mFail = 0;
+async function menuSave() {
+  if (!dirty) return;
+  const at = dirty, base = MBASE, sent = mParts(STORE), ref = db.doc('stores/' + SID); let done = null;
+  try {
+    await db.runTransaction(async tx => {
+      const keep = GR, sv = normStore((await tx.get(ref)).data()); GR = keep;
+      done = sv._legacy || !base ? sent : merge3(base, sent, mParts(sv));
+      tx.update(ref, { ...clone(done), updatedAt: FV.serverTimestamp() });
+    });
+    const more = dirty !== at; useMenu(more ? merge3(sent, mParts(STORE), done) : done); MBASE = clone(done); if (!more) dirty = 0; /* 存的時候又改了：下一輪再存 */
+    mFail = 0; toast('菜單已更新');
+  } catch (e) {
+    console.error(e);
+    if (['permission-denied', 'invalid-argument', 'resource-exhausted', 'not-found'].includes(e.code)) { dirty = 0; if (MBASE) { useMenu(MBASE); renderMenuAdmin(); } return toast(noPerm(e) || '菜單沒存到，已回到上一次存好的樣子'); }
+    if (!mFail++) toast('菜單還沒存到，網路恢復後會自動再存一次，先不要關掉這一頁'); clearTimeout(mt); mt = setTimeout(menuPush, 5000);
+  }
+}
+const menuPush = () => { MQ = MQ.then(menuSave); };
 /* 改菜單、分類、選項都走這裡：先存一份改之前的樣子，才能復原 */
 function editMenu(fn, msg) {
   const prev = clone({ menu: STORE.menu, cats: STORE.cats, groups: STORE.groups });
@@ -1067,7 +1109,7 @@ function editMenu(fn, msg) {
   STORE.menu.forEach(m => { const q = prev.menu.find(x => x.id === m.id); if (q && +q.p !== +m.p) { m.pt = t; m.pp = +q.p; m.ph = [...(Array.isArray(m.ph) ? m.ph : []), { p: +q.p, t }].slice(-5); } });
   STORE.groups.forEach(g => { const q = prev.groups.find(x => x.id === g.id); if (q && JSON.stringify(q.o.map(o => [o.n, +o.p])) !== JSON.stringify(g.o.map(o => [o.n, +o.p]))) { g.pt = t; g.pp = q.o.map(o => ({ n: o.n, p: +o.p })); g.ph = [...(Array.isArray(g.ph) ? g.ph : []), { o: g.pp, t }].slice(-5); } });
   menuChanged();
-  if (msg) setUndo(msg, () => { Object.assign(STORE, prev); menuChanged(); });
+  const after = mParts(STORE); if (msg) setUndo(msg, () => { useMenu(merge3(after, prev, mParts(STORE))); menuChanged(); }); /* 復原只退自己這一步，別台剛改的不動 */
 }
 async function shrink(file) {
   const url = URL.createObjectURL(file);
@@ -1093,7 +1135,7 @@ async function savePic(id, u) {
 }
 function dropPic(id) { const at = Object.keys(PICDOCS).find(k => id in PICDOCS[k]); return at ? db.doc(`stores/${SID}/pics/${at}`).update({ [id]: FV.delete() }).then(() => db.doc('stores/' + SID).update({ picV: FV.increment(1) }).catch(e => console.error(e))) : Promise.resolve(); }
 let dirty = 0;
-function menuChanged() { obMark('menu'); GR = Object.fromEntries(STORE.groups.map(g => [g.id, g])); renderMenuAdmin(); clearTimeout(mt); dirty++; const mine = dirty; mt = setTimeout(() => MENU_PUSH().then(() => toast('菜單已更新')).catch(e => { console.error(e); toast('菜單沒存到，請檢查網路'); }).finally(() => { if (dirty === mine) dirty = 0; }), 500); }
+function menuChanged() { obMark('menu'); GR = Object.fromEntries(STORE.groups.map(g => [g.id, g])); renderMenuAdmin(); clearTimeout(mt); dirty++; mt = setTimeout(menuPush, 500); }
 
 /* 報表：每天結算成一份「日結」(stores/{店}/days/{日期})，報表只讀日結，不再每次讀 30 天全部訂單 */
 let DAYS = null, CLOSES = {};
@@ -1480,7 +1522,7 @@ function parseMenuText(text) {
 }
 function applyImport(res, replace) {
   const st = { menu: replace ? [] : clone(STORE.menu), cats: replace ? [] : clone(STORE.cats), groups: clone(STORE.groups) }; /* 整份取代也保留原本的選項組（辣度、加料…），只要到每道菜勾選 */
-  let add = 0, upd = 0, skip = 0; const ts = Date.now().toString(36);
+  let add = 0, upd = 0, skip = 0; const ts = uid36();
   const catId = n => { let c = st.cats.find(x => x.n === n); if (!c) { if (st.cats.length >= 30) return st.cats[st.cats.length - 1].id; c = { id: 'c' + ts + st.cats.length, n }; st.cats.push(c); } return c.id; };
   const sizeG = pr => { const base = Math.min(...pr.map(x => x.p)), o = pr.map(x => ({ n: x.l.slice(0, 20), p: x.p - base })), key = JSON.stringify(o); let g = st.groups.find(x => !x.m && JSON.stringify(x.o.map(y => ({ n: y.n, p: y.p }))) === key); if (!g) { if (st.groups.length >= 40) return null; g = { id: 'g' + ts + st.groups.length, n: '份量', m: false, d: true, o }; st.groups.push(g); } return g.id; };
   res.cats.forEach(catId);
@@ -1608,8 +1650,8 @@ function bindOwner() {
     }
     if (ds.cmove) { const [id, d] = ds.cmove.split('|'); return editMenu(() => { const i = STORE.cats.findIndex(c => c.id === id), j = i + +d; if (i < 0 || j < 0 || j >= STORE.cats.length) return false; const [c] = STORE.cats.splice(i, 1); STORE.cats.splice(j, 0, c); }, '已調整分類順序'); }
     if (ds.cdel) { const c = STORE.cats.find(x => x.id === ds.cdel); if (!c) return; if (STORE.menu.some(m => m.c === c.id)) return toast(`「${c.n}」裡還有菜，先把它們改到別的分類`); if (STORE.cats.length <= 1) return toast('至少要留一個分類'); return editMenu(() => { STORE.cats = STORE.cats.filter(x => x !== c); }, `已刪除分類 ${c.n}`); }
-    if (t.id === 'ncatB') { const n = $('#ncat').value.trim(); if (!n) { toast('請填分類名稱'); return $('#ncat').focus(); } if (STORE.cats.length >= 30) return toast('分類最多 30 個'); $('#ncat').value = ''; return editMenu(() => { STORE.cats.push({ id: 'c' + Date.now().toString(36), n: n.slice(0, 20) }); }, `已新增分類 ${n}`); }
-    if (t.id === 'ngB') { if (STORE.groups.length >= 40) return toast('選項最多 40 組'); const nid = 'g' + Date.now().toString(36); openG.add(nid); return editMenu(() => { STORE.groups.push({ id: nid, n: '新的選項', m: 0, o: [{ n: '選項一', p: 0 }, { n: '選項二', p: 0 }] }); }, '已新增一組選項，記得改名字'); }
+    if (t.id === 'ncatB') { const n = $('#ncat').value.trim(); if (!n) { toast('請填分類名稱'); return $('#ncat').focus(); } if (STORE.cats.length >= 30) return toast('分類最多 30 個'); $('#ncat').value = ''; return editMenu(() => { STORE.cats.push({ id: 'c' + uid36(), n: n.slice(0, 20) }); }, `已新增分類 ${n}`); }
+    if (t.id === 'ngB') { if (STORE.groups.length >= 40) return toast('選項最多 40 組'); const nid = 'g' + uid36(); openG.add(nid); return editMenu(() => { STORE.groups.push({ id: nid, n: '新的選項', m: 0, o: [{ n: '選項一', p: 0 }, { n: '選項二', p: 0 }] }); }, '已新增一組選項，記得改名字'); }
     if (ds.gdel) { const g = GR[ds.gdel]; if (!g) return; return editMenu(() => { STORE.groups = STORE.groups.filter(x => x.id !== g.id); STORE.menu.forEach(m => { m.gs = (m.gs || []).filter(x => x !== g.id); }); }, `已刪除選項「${g.n}」`); }
     if (ds.oadd) { const g = GR[ds.oadd]; if (!g) return; if (g.o.length >= 20) return toast('一組最多 20 個選項'); return editMenu(() => { g.o.push({ n: '新選項', p: 0 }); }, null); }
     if (ds.odel) { const [gid, i] = ds.odel.split('|'), g = GR[gid]; if (!g || g.o.length <= 1) return; return editMenu(() => { g.o.splice(+i, 1); }, `已移除「${g.n}」的一個選項`); }
@@ -1617,7 +1659,7 @@ function bindOwner() {
       const n = $('#nn').value.trim(), p = Math.round(+$('#np').value);
       if (!n) { toast('請填品名'); return $('#nn').focus(); } if (!(p > 0)) { toast('請填價格'); return $('#np').focus(); }
       if (STORE.menu.length >= 150) return toast('菜單最多 150 道');
-      const c = $('#nc').value, m = { id: 'u' + Date.now().toString(36), c, n: n.slice(0, 40), d: $('#nd').value.trim().slice(0, 80), p, gs: [] };
+      const c = $('#nc').value, m = { id: 'u' + uid36(), c, n: n.slice(0, 40), d: $('#nd').value.trim().slice(0, 80), p, gs: [] };
       const same = STORE.menu.filter(x => x.c === c && x.gs && x.gs.length); if (same.length) m.gs = [...same[same.length - 1].gs];
       ['#nn', '#np', '#nd'].forEach(s => $(s).value = '');
       openOpt = m.id;
@@ -1723,9 +1765,9 @@ function bootOwner() {
     if (started) return; started = true;
     db.doc('stores/' + SID).onSnapshot(d => {
       if (!d.exists) { only('#missing'); return; }
-      const fresh = !STORE, keep = dirty && STORE ? { menu: STORE.menu, cats: STORE.cats, groups: STORE.groups } : null;
+      const fresh = !STORE, keep = dirty && STORE ? mParts(STORE) : null;
       STORE = normStore(d.data()); fixPause();
-      if (keep) { Object.assign(STORE, keep); GR = Object.fromEntries(STORE.groups.map(g => [g.id, g])); }
+      { const sv = mParts(STORE); if (keep) useMenu(MBASE ? merge3(MBASE, keep, sv) : keep); MBASE = sv; }
       if (STORE._legacy && !STAFF && VIEW !== 'kitchen' && !migrated) { migrated = true; MENU_PUSH().catch(e => console.error(e)); }
       baseT = STORE.name + (VIEW === 'kitchen' ? ' 廚房' : ' 後台'); if (!NEW.size) document.title = baseT;
       storeHero();
