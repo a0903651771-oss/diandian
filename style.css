@@ -681,3 +681,17 @@ body:is(.boss,.kitchen) #alert:not([hidden])~#undo{bottom:116px}
 body:is(.boss,.kitchen) #alert:not([hidden])~#toast{bottom:184px}
 body.pos #alert:not([hidden])~#toast{bottom:204px}
 body.pos #alert{top:auto;bottom:calc(88px + env(safe-area-inset-bottom,0px));left:12px;right:12px;z-index:29;border-radius:16px}
+
+/* 外帶線上單暫停：一選外帶就先看到 */
+#busy{background:#ffe2a8;color:#5c3900;text-align:center;font-weight:700;padding:12px 16px}
+#busy[hidden],#busyC[hidden]{display:none}
+/* 手機上「暫停多久？」自己排一整列 */
+@media(max-width:600px){.bar2 #accOpts:not([hidden]){grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.bar2 #accOpts .sample{grid-column:1/-1}}
+/* 關帳紀錄 */
+#closelog{margin-top:24px}#closelog h3{font-size:17px;margin:0 0 10px}
+.cllist{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+.clr{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card);color:var(--ink)}
+.clh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cld{white-space:nowrap;border-radius:999px;padding:3px 10px;font-size:14px}.cld.clok{background:#d9f2e1;color:#14552c}.cld.clno{background:#ffdeda;color:#8a1c14}
+.cln{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 6px}.cln small{color:var(--mut);margin-left:4px}
+.clw{color:var(--mut);overflow-wrap:anywhere}

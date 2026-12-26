@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffc93c">
 <link rel="icon" href="data:,">
 <title>線上點餐</title>
-<link rel="stylesheet" href="style.css?v=a78b2e2f">
+<link rel="stylesheet" href="style.css?v=d5b877ca">
 </head>
 <body>
 <button id="sndtip" hidden>🔔 點這裡開啟新訂單提醒聲（手機瀏覽器要先點一下才會響）</button>
@@ -194,6 +194,7 @@
   <div id="offline" hidden data-i="店家的接單畫面現在沒有開，線上點餐可能沒人看到。請直接到櫃台點餐。">店家的接單畫面現在沒有開，線上點餐可能沒人看到。請直接到櫃台點餐。</div>
   <p id="posPause" class="note" hidden>線上點餐暫停中，客人掃碼不能點；店員點餐照常可以送。</p>
 <div id="paused" hidden data-i="店家目前暫停線上接單，可以先看菜單，請稍後再點或直接找店員。">店家目前暫停線上接單，可以先看菜單，請稍後再點或直接找店員。</div>
+  <div id="busy" role="status" hidden></div>
   <nav id="cats" class="scroll" aria-label="菜單分類"></nav>
   <div class="wrap">
     <main>
@@ -215,7 +216,7 @@
   <div class="st sec" id="sec-pay" data-tab="pay"><h2>還沒收款</h2><p class="sample">同一桌的單會合在一起算。客人結帳時按「收款」；按錯了可以按下方跳出的「復原」。</p><div class="pmrow"><span class="lab">收款方式</span><span class="chips" id="pmSeg"></span></div><div class="pcards" id="paylist"></div>
     <details class="box" id="closebox"><summary><b>今天關帳</b>（打烊時對一下抽屜的現金）</summary><div class="csum" id="closeSum"></div>
       <div class="cin"><label>開店零錢 <input id="clFloat" type="number" min="0" inputmode="numeric" placeholder="0"></label><label>抽屜裡現在的現金 <input id="clDrawer" type="number" min="0" inputmode="numeric"></label></div>
-      <p id="closeDiff"></p><button class="btn" id="clSave">存下今天的關帳紀錄</button></details></div>
+      <p id="closeDiff"></p><button class="btn" id="clSave">存下今天的關帳紀錄</button><p class="sample">存好的紀錄在「報表」最下面，近 30 天都看得到。</p></details></div>
   <div class="st sec" id="sec-sheet" data-tab="orders"><h2>今日訂單一覽</h2><div class="scroll" id="gsheet"></div>
     <div class="tools"><button class="btn ghost" id="copyAll">複製今日訂單（貼到 Excel）</button></div></div>
   <div class="sec" id="sec-report" data-tab="report"><h2>營業報表</h2><p class="sample">取消的訂單不算在內，今天的數字會即時更新。客人看到的「本店熱銷」每天自動更新一次。</p><div id="rep"><p class="sample">計算中…</p></div>
@@ -346,6 +347,6 @@
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=a78b2e2f"></script>
+<script src="app.js?v=d5b877ca"></script>
 </body>
 </html>
