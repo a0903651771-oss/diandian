@@ -963,7 +963,7 @@ async function setLeft(id, v, quiet) {
 function renderMenuOut() { document.querySelectorAll('[data-mf="out"]').forEach(c => { const m = B(c.dataset.id); if (m) c.checked = isOut(m); }); document.querySelectorAll('[data-of="x"]').forEach(c => { const o = optAt(GR[c.dataset.gid], c.dataset.oi, c.dataset.on); if (o) c.checked = oOut(o); }); }
 function optSet(gid, o, on) {
   const k = optKey(gid, o.n), l = LIM();
-  if (!on && oX(o)) { if (STAFF) return toast('這個選項是老闆在菜單裡關掉的，請老闆恢復'); editMenu(() => { delete o.x; }, `「${o.n}」恢復供應`); if (!l || !(k in l.q)) return; }
+  if (!on && oX(o)) { if (STAFF) return toast('這個選項是老闆在菜單裡關掉的，請老闆恢復'); editMenu(() => { delete o.x; }, `「${o.n}」恢復供應`); if (!l || (!(k in l.q) && Object.keys(l.q).every(limItem))) return; /* 改名前的舊代碼也在這時清掉 */ }
   return setLeft(k, on ? -1 : null);
 }
 let stq = '';
