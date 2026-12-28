@@ -708,3 +708,25 @@ body.pos #alert{top:auto;bottom:calc(88px + env(safe-area-inset-bottom,0px));lef
 .ostk{display:grid;grid-template-columns:minmax(70px,auto) 1fr;gap:6px 14px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .chip.ox{background:var(--red);border-color:var(--red);color:#fff;text-decoration:line-through}.chip.ox small{color:#fff;display:inline-block;margin-left:6px;text-decoration:none}
 .again p{margin:4px 0 10px;line-height:1.6}.again s{opacity:.55}
+
+/* 紙本菜單、劃單 */
+#paperbox{margin-top:28px}#paperbox .tools{align-items:center}#paperbox select{width:auto}
+#pmHint.warn{color:var(--red);font-weight:700}
+@media print{
+ #qrprint.pm{display:block!important;color:#000;background:#fff;font-size:14pt;line-height:1.3;padding:0 1mm!important}
+ .pmhd{text-align:center;border-bottom:2pt solid #000;padding-bottom:3mm;margin-bottom:4mm}
+ .pm h1{font-size:26pt;font-weight:900;margin:0;color:#000}.pm p{margin:1mm 0 0;font-size:11pt;color:#000}
+ .pm i{font-style:normal;font-weight:400;font-size:.78em}
+ .pmb{columns:2;column-gap:10mm}
+ .pmcat{margin:0 0 5mm}.pmt{break-inside:avoid;break-after:avoid}
+ .pm h2{font-size:18pt;font-weight:900;margin:0 0 1mm;border-bottom:1pt solid #000;color:#000}
+ .pmi{break-inside:avoid;padding:.9mm 0}
+ .pmr{display:grid;grid-template-columns:fit-content(75%) minmax(4mm,1fr) auto auto;align-items:baseline;gap:0 2mm;padding-right:.5mm}.pmr em{border-bottom:1pt dotted #777}.pmr b{white-space:nowrap}
+ .pmn{font-weight:700;font-size:15pt;min-width:0;overflow-wrap:anywhere}.pmx{font-size:11pt}
+ .pmr u{align-self:center;box-sizing:border-box;width:13mm;height:8mm;border:1pt solid #000;text-decoration:none}
+ .pmo{font-size:11pt;padding-left:3mm}.pmc{display:inline-block;margin-right:3mm}.pmh{font-size:9pt}
+ .pmf{display:flex;justify-content:center;gap:8mm;font-size:14pt;margin-top:2mm}.pmf u{display:inline-block;width:22mm;border-bottom:1pt solid #000;margin-left:2mm;text-decoration:none}
+ .pm.slip{font-size:12pt}.pm.slip h1{font-size:20pt}.pm.slip h2{font-size:14pt}.pm.slip .pmn{font-size:13pt}.pm.slip .pmi{padding:.8mm 0}.pm.slip .pmo{font-size:10.5pt}
+ .pmz{border:1pt solid #000;height:24mm;padding:2mm;margin-top:3mm;break-inside:avoid}
+ .pmft{margin-top:4mm;text-align:center;font-size:9pt;color:#000}
+}

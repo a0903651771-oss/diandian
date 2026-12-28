@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffc93c">
 <link rel="icon" href="data:,">
 <title>線上點餐</title>
-<link rel="stylesheet" href="style.css?v=77328788">
+<link rel="stylesheet" href="style.css?v=f064dd52">
 </head>
 <body>
 <button id="sndtip" hidden>🔔 點這裡開啟新訂單提醒聲（手機瀏覽器要先點一下才會響）</button>
@@ -279,7 +279,10 @@
     <div id="loyres"></div>
   </div>
   <div class="sec" id="sec-qr" data-tab="qr"><h2>桌號 QR 立牌</h2><p class="sample">每桌一張，客人掃了會自動帶入桌號。改了桌數會自動更新。建議用 A4 印出後護貝，或放進壓克力立牌。</p>
-    <div class="tools"><button class="btn" id="printQr">列印全部 QR 立牌</button></div><div id="qrs"></div></div>
+    <div class="tools"><button class="btn" id="printQr">列印全部 QR 立牌</button></div><div id="qrs"></div>
+    <div class="box" id="paperbox"><h3>紙本菜單</h3><p class="sample">給不方便用手機、手機沒電的客人，網路斷掉時也能照常點。內容就是現在的菜單，改了菜單要再印一次。「劃單」是客人自己寫份數，店員照著用「店員點餐」輸入。</p>
+      <p class="sample" id="pmHint" role="status" hidden></p>
+      <div class="tools"><label for="pmLang">菜名旁邊加外文</label><select id="pmLang"><option value="">只印中文</option><option value="en">加英文</option><option value="ja">加日文</option></select><button class="btn" data-paper="list">列印菜單</button><button class="btn ghost" data-paper="slip">列印劃單</button></div></div></div>
   <div class="sec" id="sec-set" data-tab="set"><h2>店家資料</h2>
     <div class="box flowbox"><h3>客人掃碼下單後</h3>
       <label class="sw"><input type="radio" name="flow" value="auto">直接送進廚房（最快，適合客人一定在店裡的小店）</label>
@@ -348,6 +351,6 @@
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=77328788"></script>
+<script src="app.js?v=f064dd52"></script>
 </body>
 </html>
