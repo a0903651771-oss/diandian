@@ -727,6 +727,6 @@ body.pos #alert{top:auto;bottom:calc(88px + env(safe-area-inset-bottom,0px));lef
  .pmo{font-size:11pt;padding-left:3mm}.pmc{display:inline-block;margin-right:3mm}.pmh{font-size:9pt}
  .pmf{display:flex;justify-content:center;gap:8mm;font-size:14pt;margin-top:2mm}.pmf u{display:inline-block;width:22mm;border-bottom:1pt solid #000;margin-left:2mm;text-decoration:none}
  .pm.slip{font-size:12pt}.pm.slip h1{font-size:20pt}.pm.slip h2{font-size:14pt}.pm.slip .pmn{font-size:13pt}.pm.slip .pmi{padding:.8mm 0}.pm.slip .pmo{font-size:10.5pt}
- .pmz{border:1pt solid #000;height:24mm;padding:2mm;margin-top:3mm;break-inside:avoid}
+ .pmz{display:flex;justify-content:space-between;align-items:flex-start;border:1pt solid #000;height:24mm;padding:2mm;margin-top:3mm;break-inside:avoid}
  .pmft{margin-top:4mm;text-align:center;font-size:9pt;color:#000}
 }

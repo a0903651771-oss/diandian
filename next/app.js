@@ -1140,7 +1140,7 @@ function renderQr() {
 }
 /* 紙本菜單：給不方便用手機的客人，也當網路斷掉時的備用。kind：list 看的菜單、slip 劃單（客人自己寫份數） */
 const PMW = { en: { t: 'Table', note: 'Notes', pick: 'choose one', any: 'optional', dine: 'Dine in', take: 'Takeout' }, ja: { t: 'テーブル', note: '備考', pick: '1つ選択', any: '自由選択', dine: '店内', take: '持ち帰り' } };
-const pmPrices = () => { const o = {}; STORE.menu.forEach(m => { o['m' + m.id] = [m.n, +m.p || 0]; }); STORE.groups.forEach(g => { if (STORE.menu.some(m => m.gs.includes(g.id))) g.o.forEach(x => { o['o' + g.id + '|' + x.n] = [x.n, +x.p || 0]; }); }); return o; };
+const pmPrices = () => { const o = {}; STORE.menu.forEach(m => { o['m' + m.id] = [m.n, +m.p || 0, gsOf(m).map(g => g.id).sort().join()]; }); STORE.groups.forEach(g => { if (STORE.menu.some(m => m.gs.includes(g.id))) g.o.forEach(x => { o['o' + g.id + '|' + x.n] = [x.n, +x.p || 0]; }); }); return o; };
 function menuPaper(kind, lang) {
   const slip = kind === 'slip', W = PMW[lang], st = STORE.i18n?.[lang] || {}, tr = s => { const v = !W || !s ? '' : (st[s] || '').trim() || MD[lang][s] || ''; return v && v !== s ? v : ''; };
   const two = (s, x) => `${esc(s)}${x ? ` <i>${esc(x)}</i>` : ''}`, w = (s, k) => two(s, W && W[k]);
@@ -1152,14 +1152,14 @@ function menuPaper(kind, lang) {
   }).join('');
   const how = W ? esc({ en: 'Write the quantity in the box, tick your options, then hand this to our staff.', ja: '枠に数量を書き、オプションに印を付けて店員にお渡しください。' }[lang]) + '<br>' : '';
   const head = slip ? `<div class="pmf"><span>${w('桌號', 't')}<u></u></span><span>□ ${w('內用', 'dine')}</span><span>□ ${w('外帶', 'take')}</span></div><p>${how}在格子裡寫份數、勾選口味，再交給店員。同一道菜要不同口味，請寫在備註。</p>` : `<p>${[hoursTxt(), STORE.tel, STORE.addr].filter(Boolean).map(esc).join('・')}</p>`;
-  return `<div class="pmhd"><h1>${esc(STORE.name)}</h1>${head}</div><div class="pmb">${cats}</div>${slip ? `<div class="pmz">${w('備註', 'note')}</div>` : ''}<div class="pmft">${slip ? '' : '不用手機也可以點，直接跟店員說就好。'}價格為新台幣，${tzDay().replace(/-/g, '/')} 印。</div>`;
+  return `<div class="pmhd"><h1>${esc(STORE.name)}</h1>${head}</div><div class="pmb">${cats}</div>${slip ? `<div class="pmz"><span>${w('備註', 'note')}</span><span class="pmf"><span>${w('桌號', 't')}<u></u></span></span></div>` : ''}<div class="pmft">${slip ? '' : '不用手機也可以點，直接跟店員說就好。'}價格為新台幣，${tzDay().replace(/-/g, '/')} 印。</div>`;
 }
 const pmSaved = () => { try { return JSON.parse(localStorage.getItem('dd-pm-' + SID)); } catch (e) { return null; } };
 /* 印完之後又改菜單，紙上的價錢就跟系統不一樣了：在同一台裝置上提醒重印 */
 function renderPaper() {
   const el = $('#pmHint'); if (!el) return; const s = pmSaved(); if (!s || !s.p) { el.hidden = true; return; }
   const a = s.p, b = pmPrices(), L = [], day = String(s.d).replace(/-/g, '/');
-  Object.keys(b).forEach(k => { if (!a[k]) L.push(`新增 ${b[k][0]}`); else if (a[k][1] !== b[k][1]) L.push(`${b[k][0]} $${a[k][1]} → $${b[k][1]}`); else if (a[k][0] !== b[k][0]) L.push(`${a[k][0]} 改名 ${b[k][0]}`); });
+  Object.keys(b).forEach(k => { if (!a[k]) L.push(`新增 ${b[k][0]}`); else if (a[k][1] !== b[k][1]) L.push(`${b[k][0]} $${a[k][1]} → $${b[k][1]}`); else if (a[k][0] !== b[k][0]) L.push(`${a[k][0]} 改名 ${b[k][0]}`); else if (a[k][2] !== b[k][2]) L.push(`${b[k][0]} 的選項`); });
   Object.keys(a).forEach(k => { if (!b[k]) L.push(`拿掉 ${a[k][0]}`); });
   el.hidden = false; el.classList.toggle('warn', !!L.length);
   el.textContent = L.length ? `紙本菜單要重印：${day} 在這台印過之後，菜單有改（${L.slice(0, 4).join('、')}${L.length > 4 ? `，共 ${L.length} 處` : ''}）。舊的記得收起來，免得客人看到舊價錢。` : `上次在這台印：${day}，之後菜單沒有改過。`;
