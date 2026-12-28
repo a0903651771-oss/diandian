@@ -703,3 +703,8 @@ body.pos #alert{top:auto;bottom:calc(88px + env(safe-area-inset-bottom,0px));lef
 .twin{margin:6px 0;padding:6px 10px;border-radius:10px;background:#ffc93c;color:#1d1a16;font-weight:700;font-size:14px}
 .bn .ono,.kh .ono{display:block;margin:0;line-height:1.15}.bn{line-height:1.15}
 .twin.same{background:#d9ecff;color:#12344f}
+
+/* 選項售完、再點一次 */
+.ostk{display:grid;grid-template-columns:minmax(70px,auto) 1fr;gap:6px 14px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.chip.ox{background:var(--red);border-color:var(--red);color:#fff;text-decoration:line-through}.chip.ox small{color:#fff;display:inline-block;margin-left:6px;text-decoration:none}
+.again p{margin:4px 0 10px;line-height:1.6}.again s{opacity:.55}
