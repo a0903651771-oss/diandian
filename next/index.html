@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffc93c">
 <link rel="icon" href="data:,">
 <title>線上點餐</title>
-<link rel="stylesheet" href="style.css?v=fe2013f8">
+<link rel="stylesheet" href="style.css?v=2268e98d">
 </head>
 <body>
 <button id="sndtip" hidden>🔔 點這裡開啟新訂單提醒聲（手機瀏覽器要先點一下才會響）</button>
@@ -200,6 +200,7 @@
     <main>
       <div id="loyc"></div>
       <div id="mine"></div>
+      <div id="again"></div>
       <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="搜尋餐點，例如 牛肉麵" data-ip="搜尋餐點，例如 牛肉麵" aria-label="搜尋餐點"></div>
       <div id="menu"></div>
     </main>
@@ -224,7 +225,7 @@
   <div class="sec" id="sec-stock" data-tab="menu"><h2>今天還剩幾份</h2>
     <p class="sample">填「還能賣幾份」，每賣一份自動少 1，賣完客人就點不到；剩 5 份以下客人會看到「剩幾份」。空白就是不限量。明天會自動恢復成不限量。</p>
     <details class="box" id="stockbox"><summary>設定份數、標今天售完</summary>
-      <input id="stq" type="search" placeholder="找一道菜，例如 滷蛋" aria-label="找一道菜"><div id="stocklist"></div></details></div>
+      <input id="stq" type="search" placeholder="找一道菜或選項，例如 滷蛋" aria-label="找一道菜或選項"><div id="stocklist"></div></details></div>
   <div class="sec own" id="sec-menu" data-tab="menu"><h2>菜單管理</h2>
     <p class="sample">改完立刻生效，客人的手機會自動更新。改錯了可以按下方跳出的「復原」。</p>
     <details class="box imp" id="impbox"><summary>拍菜單匯入：用照片一次建好整份菜單</summary>
@@ -347,6 +348,6 @@
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=fe2013f8"></script>
+<script src="app.js?v=2268e98d"></script>
 </body>
 </html>
