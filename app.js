@@ -1138,6 +1138,37 @@ function renderQr() {
   const cards = [{ t: '外帶點餐', u: link(SID) }, ...Array.from({ length: n }, (_, i) => ({ t: `${i + 1} 號桌`, u: link(SID, `&t=${i + 1}`) }))];
   $('#qrs').innerHTML = cards.map(c => `<div class="qcard"><b class="qn">${esc(STORE.name)}</b><div class="qimg">${qrSvg(c.u)}</div><b class="qt">${esc(c.t)}</b><span>手機掃碼點餐・免下載</span><span class="qhelp">不會用手機？請直接跟店員點餐</span></div>`).join('');
 }
+/* 紙本菜單：給不方便用手機的客人，也當網路斷掉時的備用。kind：list 看的菜單、slip 劃單（客人自己寫份數） */
+const PMW = { en: { t: 'Table', note: 'Notes', pick: 'choose one', any: 'optional', dine: 'Dine in', take: 'Takeout' }, ja: { t: 'テーブル', note: '備考', pick: '1つ選択', any: '自由選択', dine: '店内', take: '持ち帰り' } };
+const pmPrices = () => { const o = {}; STORE.menu.forEach(m => { o['m' + m.id] = [m.n, +m.p || 0, gsOf(m).map(g => g.id).sort().join()]; }); STORE.groups.forEach(g => { if (STORE.menu.some(m => m.gs.includes(g.id))) g.o.forEach(x => { o['o' + g.id + '|' + x.n] = [x.n, +x.p || 0]; }); }); return o; };
+function menuPaper(kind, lang) {
+  const slip = kind === 'slip', W = PMW[lang], st = STORE.i18n?.[lang] || {}, tr = s => { const v = !W || !s ? '' : (st[s] || '').trim() || MD[lang][s] || ''; return v && v !== s ? v : ''; };
+  const two = (s, x) => `${esc(s)}${x ? ` <i>${esc(x)}</i>` : ''}`, w = (s, k) => two(s, W && W[k]);
+  const opts = g => `<div class="pmo"><b>${two(g.n, tr(g.n))}</b><span class="pmh">（${g.m ? w('可多選', 'any') : w('選一項', 'pick')}）</span>${g.o.map(o => `<span class="pmc">${slip ? '□ ' : ''}${two(o.n, tr(o.n))}${+o.p ? ` +${+o.p}` : ''}</span>`).join('')}</div>`;
+  const cats = catsOf().map(c => {
+    const L = STORE.menu.filter(m => inCat(m, c)); if (!L.length) return '';
+    const key = m => gsOf(m).map(g => g.id).join(), same = !slip && L.length > 1 && key(L[0]) && L.every(m => key(m) === key(L[0])); /* 整區的選項都一樣時，只在最上面印一次 */
+    return `<section class="pmcat"><div class="pmt"><h2>${two(c.n, tr(c.n))}</h2>${same ? gsOf(L[0]).map(opts).join('') : ''}</div>${L.map(m => `<div class="pmi"><div class="pmr"><span class="pmn">${esc(m.n)}</span><em></em><b>$${+m.p || 0}</b>${slip ? '<u></u>' : ''}</div>${tr(m.n) ? `<div class="pmx">${esc(tr(m.n))}</div>` : ''}${!slip && m.d ? `<p>${two(m.d, tr(m.d))}</p>` : ''}${same ? '' : gsOf(m).map(opts).join('')}</div>`).join('')}</section>`;
+  }).join('');
+  const how = W ? esc({ en: 'Write the quantity in the box, tick your options, then hand this to our staff.', ja: '枠に数量を書き、オプションに印を付けて店員にお渡しください。' }[lang]) + '<br>' : '';
+  const head = slip ? `<div class="pmf"><span>${w('桌號', 't')}<u></u></span><span>□ ${w('內用', 'dine')}</span><span>□ ${w('外帶', 'take')}</span></div><p>${how}在格子裡寫份數、勾選口味，再交給店員。同一道菜要不同口味，請寫在備註。</p>` : `<p>${[hoursTxt(), STORE.tel, STORE.addr].filter(Boolean).map(esc).join('・')}</p>`;
+  return `<div class="pmhd"><h1>${esc(STORE.name)}</h1>${head}</div><div class="pmb">${cats}</div>${slip ? `<div class="pmz"><span>${w('備註', 'note')}</span><span class="pmf"><span>${w('桌號', 't')}<u></u></span></span></div>` : ''}<div class="pmft">${slip ? '' : '不用手機也可以點，直接跟店員說就好。'}價格為新台幣，${tzDay().replace(/-/g, '/')} 印。</div>`;
+}
+const pmSaved = () => { try { return JSON.parse(localStorage.getItem('dd-pm-' + SID)); } catch (e) { return null; } };
+/* 印完之後又改菜單，紙上的價錢就跟系統不一樣了：在同一台裝置上提醒重印 */
+function renderPaper() {
+  const el = $('#pmHint'); if (!el) return; const s = pmSaved(); if (!s || !s.p) { el.hidden = true; return; }
+  const a = s.p, b = pmPrices(), L = [], day = String(s.d).replace(/-/g, '/');
+  Object.keys(b).forEach(k => { if (!a[k]) L.push(`新增 ${b[k][0]}`); else if (a[k][1] !== b[k][1]) L.push(`${b[k][0]} $${a[k][1]} → $${b[k][1]}`); else if (a[k][0] !== b[k][0]) L.push(`${a[k][0]} 改名 ${b[k][0]}`); else if (a[k][2] !== b[k][2]) L.push(`${b[k][0]} 的選項`); });
+  Object.keys(a).forEach(k => { if (!b[k]) L.push(`拿掉 ${a[k][0]}`); });
+  el.hidden = false; el.classList.toggle('warn', !!L.length);
+  el.textContent = L.length ? `紙本菜單要重印：${day} 在這台印過之後，菜單有改（${L.slice(0, 4).join('、')}${L.length > 4 ? `，共 ${L.length} 處` : ''}）。舊的記得收起來，免得客人看到舊價錢。` : `上次在這台印：${day}，之後菜單沒有改過。`;
+}
+function printPaper(kind) {
+  if (!STORE.menu.length) return toast('菜單還是空的，先到「菜單管理」加菜');
+  const p = $('#qrprint'); p.className = 'pm ' + kind; p.innerHTML = menuPaper(kind, $('#pmLang').value);
+  try { localStorage.setItem('dd-pm-' + SID, JSON.stringify({ d: tzDay(), p: pmPrices() })); } catch (e) { } renderPaper(); window.print();
+}
 const MENU_PUSH = () => db.doc('stores/' + SID).update({ menu: clone(STORE.menu), cats: clone(STORE.cats), groups: clone(STORE.groups), updatedAt: FV.serverTimestamp() });
 const uid36 = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6); /* 兩台同時新增也不會撞編號 */
 let mt = 0;
@@ -1242,7 +1273,7 @@ async function savePic(id, u) {
 }
 function dropPic(id) { const at = Object.keys(PICDOCS).find(k => id in PICDOCS[k]); return at ? db.doc(`stores/${SID}/pics/${at}`).update({ [id]: FV.delete() }).then(() => db.doc('stores/' + SID).update({ picV: FV.increment(1) }).catch(e => console.error(e))) : Promise.resolve(); }
 let dirty = 0;
-function menuChanged() { obMark('menu'); GR = Object.fromEntries(STORE.groups.map(g => [g.id, g])); if (mTyped) menuLater(); else { menuLate = false; renderMenuAdmin(); } setTimeout(renderStock, 0); /* 份數清單的名字也要跟著 */ clearTimeout(mt); dirty++; mt = setTimeout(menuPush, 500); }
+function menuChanged() { obMark('menu'); GR = Object.fromEntries(STORE.groups.map(g => [g.id, g])); if (mTyped) menuLater(); else { menuLate = false; renderMenuAdmin(); } setTimeout(() => { renderStock(); renderPaper(); }, 0); /* 份數清單的名字也要跟著 */ clearTimeout(mt); dirty++; mt = setTimeout(menuPush, 500); }
 
 /* 報表：每天結算成一份「日結」(stores/{店}/days/{日期})，報表只讀日結，不再每次讀 30 天全部訂單 */
 let DAYS = null, CLOSES = {};
@@ -1733,7 +1764,8 @@ function bindOwner() {
     if (t.id === 'acc') { const v = true; return db.doc('stores/' + SID).update({ accepting: v, pu: FV.delete() }).then(() => toast(v ? '已恢復接單' : '已暫停線上接單，客人那邊會看到提示；店員點餐照常可以用')).catch(() => toast('沒存到，請檢查網路')); }
     if (t.id === 'signout') return auth.signOut().then(() => location.reload());
     if (t.id === 'fs') { document.documentElement.requestFullscreen?.().catch(() => { }); return; }
-    if (t.id === 'printQr') { $('#qrprint').innerHTML = $('#qrs').innerHTML; obMark('qr'); renderOb(); return window.print(); }
+    if (ds.paper) return printPaper(ds.paper);
+    if (t.id === 'printQr') { $('#qrprint').className = ''; $('#qrprint').innerHTML = $('#qrs').innerHTML; obMark('qr'); renderOb(); return window.print(); }
     if (ds.ob) { obMark(ds.ob); renderOb(); return toast('好，這項完成了'); }
     if (t.id === 'copyAll') { const txt = [['時間', '單號', '方式', '顧客', '品項', '金額', '狀態'], ...ORD.map(rowCells)].map(r => r.join('\t')).join('\n'); navigator.clipboard?.writeText(txt).then(() => toast('已複製，可直接貼到試算表'), () => toast('這裡不能複製')); return; }
     if (t.id === 'csvAll') {
@@ -1897,7 +1929,7 @@ function bootOwner() {
       storeHero();
       if (VIEW === 'kitchen') { only('#kds'); $('#kname').textContent = STORE.name; }
       else if (VIEW === 'board') { only('#board'); $('#bname').textContent = STORE.name; if (!$('#bqr').innerHTML) $('#bqr').innerHTML = qrSvg(link(SID)); }
-      else { only('#store'); $('#posLink').href = link(SID, '&v=pos'); softMenu(); renderSettings(); renderQr(); }
+      else { only('#store'); $('#posLink').href = link(SID, '&v=pos'); softMenu(); renderSettings(); renderQr(); renderPaper(); }
       renderOwner();
       if (fresh) { if (VIEW !== 'board') { hbBeat(); setInterval(hbBeat, 120000); } keepAwake(); setInterval(() => { $('#sndtip').hidden = !sound || !!(ac && ac.state === 'running'); }, 1500); bindOwner(); subscribeOrders(); if (VIEW === 'admin') { if (!STAFF) loadReport(); else { $('#tabMenu').textContent = '今天供應'; setTab(document.body.dataset.tab || 'orders'); } renderStaff(); watchPics(() => renderMenuAdmin()); } setInterval(() => { if (VIEW === 'kitchen') renderKds(); if (VIEW === 'board') renderBoard(); pushWait(); }, 30000); }
     });
