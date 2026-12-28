@@ -131,7 +131,7 @@ const I18N = {
     '電話後三碼 · 單號 {no}': 'Last 3 digits of your phone · Order {no}', '可以來拿了，報電話後三碼 {no} 就可以': 'Ready! Give the last 3 digits of your phone, {no}, at the counter', '請在 {t} 到店取餐，報電話後三碼 {no} 就可以': 'Pick up at {t}. Give the last 3 digits of your phone, {no}.', '請到櫃台付款並報電話後三碼 {no}，付款後廚房才會開始做。': 'Please pay at the counter and give the last 3 digits of your phone, {no}. We start cooking after payment.',
     '訂單已送出': 'Order placed', '{t} 號桌，餐點做好會直接送到桌邊': 'Table {t}. We will bring the food to you.', '請在 {t} 到店取餐，報單號 {no} 就可以': 'Pick up at {t}. Show number {no}.',
     '大約 {m} 分鐘可以好': 'Ready in about {m} min', '集點：這張單出餐後會自動 +1 點': 'You get 1 stamp when this order is served', '進度會自動更新，關掉後也可以在菜單上方看到。': 'Status updates by itself. You can also see it above the menu.',
-    '上次點的': 'Your last order', '再點一次': 'Order again', '不再顯示': 'Hide', '{n} 今天沒有，沒有放進來': 'Not available today, left out: {n}',
+    '上次點的': 'Your last order', '再點一次': 'Order again', '不再顯示': 'Hide', '{n} 今天沒有，沒有放進來': 'Not available today, left out: {n}', '{n} 只剩 {k} 份，已經幫你減少': 'Only {k} left of {n}, quantity reduced',
     '繼續點餐': 'Order more', '請先選{g}': 'Please choose {g}', '「{o}」今天賣完了，請改選': '"{o}" is sold out today', '已加入購物車': 'Added', '已加入 {n}': 'Added {n}',
     '價格為新台幣，菜名翻譯僅供參考。': 'Prices in NT$. Translations are for reference.', '店員確認後才會開始做': 'we start cooking once the staff confirms', '網路好像斷了，請確認連線後再按一次': 'You seem to be offline. Check your connection and try again.', '先到櫃台付款，付款後才開始做': 'pay at the counter first; we start cooking after payment', '店員確認後，廚房才會開始做。': 'The kitchen starts once the staff confirms your order.', '請到櫃台付款並報單號 {no}，付款後廚房才會開始做。': 'Please pay at the counter and show number {no}. We start cooking after payment.', '等店員確認': 'Waiting for the staff to confirm', '請到櫃台付款，付款後開始做': 'Please pay at the counter; we start after payment'
   },
@@ -172,7 +172,7 @@ const I18N = {
     '電話後三碼 · 單號 {no}': '電話番号の下3桁 · 注文番号 {no}', '可以來拿了，報電話後三碼 {no} 就可以': 'できあがりました。電話番号の下3桁 {no} をお伝えください', '請在 {t} 到店取餐，報電話後三碼 {no} 就可以': '{t} にお越しください。電話番号の下3桁 {no} をお伝えください', '請到櫃台付款並報電話後三碼 {no}，付款後廚房才會開始做。': 'レジで電話番号の下3桁 {no} をお伝えしてお支払いください。お支払い後に調理を始めます。',
     '訂單已送出': '注文を送信しました', '{t} 號桌，餐點做好會直接送到桌邊': '{t}番テーブル。できあがったらお席へお持ちします', '請在 {t} 到店取餐，報單號 {no} 就可以': '{t} にお越しください。番号 {no} をお伝えください',
     '大約 {m} 分鐘可以好': '約 {m} 分でできます', '集點：這張單出餐後會自動 +1 點': 'お料理が出るとスタンプが 1 個たまります', '進度會自動更新，關掉後也可以在菜單上方看到。': '状況は自動で更新されます。メニューの上でも確認できます。',
-    '上次點的': '前回のご注文', '再點一次': 'もう一度注文', '不再顯示': '表示しない', '{n} 今天沒有，沒有放進來': '本日はないため入れていません：{n}',
+    '上次點的': '前回のご注文', '再點一次': 'もう一度注文', '不再顯示': '表示しない', '{n} 今天沒有，沒有放進來': '本日はないため入れていません：{n}', '{n} 只剩 {k} 份，已經幫你減少': '{n} は残り {k} 点のため数を減らしました',
     '繼續點餐': '追加で注文', '請先選{g}': '{g}を選んでください', '「{o}」今天賣完了，請改選': '「{o}」は本日完売です', '已加入購物車': '追加しました', '已加入 {n}': '{n}を追加しました',
     '價格為新台幣，菜名翻譯僅供參考。': '価格は台湾ドルです。翻訳は参考です。', '店員確認後才會開始做': '店員の確認後に調理します', '網路好像斷了，請確認連線後再按一次': 'ネットに接続されていません。接続を確認してもう一度お試しください。', '先到櫃台付款，付款後才開始做': '先にレジでお支払い、お支払い後に調理します', '店員確認後，廚房才會開始做。': '店員が確認してから調理を始めます。', '請到櫃台付款並報單號 {no}，付款後廚房才會開始做。': 'レジで番号 {no} をお伝えしてお支払いください。お支払い後に調理を始めます。', '等店員確認': '店員の確認待ち', '請到櫃台付款，付款後開始做': 'レジでお支払いください。お支払い後に調理します'
   }
@@ -579,16 +579,17 @@ function renderAgain() {
   el.innerHTML = ok ? `<div class="mine again"><div class="mh"><b>${T('上次點的')}</b><button class="x" data-noagain aria-label="${T('不再顯示')}">×</button></div><p>${l.L.map(x => { const m = B(x.id); return m && !isOut(m) ? `${esc(TX(m.n))}${x.o ? `（${esc(x.o.split('、').map(TX).join(LANG === 'en' ? ', ' : '、'))}）` : ''} ×${+x.q || 1}` : `<s>${esc(TX(m ? m.n : x.n))}</s>`; }).join('、')}</p><button class="btn sm" data-again>${T('再點一次')}</button></div>` : '';
 }
 function orderAgain() {
-  const miss = [];
+  const miss = [], want = {}, got = {};
   (S.last?.L || []).forEach(x => {
     const m = B(x.id); if (!m || isOut(m)) return miss.push(TX(m ? m.n : x.n));
     /* 照現在的菜單放：選項沒了或賣完的不帶，必選的讓客人重選 */
     const ch = Object.fromEntries(gsOf(m).map(g => { const v = x.ch?.[g.id], good = n => g.o.some(o => o.n === n && !oOut(o)); return [g.id, g.m ? (Array.isArray(v) ? v : []).filter(n => good(n) || (miss.push(TX(n)), false)) : good(v) ? v : (v && miss.push(TX(v)), null)]; }));
-    const k = leftOf(m.id), n = Math.min(Math.max(1, Math.round(+x.q) || 1), 99, k === null ? 99 : k - inCartQ(m.id)); if (n < 1) return miss.push(TX(m.n));
+    const k = leftOf(m.id), w = Math.min(99, Math.max(1, Math.round(+x.q) || 1)), n = Math.min(w, k === null ? 99 : k - inCartQ(m.id)); want[m.id] = (want[m.id] || 0) + w; if (n < 1) return; got[m.id] = (got[m.id] || 0) + n;
     S.cart.push({ id: m.id, ch, q: n, nt: String(x.nt || '').slice(0, 30) });
   });
   saveC(); renderMenu(); renderCart(); if (S.cart.length && !wide()) show('#cart');
-  toast(miss.length ? T('{n} 今天沒有，沒有放進來', { n: [...new Set(miss)].join('、') }) : T('已加入購物車'));
+  const less = Object.keys(want).filter(i => (got[i] || 0) < want[i]).map(i => T('{n} 只剩 {k} 份，已經幫你減少', { n: TX(B(i).n), k: got[i] || 0 }));
+  toast([...(miss.length ? [T('{n} 今天沒有，沒有放進來', { n: [...new Set(miss)].join('、') })] : []), ...less].join(LANG === 'en' ? '. ' : '。') || T('已加入購物車'));
 }
 function renderMine() {
   if (POS) { $('#mine').innerHTML = ''; return; }
@@ -916,10 +917,10 @@ const loZero = () => loStr().split(',').filter(x => x.endsWith(':0')).join(); le
 let SYT = 0, SYN = null, SYB = false;
 function syncSold(ms = 1500) { clearTimeout(SYT); SYT = setTimeout(syncSoldNow, ms); }
 async function syncSoldNow() {
-  const l = LIM(); if (!l || !OWNV || VIEW === 'board' || !ORDREADY || SYB || netOff()) return; const ids = Object.keys(l.q).filter(i => l.q[i] >= 0); if (!ids.length) return;
+  const l = LIM(); if (!l || !OWNV || VIEW === 'board' || !ORDREADY || SYB || netOff()) return; const ids = Object.keys(l.q).filter(i => l.q[i] >= 0), roll = l.c !== tzDay(new Date(nowS())); if (!ids.length && !roll) return; /* 只標過售完也要換日 */
   SYB = true; const ref = db.doc(`stores/${SID}/counters/${l.c}`);
   try {
-    if (l.c !== tzDay(new Date(nowS()))) return await rollLim(l);
+    if (roll) return await rollLim(l);
     await db.runTransaction(async tx => {
       const c = await tx.get(ref); if (!c.exists) return; const n = c.data().n || 0, mx = ORD.filter(o => o.day === l.c).reduce((a, o) => Math.max(a, +o.no.slice(1) || 0), 0);
       if (mx < n && !(SYN && SYN.n === n && Date.now() - SYN.t > 5000)) { if (!SYN || SYN.n !== n) SYN = { n, t: Date.now() }; syncSold(6000); return; }
@@ -939,7 +940,7 @@ async function setLeft(id, v, quiet) {
   const m = limItem(id); if (!m) return; if (!ORDREADY) return toast('訂單還在讀取，請等一下再按');
   const day = sday(), c = tzDay(new Date(nowS())), old = LIM(), was = old && id in old.q ? (old.q[id] < 0 ? -1 : leftOf(id)) : null;
   const L = old ? clone({ q: old.q, l: old.l }) : { q: {}, l: {} };
-  if (old && old.c !== c) return syncSoldNow().then(() => toast('剛過午夜，正在把份數帶到新的一天，請再按一次'));
+  if (old && old.c !== c) return syncSoldNow().then(() => LIM()?.c === c ? setLeft(id, v, quiet) : toast('剛過午夜，正在把份數帶到新的一天，請再按一次')); /* 換好日就接著做，不用再按 */
   Object.keys(L.q).forEach(k => { if (!limItem(k)) { delete L.q[k]; delete L.l[k]; } });
   if (v === null) { delete L.q[id]; delete L.l[id]; } else { v = Math.max(-1, Math.min(999, Math.round(v))); L.q[id] = v < 0 ? -1 : v + soldQ(id, c); L.l[id] = Math.max(0, v); }
   /* 其他限量的菜也把「設定當下剩幾份」更新成現在的數字，客人才不會看到舊的 */
@@ -1241,7 +1242,7 @@ async function savePic(id, u) {
 }
 function dropPic(id) { const at = Object.keys(PICDOCS).find(k => id in PICDOCS[k]); return at ? db.doc(`stores/${SID}/pics/${at}`).update({ [id]: FV.delete() }).then(() => db.doc('stores/' + SID).update({ picV: FV.increment(1) }).catch(e => console.error(e))) : Promise.resolve(); }
 let dirty = 0;
-function menuChanged() { obMark('menu'); GR = Object.fromEntries(STORE.groups.map(g => [g.id, g])); if (mTyped) menuLater(); else { menuLate = false; renderMenuAdmin(); } clearTimeout(mt); dirty++; mt = setTimeout(menuPush, 500); }
+function menuChanged() { obMark('menu'); GR = Object.fromEntries(STORE.groups.map(g => [g.id, g])); if (mTyped) menuLater(); else { menuLate = false; renderMenuAdmin(); } setTimeout(renderStock, 0); /* 份數清單的名字也要跟著 */ clearTimeout(mt); dirty++; mt = setTimeout(menuPush, 500); }
 
 /* 報表：每天結算成一份「日結」(stores/{店}/days/{日期})，報表只讀日結，不再每次讀 30 天全部訂單 */
 let DAYS = null, CLOSES = {};
@@ -1690,7 +1691,7 @@ function bindOwner() {
     const t = e.target.closest('button,a'); if (!t) return; const ds = t.dataset;
     if (ds.stkoff) return outSet(B(ds.stkoff), true);
     if (ds.stkon) return outSet(B(ds.stkon), false);
-    if (ds.optk) { const r = optRow(ds.optk); if (!r) return renderStock(); return optSet(r.g.id, r.o, !oOut(r.o)); }
+    if (ds.optk) { const r = optRow(ds.optk); if (!r) return renderStock(); return optSet(r.g.id, r.o, t.getAttribute('aria-pressed') !== 'true'); /* 照他看到的畫面做：別台剛標過也不會反過來 */ }
     if (ds.fok) { delete FAILM[ds.fok]; return renderOwner(); }
     if (ds.krec) { const o = O(ds.krec); if (!o || o.st !== 2) return; return change(ds.krec, x => x.st = 1, `${noT(o)} 叫回「${ST[1]}」`); }
     if (ds.kack) { delete KGONE[ds.kack]; KCHG.delete(ds.kack); return renderKds(); }
@@ -1804,7 +1805,7 @@ function bindOwner() {
     }
     if (ds.cf) { const c = STORE.cats.find(x => x.id === ds.cid); const v = t.value.trim().slice(0, 20); if (!c) return; if (!v) { t.value = c.n; return; } t.value = v; return editMenu(() => { c.n = v; }, `分類改名為 ${v}`); }
     if (ds.gf) { const g = GR[ds.gid]; if (!g) return; if (ds.gf === 'm') return editMenu(() => { g.m = t.checked ? 1 : 0; }, `「${g.n}」改成${t.checked ? '可多選' : '單選'}`); if (ds.gf === 'd') return editMenu(() => { if (t.checked) g.d = 1; else delete g.d; }, `「${g.n}」${t.checked ? '會預設選第一個' : '改成客人一定要自己選'}`); const v = t.value.trim().slice(0, 20); if (!v) { t.value = g.n; return; } t.value = v; return editMenu(() => { g.n = v; }, `選項改名為 ${v}`); }
-    if (ds.of) { const g = GR[ds.gid], o = optAt(g, ds.oi, ds.on); if (!o) { toast('這個選項剛剛被別台改過，畫面已更新，請再改一次'); return renderMenuAdmin(); } if (ds.of === 'x') { const on = t.checked; t.checked = oOut(o); return optSet(ds.gid, o, on); } if (ds.of === 'p') { const v = Math.round(+t.value); if (!(v >= 0)) { t.value = o.p; return; } t.value = v; return editMenu(() => { o.p = v; }, `${o.n} 加價改成 $${v}`); } const v = t.value.trim().slice(0, 20); if (!v) { t.value = o.n; return; } t.value = v; t.closest('.gorow').querySelectorAll('[data-on]').forEach(x => { x.dataset.on = v; }); return editMenu(() => { o.n = v; }, `選項改成 ${v}`); }
+    if (ds.of) { const g = GR[ds.gid], o = optAt(g, ds.oi, ds.on); if (!o) { toast('這個選項剛剛被別台改過，畫面已更新，請再改一次'); return renderMenuAdmin(); } if (ds.of === 'x') { const on = t.checked; t.checked = oOut(o); return optSet(ds.gid, o, on); } if (ds.of === 'p') { const v = Math.round(+t.value); if (!(v >= 0)) { t.value = o.p; return; } t.value = v; return editMenu(() => { o.p = v; }, `${o.n} 加價改成 $${v}`); } const v = t.value.trim().slice(0, 20); if (!v) { t.value = o.n; return; } t.value = v; t.closest('.gorow').querySelectorAll('[data-on]').forEach(x => { x.dataset.on = v; }); return editMenu(() => { if (oOut(o)) o.x = sday(); /* 售完是用名字記的，改名時一起帶過去 */ o.n = v; }, `選項改成 ${v}`); }
     if (ds.mg) { const [id, gid] = ds.mg.split('|'), m = STORE.menu.find(x => x.id === id); if (!m) return; return editMenu(() => { m.gs = t.checked ? [...new Set([...(m.gs || []), gid])].filter(x => GR[x]) : (m.gs || []).filter(x => x !== gid); m.gs.sort((a, b) => STORE.groups.findIndex(g => g.id === a) - STORE.groups.findIndex(g => g.id === b)); }, null); }
     if (!ds.mf) return;
     const m = STORE.menu.find(x => x.id === ds.id); if (!m) return;

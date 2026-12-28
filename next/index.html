@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffc93c">
 <link rel="icon" href="data:,">
 <title>線上點餐</title>
-<link rel="stylesheet" href="style.css?v=2268e98d">
+<link rel="stylesheet" href="style.css?v=e5b01112">
 </head>
 <body>
 <button id="sndtip" hidden>🔔 點這裡開啟新訂單提醒聲（手機瀏覽器要先點一下才會響）</button>
@@ -126,7 +126,7 @@
       <li><b>外帶資料</b>：取餐人的稱呼和手機號碼，用來在取餐時確認身分。手機號碼的後三碼會當作取餐號碼，顯示在店內的叫號螢幕上，不會顯示稱呼和完整號碼。</li>
       <li><b>集點資料</b>（只有你在結帳時勾選「我要集點」才會記錄）：由手機號碼轉換而成的代碼、點數、最後集點時間。資料庫裡不會存你的手機號碼本身。</li>
       <li><b>店家帳號</b>：店主用來登入後台的 Google 帳號電子郵件。</li>
-      <li><b>只存在你手機上的資料</b>：購物車內容、最近幾張訂單的編號、你填過的稱呼與電話，存在你自己瀏覽器裡，方便下次點餐和查看進度，不會上傳。</li>
+      <li><b>只存在你手機上的資料</b>：購物車內容、最近幾張訂單的編號、上次點了什麼、你填過的稱呼與電話，存在你自己瀏覽器裡，方便下次點餐和查看進度，不會上傳。</li>
     </ul>
     <h3>二、使用目的</h3>
     <p>處理與製作你的訂單、通知取餐、計算集點點數，以及讓店家看營業統計（例如每天營業額、熱銷品項，只用彙總數字）。我們不會把你的資料拿來發廣告，也不會出售或提供給與訂單無關的第三方。</p>
@@ -348,6 +348,6 @@
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=2268e98d"></script>
+<script src="app.js?v=e5b01112"></script>
 </body>
 </html>
