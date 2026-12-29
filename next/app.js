@@ -57,6 +57,25 @@ function leftOf(id) {
   if (LO && LO.d === l.d && LO.at > (+l.t || 0) && id in LO.m) return Math.max(0, LO.m[id]);
   return l.l && Number.isFinite(+l.l[id]) ? Math.max(0, +l.l[id]) : null;
 }
+/* 牛肉、豬肉產地：食藥署規定餐廳要標（屠宰的國家）。存在每道菜的 beef、pork；填「無」表示確定沒有 */
+const MEAT = [['beef', '牛肉'], ['pork', '豬肉']];
+const NOMEAT = /^(無|沒有|没有|-)$/;
+const orgOf = (m, k) => { const v = typeof m[k] === 'string' ? m[k].trim() : ''; return NOMEAT.test(v) ? '' : v; };
+const CTRY = {
+  en: { '台灣': 'Taiwan', '臺灣': 'Taiwan', '澳洲': 'Australia', '美國': 'USA', '紐西蘭': 'New Zealand', '加拿大': 'Canada', '日本': 'Japan', '丹麥': 'Denmark', '西班牙': 'Spain', '荷蘭': 'Netherlands', '匈牙利': 'Hungary', '法國': 'France', '英國': 'UK', '芬蘭': 'Finland', '瑞典': 'Sweden', '巴拉圭': 'Paraguay', '尼加拉瓜': 'Nicaragua', '巴拿馬': 'Panama', '哥斯大黎加': 'Costa Rica', '宏都拉斯': 'Honduras', '豬油': 'lard', '、': ', ', '：': ': ', '（': ' (', '）': ')' },
+  ja: { '台灣': '台湾', '臺灣': '台湾', '澳洲': 'オーストラリア', '美國': 'アメリカ', '紐西蘭': 'ニュージーランド', '加拿大': 'カナダ', '丹麥': 'デンマーク', '西班牙': 'スペイン', '荷蘭': 'オランダ', '匈牙利': 'ハンガリー', '法國': 'フランス', '英國': 'イギリス', '芬蘭': 'フィンランド', '瑞典': 'スウェーデン', '巴拉圭': 'パラグアイ', '尼加拉瓜': 'ニカラグア', '巴拿馬': 'パナマ', '哥斯大黎加': 'コスタリカ', '宏都拉斯': 'ホンジュラス', '豬油': 'ラード' }
+};
+const ORGW = { zh: ['牛肉產地', '豬肉產地', '（每道菜都有寫）'], en: ['Beef origin', 'Pork origin', ' (shown on each dish)'], ja: ['牛肉の原産地', '豚肉の原産地', '（各料理に表示）'] };
+const orgT = (s, l) => Object.entries(CTRY[l] || {}).reduce((a, [k, v]) => a.split(k).join(v), s);
+const orgSrc = i => [...new Set(STORE.menu.map(m => orgOf(m, MEAT[i][0])).filter(Boolean))];
+const orgTag = (m, i, l) => `${ORGW[l][i]}${l === 'en' ? ': ' : '：'}${orgT(orgOf(m, MEAT[i][0]), l)}`;
+/* 整家店的產地；不只一種來源時，每道菜旁邊也要寫 */
+const orgAll = l => MEAT.map((_, i) => { const s = orgSrc(i); return s.length ? `${ORGW[l][i]}${l === 'en' ? ': ' : '：'}${s.map(x => orgT(x, l)).join(l === 'en' ? ', ' : '、')}${s.length > 1 ? ORGW[l][2] : ''}` : ''; }).filter(Boolean);
+const orgLines = (m, l, all) => MEAT.map((_, i) => i).filter(i => orgOf(m, MEAT[i][0]) && (all || orgSrc(i).length > 1)).map(i => orgTag(m, i, l));
+/* 從菜名、介紹和選項猜有沒有牛肉、豬肉，只用來提醒店家，不會自己填 */
+const BEEFY = /牛(?!奶|乳|蒡|油|軋|肝菌|番茄|蕃茄|角|仔褲)/, PORKY = /豬|排骨|[滷魯]肉|肉[燥絲圓羹鬆粽包丸]|貢丸|香腸|五花|叉燒|[控焢爌]肉|培根|火腿|水餃|鍋貼|[餛餫]飩|獅子頭|大腸|里肌|松阪|小籠包|湯包|燒賣|炸醬|臘肉|[刈割]包/;
+const orgGuess = (m, k) => { const n = m.n + '', all = [n, m.d || '', ...gsOf(m).flatMap(g => g.o.map(o => o.n))].join(' '); if (/素|植物肉|未來肉/.test(n)) return false; if (k === 'beef') return BEEFY.test(all.replace(/蝸牛/g, '')); return PORKY.test(/豬/.test(n) ? n : all.split(' ').map(x => /[雞牛羊鴨魚]/.test(x) && !/豬|貢丸/.test(x) ? '' : x).join(' ')); };
+const orgMiss = k => STORE.menu.filter(m => !String(m[k] || '').trim() && orgGuess(m, k));
 const flagOut = m => !!m.out && (!m.outD || m.outD === sday());
 const isOut = m => flagOut(m) || leftOf(m.id) === 0;
 /* 選項今天售完有兩個地方：o.x（舊的，存在菜單裡，只有老闆能改）和 lim.q['opt-代碼']＝-1（店員也能改） */
@@ -476,10 +495,11 @@ function renderMenu() {
   $('#cats').innerHTML = (hot.length ? `<a href="#c-hot" data-k="hot">${T('熱銷')}</a>` : '') + CS.map((c, i) => STORE.menu.some(m => inCat(m, c)) ? `<a href="#c-${i}" data-k="${i}">${esc(TX(c.n))}</a>` : '').join('');
   const inCart = {}; S.cart.forEach(l => inCart[l.id] = (inCart[l.id] || 0) + l.q);
   const ql = q.toLowerCase(), hit = m => !q || [m.n, m.d, TX(m.n), TX(m.d)].join(' ').toLowerCase().includes(ql);
-  const card = m => `<button class="item" data-id="${esc(m.id)}"${isOut(m) ? ' disabled' : ''}><span><b>${esc(TX(m.n))}</b>${m.tag ? `<i class="tag">${esc(TX(m.tag))}</i>` : ''}${LANG !== 'zh' && TX(m.n) !== m.n ? `<small class="zh">${esc(m.n)}</small>` : ''}<small>${esc(TX(m.d))}</small><span class="pr">$${+m.p || 0}${isOut(m) ? ' · ' + T('今日售完') : leftOf(m.id) !== null && (POS || leftOf(m.id) <= 5) ? `<i class="left">${T('剩 {n} 份', { n: leftOf(m.id) })}</i>` : ''}</span></span><span>${pic(m)}</span>${inCart[m.id] ? `<span class="badge">${inCart[m.id]}</span>` : ''}</button>`;
+  const card = m => `<button class="item" data-id="${esc(m.id)}"${isOut(m) ? ' disabled' : ''}><span><b>${esc(TX(m.n))}</b>${m.tag ? `<i class="tag">${esc(TX(m.tag))}</i>` : ''}${LANG !== 'zh' && TX(m.n) !== m.n ? `<small class="zh">${esc(m.n)}</small>` : ''}<small>${esc(TX(m.d))}</small>${orgLines(m, LANG).map(x => `<small class="og">${esc(x)}</small>`).join('')}<span class="pr">$${+m.p || 0}${isOut(m) ? ' · ' + T('今日售完') : leftOf(m.id) !== null && (POS || leftOf(m.id) <= 5) ? `<i class="left">${T('剩 {n} 份', { n: leftOf(m.id) })}</i>` : ''}</span></span><span>${pic(m)}</span>${inCart[m.id] ? `<span class="badge">${inCart[m.id]}</span>` : ''}</button>`;
   const html = CS.map((c, i) => { const items = STORE.menu.filter(m => inCat(m, c) && hit(m)); if (!items.length) return ''; return `<section class="cat" id="c-${i}" data-k="${i}"><h2>${esc(TX(c.n))}</h2><div class="grid">${items.map(card).join('')}</div></section>`; }).join('');
   const hotH = hot.length ? `<section class="cat" id="c-hot" data-k="hot"><h2>${T('本店熱銷')}<span class="hotnote">${T('近 30 天實際銷量')}</span></h2><div class="hotrow">${hot.map((x, i) => `<button class="item hotc" data-id="${esc(x.m.id)}"><span class="rank">${i + 1}</span>${pic(x.m)}<b>${esc(TX(x.m.n))}</b><small>${T('賣出 {q} 份', { q: x.q })}</small><span class="pr">$${+x.m.p || 0}${leftOf(x.m.id) !== null && leftOf(x.m.id) <= 5 ? `<i class="left">${T('剩 {n} 份', { n: leftOf(x.m.id) })}</i>` : ''}</span></button>`).join('')}</div></section>` : '';
-  $('#menu').innerHTML = (hotH + html) || (q ? `<p class="none">${T('找不到「{q}」，換個關鍵字試試。', { q: esc(q) })}</p>` : `<p class="none">${T('店家還沒有放菜單。')}</p>`);
+  const org = q ? [] : orgAll(LANG);
+  $('#menu').innerHTML = (hotH + html && (org.length ? `<p class="orgl">${org.map(x => `<span>${esc(x)}</span>`).join('')}</p>` : '') + hotH + html) || (q ? `<p class="none">${T('找不到「{q}」，換個關鍵字試試。', { q: esc(q) })}</p>` : `<p class="none">${T('店家還沒有放菜單。')}</p>`);
   spy();
 }
 let io = null;
@@ -540,7 +560,7 @@ function openItem(id, at = -1, up = 0) {
 function drawItem() {
   const m = B(D.id), gs = gsOf(m);
   $('#opt').innerHTML = `<div class="sh" style="justify-content:flex-end"><button class="x" data-close aria-label="${T('關閉')}">×</button></div>
-    <div class="ohead"><div><h2 style="font-size:26px;font-weight:900">${esc(TX(m.n))}</h2>${LANG !== 'zh' && TX(m.n) !== m.n ? `<p>${esc(m.n)}</p>` : ''}<p>${esc(TX(m.d))}</p><p style="color:var(--ink);font-weight:700">$${+m.p || 0}</p></div>${pic(m)}</div>
+    <div class="ohead"><div><h2 style="font-size:26px;font-weight:900">${esc(TX(m.n))}</h2>${LANG !== 'zh' && TX(m.n) !== m.n ? `<p>${esc(m.n)}</p>` : ''}<p>${esc(TX(m.d))}</p>${orgLines(m, LANG, 1).map(x => `<p class="og">${esc(x)}</p>`).join('')}<p style="color:var(--ink);font-weight:700">$${+m.p || 0}</p></div>${pic(m)}</div>
     ${gs.map((g, gi) => { const need = !g.m && D.tried && !g.o.some(o => o.n === D.ch[g.id]); return `<div class="grp"><h3>${esc(TX(g.n))}<small${need ? ' class="need"' : ''}>${g.m ? T('可多選') : need ? T('請選一項') : T('必選一項')}</small></h3><div class="chips">${g.o.map((o, oi) => { const v = D.ch[g.id], on = g.m ? (Array.isArray(v) && v.includes(o.n)) : v === o.n; return `<button class="chip" data-g="${gi}" data-v="${oi}" aria-pressed="${on}"${oOut(o) && !on ? ' disabled' : ''}>${esc(TX(o.n))}${oOut(o) ? `<small>${T('售完')}</small>` : o.p ? `<small>+$${o.p}</small>` : ''}</button>`; }).join('')}</div></div>`; }).join('')}
     <div class="grp"><label for="inote">${T('單品備註')}</label><input id="inote" maxlength="30" placeholder="${T('例如 湯分開裝')}" value="${esc(D.nt)}"></div>
     <div class="foot"><div class="step"><button data-dq="-1" aria-label="${T('減少')}">−</button><b>${D.q}</b><button data-dq="1" aria-label="${T('增加')}">+</button></div>
@@ -1110,8 +1130,23 @@ function drawMenuAdmin() {
       <div class="mx"><span class="thumb">${pic(m)}</span><button class="ib" data-mmove="${id}|-1" aria-label="${esc(m.n)} 往前移"${L[0] === m ? ' disabled' : ''}>↑</button><button class="ib" data-mmove="${id}|1" aria-label="${esc(m.n)} 往後移"${L[L.length - 1] === m ? ' disabled' : ''}>↓</button><button class="btn ghost sm" data-mpic="${id}">${ph ? '換照片' : '加照片'}</button>${ph ? `<button class="lnk red" data-mpicdel="${id}">移除照片</button>` : ''}<select data-mf="c" data-id="${id}" aria-label="${esc(m.n)} 分類">${STORE.cats.map(x => `<option value="${x.id}"${x.id === m.c ? ' selected' : ''}>${esc(x.n)}</option>`).join('')}</select><button class="btn ghost sm" data-mopt="${id}" aria-expanded="${openOpt === m.id}">選項：${gs.length ? esc(gs.map(g => g.n).join('、')) : '無'}</button></div>
       ${openOpt === m.id ? `<div class="mopts">${STORE.groups.map(g => `<label class="sw"><input type="checkbox" data-mg="${id}|${g.id}"${(m.gs || []).includes(g.id) ? ' checked' : ''}>${esc(g.n)} <span class="sample">${esc(g.o.map(o => o.n).join('/'))}</span></label>`).join('') || '<span class="sample">先在上面「客人要選的項目」建立選項</span>'}</div>` : ''}</div>`; }).join('')}</div>`;
   }).join('') || '<p class="none">還沒有菜色，從上面新增第一道。</p>';
-  renderI18n();
+  renderI18n(); renderOrg();
 }
+function renderOrg() {
+  const el = $('#orglist'); if (!el) return;
+  const n = new Set(MEAT.flatMap(([k]) => orgMiss(k).map(m => m.id))).size, done = STORE.menu.filter(m => MEAT.some(([k]) => orgOf(m, k))).length, s = $('#orgSum');
+  s.textContent = n ? `還有 ${n} 道沒填` : done ? `已填 ${done} 道` : ''; s.classList.toggle('warn', !!n);
+  el.innerHTML = STORE.menu.length ? `<div class="orow th"><span>菜名</span><span>牛肉產地</span><span>豬肉產地</span></div>` + catsOf().flatMap(c => STORE.menu.filter(m => inCat(m, c))).map(m => `<div class="orow"><span>${esc(m.n)}</span>${MEAT.map(([k, w]) => { const v = String(m[k] || ''), g = !v.trim() && orgGuess(m, k); return `<input data-mf="${k}" data-id="${esc(m.id)}" maxlength="30" value="${esc(v)}"${g ? ' class="need" placeholder="看起來有"' : ''} aria-label="${esc(m.n)} ${w}產地">`; }).join('')}</div>`).join('') : '<p class="sample">還沒有菜色。</p>';
+}
+/* 一次填好：已經填過的，加上看起來有但還沒填的；寫「無」的不動 */
+function orgFill(k) {
+  const w = MEAT.find(x => x[0] === k)[1], inp = $('#org-' + k), v = orgClean(inp.value); if (!v || NOMEAT.test(v)) { toast(`請先填${w}是哪個國家的，例如 台灣`); return inp.focus(); }
+  const miss = orgMiss(k), was = STORE.menu.filter(m => orgOf(m, k)), diff = new Set(was.map(m => orgOf(m, k))).size > 1, L = diff ? miss : [...was.filter(m => orgOf(m, k) !== v), ...miss]; /* 已經分開填不同產地的，不要蓋掉 */
+  if (!L.length) return toast(diff ? `每道菜的${w}產地不一樣，請在下面一道一道改` : was.length ? `${w}都已經是「${v}」` : `沒有看到有${w}的菜，請在下面自己填`);
+  const names = L.map(m => m.n); editMenu(() => { L.forEach(m => { m[k] = v; }); }, `${w}產地填了 ${L.length} 道：${names.slice(0, 3).join('、')}${names.length > 3 ? '…' : ''}`); inp.value = '';
+  toast('已填好，請往下檢查一遍');
+}
+const orgClean = s => String(s || '').trim().replace(/^[牛豬]肉(產地)?[：:]\s*/, '').slice(0, 30);
 /* 改過還沒按儲存的格子先記著：別台設份數、暫停接單時，不要把剛打的字蓋回舊的 */
 const SETD = new Map(); let setN = 0;
 const SETMSG = '有改過的地方還沒儲存';
@@ -1140,7 +1175,7 @@ function renderQr() {
 }
 /* 紙本菜單：給不方便用手機的客人，也當網路斷掉時的備用。kind：list 看的菜單、slip 劃單（客人自己寫份數） */
 const PMW = { en: { t: 'Table', note: 'Notes', pick: 'choose one', any: 'optional', dine: 'Dine in', take: 'Takeout' }, ja: { t: 'テーブル', note: '備考', pick: '1つ選択', any: '自由選択', dine: '店内', take: '持ち帰り' } };
-const pmPrices = () => { const o = {}; STORE.menu.forEach(m => { o['m' + m.id] = [m.n, +m.p || 0, gsOf(m).map(g => g.id).sort().join()]; }); STORE.groups.forEach(g => { if (STORE.menu.some(m => m.gs.includes(g.id))) g.o.forEach(x => { o['o' + g.id + '|' + x.n] = [x.n, +x.p || 0]; }); }); return o; };
+const pmPrices = () => { const o = {}; STORE.menu.forEach(m => { o['m' + m.id] = [m.n, +m.p || 0, gsOf(m).map(g => g.id).sort().join(), MEAT.map(([k]) => orgOf(m, k)).join('|')]; }); STORE.groups.forEach(g => { if (STORE.menu.some(m => m.gs.includes(g.id))) g.o.forEach(x => { o['o' + g.id + '|' + x.n] = [x.n, +x.p || 0]; }); }); return o; };
 function menuPaper(kind, lang) {
   const slip = kind === 'slip', W = PMW[lang], st = STORE.i18n?.[lang] || {}, tr = s => { const v = !W || !s ? '' : (st[s] || '').trim() || MD[lang][s] || ''; return v && v !== s ? v : ''; };
   const two = (s, x) => `${esc(s)}${x ? ` <i>${esc(x)}</i>` : ''}`, w = (s, k) => two(s, W && W[k]);
@@ -1148,18 +1183,19 @@ function menuPaper(kind, lang) {
   const cats = catsOf().map(c => {
     const L = STORE.menu.filter(m => inCat(m, c)); if (!L.length) return '';
     const key = m => gsOf(m).map(g => g.id).join(), same = !slip && L.length > 1 && key(L[0]) && L.every(m => key(m) === key(L[0])); /* 整區的選項都一樣時，只在最上面印一次 */
-    return `<section class="pmcat"><div class="pmt"><h2>${two(c.n, tr(c.n))}</h2>${same ? gsOf(L[0]).map(opts).join('') : ''}</div>${L.map(m => `<div class="pmi"><div class="pmr"><span class="pmn">${esc(m.n)}</span><em></em><b>$${+m.p || 0}</b>${slip ? '<u></u>' : ''}</div>${tr(m.n) ? `<div class="pmx">${esc(tr(m.n))}</div>` : ''}${!slip && m.d ? `<p>${two(m.d, tr(m.d))}</p>` : ''}${same ? '' : gsOf(m).map(opts).join('')}</div>`).join('')}</section>`;
+    return `<section class="pmcat"><div class="pmt"><h2>${two(c.n, tr(c.n))}</h2>${same ? gsOf(L[0]).map(opts).join('') : ''}</div>${L.map(m => `<div class="pmi"><div class="pmr"><span class="pmn">${esc(m.n)}</span><em></em><b>$${+m.p || 0}</b>${slip ? '<u></u>' : ''}</div>${tr(m.n) ? `<div class="pmx">${esc(tr(m.n))}</div>` : ''}${orgLines(m, 'zh').map(x => `<div class="pmg">${esc(x)}</div>`).join('')}${W ? orgLines(m, lang).map(x => `<div class="pmx">${esc(x)}</div>`).join('') : ''}${!slip && m.d ? `<p>${two(m.d, tr(m.d))}</p>` : ''}${same ? '' : gsOf(m).map(opts).join('')}</div>`).join('')}</section>`;
   }).join('');
   const how = W ? esc({ en: 'Write the quantity in the box, tick your options, then hand this to our staff.', ja: '枠に数量を書き、オプションに印を付けて店員にお渡しください。' }[lang]) + '<br>' : '';
   const head = slip ? `<div class="pmf"><span>${w('桌號', 't')}<u></u></span><span>□ ${w('內用', 'dine')}</span><span>□ ${w('外帶', 'take')}</span></div><p>${how}在格子裡寫份數、勾選口味，再交給店員。同一道菜要不同口味，請寫在備註。</p>` : `<p>${[hoursTxt(), STORE.tel, STORE.addr].filter(Boolean).map(esc).join('・')}</p>`;
-  return `<div class="pmhd"><h1>${esc(STORE.name)}</h1>${head}</div><div class="pmb">${cats}</div>${slip ? `<div class="pmz"><span>${w('備註', 'note')}</span><span class="pmf"><span>${w('桌號', 't')}<u></u></span></span></div>` : ''}<div class="pmft">${slip ? '' : '不用手機也可以點，直接跟店員說就好。'}價格為新台幣，${tzDay().replace(/-/g, '/')} 印。</div>`;
+  const org = l => orgAll(l).map(esc).join('　'), orgH = orgAll('zh').length ? `<div class="pmg">${org('zh')}</div>${W ? `<div class="pmx">${org(lang)}</div>` : ''}` : '';
+  return `<div class="pmhd"><h1>${esc(STORE.name)}</h1>${head}${orgH}</div><div class="pmb">${cats}</div>${slip ? `<div class="pmz"><span>${w('備註', 'note')}</span><span class="pmf"><span>${w('桌號', 't')}<u></u></span></span></div>` : ''}<div class="pmft">${slip ? '' : '不用手機也可以點，直接跟店員說就好。'}價格為新台幣，${tzDay().replace(/-/g, '/')} 印。</div>`;
 }
 const pmSaved = () => { try { return JSON.parse(localStorage.getItem('dd-pm-' + SID)); } catch (e) { return null; } };
 /* 印完之後又改菜單，紙上的價錢就跟系統不一樣了：在同一台裝置上提醒重印 */
 function renderPaper() {
-  const el = $('#pmHint'); if (!el) return; const s = pmSaved(); if (!s || !s.p) { el.hidden = true; return; }
+  const el = $('#pmHint'); if (!el) return; const om = new Set(MEAT.flatMap(([k]) => orgMiss(k).map(m => m.id))).size; $('#pmOrg').hidden = !om; $('#pmOrg').textContent = `有 ${om} 道菜看起來有牛肉或豬肉，還沒填產地。請先到「菜單」分頁的「牛肉、豬肉產地」填好再印。`; const s = pmSaved(); if (!s || !s.p) { el.hidden = true; return; }
   const a = s.p, b = pmPrices(), L = [], day = String(s.d).replace(/-/g, '/');
-  Object.keys(b).forEach(k => { if (!a[k]) L.push(`新增 ${b[k][0]}`); else if (a[k][1] !== b[k][1]) L.push(`${b[k][0]} $${a[k][1]} → $${b[k][1]}`); else if (a[k][0] !== b[k][0]) L.push(`${a[k][0]} 改名 ${b[k][0]}`); else if (a[k][2] !== b[k][2]) L.push(`${b[k][0]} 的選項`); });
+  Object.keys(b).forEach(k => { if (!a[k]) L.push(`新增 ${b[k][0]}`); else if (a[k][1] !== b[k][1]) L.push(`${b[k][0]} $${a[k][1]} → $${b[k][1]}`); else if (a[k][0] !== b[k][0]) L.push(`${a[k][0]} 改名 ${b[k][0]}`); else if (a[k][2] !== b[k][2]) L.push(`${b[k][0]} 的選項`); else if (a[k][3] !== undefined && a[k][3] !== b[k][3]) L.push(`${b[k][0]} 的產地`); });
   Object.keys(a).forEach(k => { if (!b[k]) L.push(`拿掉 ${a[k][0]}`); });
   el.hidden = false; el.classList.toggle('warn', !!L.length);
   el.textContent = L.length ? `紙本菜單要重印：${day} 在這台印過之後，菜單有改（${L.slice(0, 4).join('、')}${L.length > 4 ? `，共 ${L.length} 處` : ''}）。舊的記得收起來，免得客人看到舊價錢。` : `上次在這台印：${day}，之後菜單沒有改過。`;
@@ -1683,7 +1719,7 @@ function applyImport(res, replace) {
     const ex = st.menu.find(m => m.c === c && m.n === it.n);
     if (ex) { ex.p = p; if (it.d) ex.d = it.d; if (gid && !(ex.gs || []).includes(gid)) ex.gs = [gid, ...(ex.gs || [])]; upd++; return; }
     if (st.menu.length >= 150) { skip++; return; }
-    const m = { id: 'i' + ts + i.toString(36), c, n: it.n, d: it.d, p, gs: gid ? [gid] : [] }, a = impArt(it.n); if (a) m.a = a;
+    const m = { id: 'i' + ts + i.toString(36), c, n: it.n, d: it.d, p, gs: gid ? [gid] : [] }, a = impArt(it.n); if (a) m.a = a; const old = replace && STORE.menu.find(x => x.n === it.n); if (old) MEAT.forEach(([k]) => { if (old[k]) m[k] = old[k]; });
     st.menu.push(m); add++;
   });
   if (replace) st.cats = st.cats.filter(c => st.menu.some(m => m.c === c.id));
@@ -1764,6 +1800,7 @@ function bindOwner() {
     if (t.id === 'acc') { const v = true; return db.doc('stores/' + SID).update({ accepting: v, pu: FV.delete() }).then(() => toast(v ? '已恢復接單' : '已暫停線上接單，客人那邊會看到提示；店員點餐照常可以用')).catch(() => toast('沒存到，請檢查網路')); }
     if (t.id === 'signout') return auth.signOut().then(() => location.reload());
     if (t.id === 'fs') { document.documentElement.requestFullscreen?.().catch(() => { }); return; }
+    if (ds.org) return orgFill(ds.org);
     if (ds.paper) return printPaper(ds.paper);
     if (t.id === 'printQr') { $('#qrprint').className = ''; $('#qrprint').innerHTML = $('#qrs').innerHTML; obMark('qr'); renderOb(); return window.print(); }
     if (ds.ob) { obMark(ds.ob); renderOb(); return toast('好，這項完成了'); }
@@ -1843,6 +1880,7 @@ function bindOwner() {
     const m = STORE.menu.find(x => x.id === ds.id); if (!m) return;
     const f = ds.mf;
     if (f === 'p') { const v = Math.round(+t.value); if (!(v >= 0)) { t.value = m.p; return; } t.value = v; return editMenu(() => { m.p = v; }, `${m.n} 改成 $${v}`); }
+    if (f === 'beef' || f === 'pork') { const v = orgClean(t.value); t.value = v; if (v === (m[f] || '')) return; return editMenu(() => { m[f] = v; }, `${m.n} 的${f === 'beef' ? '牛肉' : '豬肉'}產地${v ? '改成 ' + v : '清掉了'}`); }
     if (f === 'out') return outSet(m, t.checked);
     if (f === 'rec') return editMenu(() => { m[f] = t.checked ? 1 : 0; }, f === 'rec' ? `${m.n} ${t.checked ? '加入' : '移出'}加購推薦` : `${m.n} ${t.checked ? '標成售完' : '恢復供應'}`);
     if (f === 'c') return editMenu(() => { m.c = t.value; }, `${m.n} 移到「${STORE.cats.find(c => c.id === t.value)?.n || ''}」`);

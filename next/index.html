@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffc93c">
 <link rel="icon" href="data:,">
 <title>線上點餐</title>
-<link rel="stylesheet" href="style.css?v=4940dfee">
+<link rel="stylesheet" href="style.css?v=fa297375">
 </head>
 <body>
 <button id="sndtip" hidden>🔔 點這裡開啟新訂單提醒聲（手機瀏覽器要先點一下才會響）</button>
@@ -246,6 +246,13 @@
       <div id="catlist"></div>
       <div class="addrow"><input id="ncat" maxlength="20" placeholder="新分類，例如 套餐" aria-label="新分類名稱"><button class="btn ghost sm" id="ncatB">新增分類</button></div>
     </details>
+    <details class="box" id="orgbox"><summary>牛肉、豬肉產地<span class="sample" id="orgSum"></span></summary>
+      <p class="sample">規定餐廳賣的牛肉、豬肉要標產地（在哪個國家屠宰），沒標最少罰 3 萬元。在這裡填好，客人的菜單和印出來的紙本菜單都會標。貢丸、香腸、水餃和用豬油煮的菜，也要標豬肉產地。實際規定以食藥署公告為準。</p>
+      <div class="orgin"><label for="org-beef">牛肉來自</label><input id="org-beef" maxlength="30" placeholder="例如 澳洲"><button class="btn ghost sm" data-org="beef">填進有牛肉的菜</button></div>
+      <div class="orgin"><label for="org-pork">豬肉來自</label><input id="org-pork" maxlength="30" placeholder="例如 台灣"><button class="btn ghost sm" data-org="pork">填進有豬肉的菜</button></div>
+      <p class="sample">我們只看菜名、介紹和選項猜，會漏掉也會猜錯，請往下檢查一遍。沒有的寫「無」，就不會再提醒。每道菜產地不同，可以分開填。</p>
+      <div id="orglist"></div>
+    </details>
     <details class="box" id="i18nbox"><summary>外文菜單（English／日本語）</summary>
       <p class="sample">外國客人的手機會自動顯示英文或日文，客人也可以在菜單上方自己切換。格子裡的灰字是沒填時會用的內建翻譯；想改就直接打字，改完會自動存。送到廚房的單一律是中文。</p>
       <div id="i18nlist"></div>
@@ -281,7 +288,7 @@
   <div class="sec" id="sec-qr" data-tab="qr"><h2>桌號 QR 立牌</h2><p class="sample">每桌一張，客人掃了會自動帶入桌號。改了桌數會自動更新。建議用 A4 印出後護貝，或放進壓克力立牌。</p>
     <div class="tools"><button class="btn" id="printQr">列印全部 QR 立牌</button></div><div id="qrs"></div>
     <div class="box" id="paperbox"><h3>紙本菜單</h3><p class="sample">給不方便用手機、手機沒電的客人，網路斷掉時也能照常點。內容就是現在的菜單，改了菜單要再印一次。「劃單」是客人自己寫份數，店員照著用「店員點餐」輸入。</p>
-      <p class="sample" id="pmHint" role="status" hidden></p>
+      <p class="sample warn" id="pmOrg" hidden></p><p class="sample" id="pmHint" role="status" hidden></p>
       <div class="tools"><label for="pmLang">菜名旁邊加外文</label><select id="pmLang"><option value="">只印中文</option><option value="en">加英文</option><option value="ja">加日文</option></select><button class="btn" data-paper="list">列印菜單</button><button class="btn ghost" data-paper="slip">列印劃單</button></div></div></div>
   <div class="sec" id="sec-set" data-tab="set"><h2>店家資料</h2>
     <div class="box flowbox"><h3>客人掃碼下單後</h3>
@@ -351,6 +358,6 @@
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=4940dfee"></script>
+<script src="app.js?v=fa297375"></script>
 </body>
 </html>
