@@ -734,7 +734,7 @@ body.pos #alert{top:auto;bottom:calc(88px + env(safe-area-inset-bottom,0px));lef
 /* 牛肉、豬肉產地 */
 .orgl{display:flex;flex-wrap:wrap;gap:2px 18px;margin:10px 0 12px;font-size:15px;font-weight:700}
 .orgl span,.og{min-width:0;overflow-wrap:anywhere}.item .og{color:var(--ink)}
-.orgask{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--soft);border-radius:12px;padding:10px 12px;margin:8px 0}.orgask[hidden]{display:none}.ohead p.og{color:var(--ink);font-size:15px}
+.orgask{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--soft);border-radius:12px;padding:10px 12px;margin:8px 0}.orgask[hidden]{display:none}.orgask span,.orgask .btn{min-width:0;overflow-wrap:anywhere}.orgask .btn{white-space:normal;max-width:100%}.ohead p.og{color:var(--ink);font-size:15px}
 #orgSum{margin-left:10px}
 .orgin{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;margin:8px 0}.orgin label{margin:0}
 .orow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:4px 0}.orow.th{font-weight:700;font-size:14px}

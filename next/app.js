@@ -73,11 +73,11 @@ const orgTag = (m, i, l) => `${ORGW[l][i]}${l === 'en' ? ': ' : '：'}${orgT(org
 const orgAll = l => MEAT.map((_, i) => { const s = orgSrc(i); return s.length ? `${ORGW[l][i]}${l === 'en' ? ': ' : '：'}${s.map(x => orgT(x, l)).join(l === 'en' ? ', ' : '、')}${s.length > 1 ? ORGW[l][2] : ''}` : ''; }).filter(Boolean);
 const orgLines = (m, l, all) => MEAT.map((_, i) => i).filter(i => orgOf(m, MEAT[i][0]) && (all || orgSrc(i).length > 1)).map(i => orgTag(m, i, l));
 /* 從菜名、介紹和選項猜有沒有牛肉、豬肉，只用來提醒店家，不會自己填 */
-const BEEFY = /牛(?!奶|乳|蒡|油|軋|肝菌|番茄|蕃茄|角|仔褲|舌餅|頭牌)|半筋半肉|沙朗|菲力|肋眼|丁骨|紐約客/, PORKY = /豬|豚|排骨|[滷魯燒扣封瘦]肉|肉[燥臊絲圓羹焿鬆粽包丸片丁醬蛋骨]|[貢摃]丸|[香臘粉生脆]腸|臘味|燒臘|三寶|五花|叉燒|[控焢爌]肉|東坡|回鍋|咕[咾嚕]|培根|火腿|熱狗|水餃|[煎蒸]餃|煎包|鍋貼|[餛餫]飩|扁食|獅子頭|大腸|四神|肝連|嘴邊|骨仔|腰[子花]|黑白切|腿庫|蹄膀|里肌|松阪|小籠包|湯包|燒賣|炸醬|麻婆|螞蟻上樹|打拋|魚香|雞[捲卷]|米糕|油飯|碗粿|粽|胡椒餅|潤餅|擔仔|切仔|鹹粥|酸辣湯|[刈割]包/;
-const orgWord = (s, k) => k === 'beef' ? BEEFY.test(s.replace(/蝸牛|水牛城/g, '')) : PORKY.test(s.replace(/雞[捲卷]/g, '豬').replace(/[雞牛羊鴨鵝]肉?(絲|羹|片|丸|丁|排(?!骨))?/g, ' ').replace(/魚肉?(羹|片|丸)/g, ' ')); /* 雞肉絲、魚丸這類先拿掉，剩下的再找 */
-const orgSure = (m, k) => !/素|植物肉|未來肉/.test(m.n) && orgWord([m.n, m.d || '', ...gsOf(m).flatMap(g => g.o.map(o => o.n))].join(' '), k);
+const BEEFY = /牛(?!奶|乳|蒡|油|軋|肝菌|番茄|蕃茄|角|仔褲|舌餅|頭牌)|半筋半肉|沙朗|菲力|肋眼|丁骨|紐約客|安格斯/, PORKY = /豬|豚|肉|排骨|[貢摃]丸|福州丸|[香臘粉生脆]腸|臘味|燒臘|三寶|五花|叉燒|東坡|回鍋|培根|火腿|熱狗|餃|煎包|鍋貼|[餛餫]飩|雲吞|抄手|扁食|獅子頭|大腸|四神|肝連|嘴邊|骨仔|腰[子花]|黑白切|腿庫|蹄膀|里[肌脊]|松[阪板]|小籠包|湯包|燒賣|炸醬|麻婆|螞蟻上樹|打拋(?!雞)|魚香|米糕|油飯|碗粿|粽|胡椒餅|潤餅|擔仔|切仔|鹹粥|鹹湯圓|酸辣湯|大滷|木須|廣東粥|客家小炒|什錦|[刈割]包/;
+const orgWord = (s, k) => k === 'beef' ? BEEFY.test(s.replace(/蝸牛|水牛城/g, '')) : PORKY.test(s.replace(/雞[捲卷]/g, '豬').replace(/半筋半肉|肉桂|果肉|[蟹蝦蛤蚵魚]肉|牛五花|紅豆粽|鹼粽|紫米糕|[雞牛羊鴨鵝](腿|胸)?肉?(絲|羹|片|丸|丁|排(?!骨))?/g, ' ').replace(/魚肉?(羹|片|丸)/g, ' ')); /* 先拿掉雞肉絲、魚丸、蝦肉這類，剩下還有「肉」「餃」就當作可能有豬肉：多提醒比漏掉好 */
+const orgSure = (m, k) => !/素|植物肉|未來肉|蔬食/.test(m.n) && orgWord([m.n, m.d || '', ...gsOf(m).flatMap(g => g.o.map(o => o.n))].join(' '), k);
 /* 分類叫「水餃」、菜名只寫「韭菜」時也提醒，但不自動填 */
-const orgGuess = (m, k) => orgSure(m, k) || (!/素|植物肉|未來肉/.test(m.n) && orgWord(STORE.cats.find(c => c.id === m.c)?.n || '', k));
+const orgGuess = (m, k) => orgSure(m, k) || (!/素|植物肉|未來肉|蔬食/.test(m.n) && orgWord(STORE.cats.find(c => c.id === m.c)?.n || '', k));
 const orgMiss = k => STORE.menu.filter(m => !String(m[k] || '').trim() && orgGuess(m, k));
 const flagOut = m => !!m.out && (!m.outD || m.outD === sday());
 const isOut = m => flagOut(m) || leftOf(m.id) === 0;
@@ -1144,10 +1144,10 @@ function renderOrg() {
 }
 /* 一次填好：只填空著、看起來有的；已經填別的產地的先不動，另外問 */
 let orgAsk = null;
-const orgOther = () => orgAsk ? STORE.menu.filter(m => orgOf(m, orgAsk.k) && orgOf(m, orgAsk.k) !== orgAsk.v) : [];
+const orgOther = () => orgAsk ? STORE.menu.filter(m => orgAsk.was.get(m.id) && orgOf(m, orgAsk.k) === orgAsk.was.get(m.id)) : []; /* 按「填進」當下就不一樣的才問，之後店家自己改的不算 */
 function orgFill(k) {
   const w = MEAT.find(x => x[0] === k)[1], inp = $('#org-' + k), v = orgClean(inp.value); if (!v || NOMEAT.test(v)) { toast(`請先填${w}是哪個國家的，例如 台灣`); return inp.focus(); }
-  const L = orgMiss(k).filter(m => orgSure(m, k)); orgAsk = { k, v, w }; inp.value = '';
+  const L = orgMiss(k).filter(m => orgSure(m, k)); orgAsk = { k, v, w, was: new Map(STORE.menu.filter(m => orgOf(m, k) && orgOf(m, k) !== v).map(m => [m.id, orgOf(m, k)])) }; inp.value = '';
   if (L.length) { orgPut(L); return toast('已填好，請往下檢查一遍'); }
   renderOrg(); toast(orgOther().length ? '空著的都填過了' : STORE.menu.some(m => orgOf(m, k)) ? `${w}都已經是「${v}」` : `沒有看到有${w}的菜，請在下面自己填`);
 }
