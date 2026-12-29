@@ -73,8 +73,11 @@ const orgTag = (m, i, l) => `${ORGW[l][i]}${l === 'en' ? ': ' : '：'}${orgT(org
 const orgAll = l => MEAT.map((_, i) => { const s = orgSrc(i); return s.length ? `${ORGW[l][i]}${l === 'en' ? ': ' : '：'}${s.map(x => orgT(x, l)).join(l === 'en' ? ', ' : '、')}${s.length > 1 ? ORGW[l][2] : ''}` : ''; }).filter(Boolean);
 const orgLines = (m, l, all) => MEAT.map((_, i) => i).filter(i => orgOf(m, MEAT[i][0]) && (all || orgSrc(i).length > 1)).map(i => orgTag(m, i, l));
 /* 從菜名、介紹和選項猜有沒有牛肉、豬肉，只用來提醒店家，不會自己填 */
-const BEEFY = /牛(?!奶|乳|蒡|油|軋|肝菌|番茄|蕃茄|角|仔褲)/, PORKY = /豬|排骨|[滷魯]肉|肉[燥絲圓羹鬆粽包丸]|貢丸|香腸|五花|叉燒|[控焢爌]肉|培根|火腿|水餃|鍋貼|[餛餫]飩|獅子頭|大腸|里肌|松阪|小籠包|湯包|燒賣|炸醬|臘肉|[刈割]包/;
-const orgGuess = (m, k) => { const n = m.n + '', all = [n, m.d || '', ...gsOf(m).flatMap(g => g.o.map(o => o.n))].join(' '); if (/素|植物肉|未來肉/.test(n)) return false; if (k === 'beef') return BEEFY.test(all.replace(/蝸牛/g, '')); return PORKY.test(/豬/.test(n) ? n : all.split(' ').map(x => /[雞牛羊鴨魚]/.test(x) && !/豬|貢丸/.test(x) ? '' : x).join(' ')); };
+const BEEFY = /牛(?!奶|乳|蒡|油|軋|肝菌|番茄|蕃茄|角|仔褲|舌餅|頭牌)|半筋半肉|沙朗|菲力|肋眼|丁骨|紐約客/, PORKY = /豬|豚|排骨|[滷魯燒扣封瘦]肉|肉[燥臊絲圓羹焿鬆粽包丸片丁醬蛋骨]|[貢摃]丸|[香臘粉生脆]腸|臘味|燒臘|三寶|五花|叉燒|[控焢爌]肉|東坡|回鍋|咕[咾嚕]|培根|火腿|熱狗|水餃|[煎蒸]餃|煎包|鍋貼|[餛餫]飩|扁食|獅子頭|大腸|四神|肝連|嘴邊|骨仔|腰[子花]|黑白切|腿庫|蹄膀|里肌|松阪|小籠包|湯包|燒賣|炸醬|麻婆|螞蟻上樹|打拋|魚香|雞[捲卷]|米糕|油飯|碗粿|粽|胡椒餅|潤餅|擔仔|切仔|鹹粥|酸辣湯|[刈割]包/;
+const orgWord = (s, k) => k === 'beef' ? BEEFY.test(s.replace(/蝸牛|水牛城/g, '')) : PORKY.test(s.replace(/雞[捲卷]/g, '豬').replace(/[雞牛羊鴨鵝]肉?(絲|羹|片|丸|丁|排(?!骨))?/g, ' ').replace(/魚肉?(羹|片|丸)/g, ' ')); /* 雞肉絲、魚丸這類先拿掉，剩下的再找 */
+const orgSure = (m, k) => !/素|植物肉|未來肉/.test(m.n) && orgWord([m.n, m.d || '', ...gsOf(m).flatMap(g => g.o.map(o => o.n))].join(' '), k);
+/* 分類叫「水餃」、菜名只寫「韭菜」時也提醒，但不自動填 */
+const orgGuess = (m, k) => orgSure(m, k) || (!/素|植物肉|未來肉/.test(m.n) && orgWord(STORE.cats.find(c => c.id === m.c)?.n || '', k));
 const orgMiss = k => STORE.menu.filter(m => !String(m[k] || '').trim() && orgGuess(m, k));
 const flagOut = m => !!m.out && (!m.outD || m.outD === sday());
 const isOut = m => flagOut(m) || leftOf(m.id) === 0;
@@ -1135,17 +1138,20 @@ function drawMenuAdmin() {
 function renderOrg() {
   const el = $('#orglist'); if (!el) return;
   const n = new Set(MEAT.flatMap(([k]) => orgMiss(k).map(m => m.id))).size, done = STORE.menu.filter(m => MEAT.some(([k]) => orgOf(m, k))).length, s = $('#orgSum');
+  const oth = orgOther(), q = $('#orgAsk'); q.hidden = !oth.length; if (oth.length) q.innerHTML = `<span>有 ${oth.length} 道的${orgAsk.w}填的是別的產地（${esc([...new Set(oth.map(m => orgOf(m, orgAsk.k)))].slice(0, 3).join('、'))}），沒有動。</span><button class="btn ghost sm" data-orgall="1">這 ${oth.length} 道也改成 ${esc(orgAsk.v)}</button><button class="btn ghost sm" data-orgall="">不用改</button>`;
   s.textContent = n ? `還有 ${n} 道沒填` : done ? `已填 ${done} 道` : ''; s.classList.toggle('warn', !!n);
   el.innerHTML = STORE.menu.length ? `<div class="orow th"><span>菜名</span><span>牛肉產地</span><span>豬肉產地</span></div>` + catsOf().flatMap(c => STORE.menu.filter(m => inCat(m, c))).map(m => `<div class="orow"><span>${esc(m.n)}</span>${MEAT.map(([k, w]) => { const v = String(m[k] || ''), g = !v.trim() && orgGuess(m, k); return `<input data-mf="${k}" data-id="${esc(m.id)}" maxlength="30" value="${esc(v)}"${g ? ' class="need" placeholder="看起來有"' : ''} aria-label="${esc(m.n)} ${w}產地">`; }).join('')}</div>`).join('') : '<p class="sample">還沒有菜色。</p>';
 }
-/* 一次填好：已經填過的，加上看起來有但還沒填的；寫「無」的不動 */
+/* 一次填好：只填空著、看起來有的；已經填別的產地的先不動，另外問 */
+let orgAsk = null;
+const orgOther = () => orgAsk ? STORE.menu.filter(m => orgOf(m, orgAsk.k) && orgOf(m, orgAsk.k) !== orgAsk.v) : [];
 function orgFill(k) {
   const w = MEAT.find(x => x[0] === k)[1], inp = $('#org-' + k), v = orgClean(inp.value); if (!v || NOMEAT.test(v)) { toast(`請先填${w}是哪個國家的，例如 台灣`); return inp.focus(); }
-  const miss = orgMiss(k), was = STORE.menu.filter(m => orgOf(m, k)), diff = new Set(was.map(m => orgOf(m, k))).size > 1, L = diff ? miss : [...was.filter(m => orgOf(m, k) !== v), ...miss]; /* 已經分開填不同產地的，不要蓋掉 */
-  if (!L.length) return toast(diff ? `每道菜的${w}產地不一樣，請在下面一道一道改` : was.length ? `${w}都已經是「${v}」` : `沒有看到有${w}的菜，請在下面自己填`);
-  const names = L.map(m => m.n); editMenu(() => { L.forEach(m => { m[k] = v; }); }, `${w}產地填了 ${L.length} 道：${names.slice(0, 3).join('、')}${names.length > 3 ? '…' : ''}`); inp.value = '';
-  toast('已填好，請往下檢查一遍');
+  const L = orgMiss(k).filter(m => orgSure(m, k)); orgAsk = { k, v, w }; inp.value = '';
+  if (L.length) { orgPut(L); return toast('已填好，請往下檢查一遍'); }
+  renderOrg(); toast(orgOther().length ? '空著的都填過了' : STORE.menu.some(m => orgOf(m, k)) ? `${w}都已經是「${v}」` : `沒有看到有${w}的菜，請在下面自己填`);
 }
+function orgPut(L) { const { k, v, w } = orgAsk, names = L.map(m => m.n); editMenu(() => { L.forEach(m => { m[k] = v; }); }, `${w}產地填了 ${L.length} 道：${names.slice(0, 3).join('、')}${names.length > 3 ? '…' : ''}`); }
 const orgClean = s => String(s || '').trim().replace(/^[牛豬]肉(產地)?[：:]\s*/, '').slice(0, 30);
 /* 改過還沒按儲存的格子先記著：別台設份數、暫停接單時，不要把剛打的字蓋回舊的 */
 const SETD = new Map(); let setN = 0;
@@ -1282,6 +1288,7 @@ function editMenu(fn, msg) {
   const after = mParts(STORE); if (msg) setUndo(msg, () => { 
     const cur = mParts(STORE); useMenu(merge3(after, prev, cur));
     ['menu', 'groups'].forEach(k => STORE[k].forEach(x => { const c = cur[k].find(y => y.id === x.id); if (c) ['pt', 'pp', 'ph'].forEach(f => { if (c[f] !== undefined) x[f] = clone(c[f]); }); })); /* 改價紀錄留著，剛剛用新價下的單才認得 */
+    STORE.menu.forEach(x => { const c = cur.menu.find(y => y.id === x.id), a = after.menu.find(y => y.id === x.id); if (c && a) MEAT.forEach(([f]) => { if ((c[f] || '') !== (a[f] || '')) x[f] = c[f] || ''; }); });
     notePrices(cur); menuChanged();
   }); /* 復原只退自己這一步，別台剛改的不動 */
 }
@@ -1801,6 +1808,7 @@ function bindOwner() {
     if (t.id === 'signout') return auth.signOut().then(() => location.reload());
     if (t.id === 'fs') { document.documentElement.requestFullscreen?.().catch(() => { }); return; }
     if (ds.org) return orgFill(ds.org);
+    if (ds.orgall != null) { const L = orgOther(); if (ds.orgall && L.length) orgPut(L); orgAsk = null; return renderOrg(); }
     if (ds.paper) return printPaper(ds.paper);
     if (t.id === 'printQr') { $('#qrprint').className = ''; $('#qrprint').innerHTML = $('#qrs').innerHTML; obMark('qr'); renderOb(); return window.print(); }
     if (ds.ob) { obMark(ds.ob); renderOb(); return toast('好，這項完成了'); }

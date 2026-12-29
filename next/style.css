@@ -722,7 +722,7 @@ body.pos #alert{top:auto;bottom:calc(88px + env(safe-area-inset-bottom,0px));lef
  .pm h2{font-size:18pt;font-weight:900;margin:0 0 1mm;border-bottom:1pt solid #000;color:#000}
  .pmi{break-inside:avoid;padding:.9mm 0}
  .pmr{display:grid;grid-template-columns:fit-content(75%) minmax(4mm,1fr) auto auto;align-items:baseline;gap:0 2mm;padding-right:.5mm}.pmr em{border-bottom:1pt dotted #777}.pmr b{white-space:nowrap}
- .pmn{font-weight:700;font-size:15pt;min-width:0;overflow-wrap:anywhere}.pmx{font-size:11pt}.pmg{font-size:13pt;font-weight:700}
+ .pmn{font-weight:700;font-size:15pt;min-width:0;overflow-wrap:anywhere}.pmx{font-size:11pt}.pmg{font-size:13pt;font-weight:700}.pmg,.pmx{overflow-wrap:anywhere}
  .pmr u{align-self:center;box-sizing:border-box;width:13mm;height:8mm;border:1pt solid #000;text-decoration:none}
  .pmo{font-size:11pt;padding-left:3mm}.pmc{display:inline-block;margin-right:3mm}.pmh{font-size:9pt}
  .pmf{display:flex;justify-content:center;gap:8mm;font-size:14pt;margin-top:2mm}.pmf u{display:inline-block;width:22mm;border-bottom:1pt solid #000;margin-left:2mm;text-decoration:none}
@@ -733,7 +733,8 @@ body.pos #alert{top:auto;bottom:calc(88px + env(safe-area-inset-bottom,0px));lef
 
 /* 牛肉、豬肉產地 */
 .orgl{display:flex;flex-wrap:wrap;gap:2px 18px;margin:10px 0 12px;font-size:15px;font-weight:700}
-.item .og{color:var(--ink)}.ohead p.og{color:var(--ink);font-size:15px}
+.orgl span,.og{min-width:0;overflow-wrap:anywhere}.item .og{color:var(--ink)}
+.orgask{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--soft);border-radius:12px;padding:10px 12px;margin:8px 0}.orgask[hidden]{display:none}.ohead p.og{color:var(--ink);font-size:15px}
 #orgSum{margin-left:10px}
 .orgin{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;margin:8px 0}.orgin label{margin:0}
 .orow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:4px 0}.orow.th{font-weight:700;font-size:14px}
