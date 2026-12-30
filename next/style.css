@@ -742,3 +742,28 @@ body.pos #alert{top:auto;bottom:calc(88px + env(safe-area-inset-bottom,0px));lef
 
 /* 推薦給誰 */
 .rfp{display:block}.rfc{display:flex;flex-wrap:wrap;gap:2px 16px;padding:6px 0;border-top:1px solid var(--line)}
+
+/* 12/30 套餐 */
+.stg{display:inline-block;font-weight:700;color:var(--ink)!important;background:var(--soft);border-radius:6px;padding:1px 8px;margin-top:4px;width:fit-content}
+.setg .slot{margin:12px 0 0;padding:2px 0 0 12px;border-left:3px solid var(--line)}
+.setg h4{font-size:15px;margin:0 0 8px;display:flex;gap:8px;align-items:baseline}.setg h4 small,.subo small{font-weight:400;color:var(--mut);font-size:13px}
+.setg small.need{color:var(--red);font-weight:900}
+.subo{margin:10px 0 0}.subo b{display:flex;gap:8px;align-items:baseline;font-size:14px;margin-bottom:6px}.subo .chip{min-height:40px;font-size:14px;padding:0 12px}
+#setbox h4{font-size:15px;margin:14px 0 6px}
+#setbox select{width:auto;max-width:100%;min-height:44px}
+#setbox .nump{width:84px;min-height:44px;border-radius:10px}#setSum{margin-left:8px}
+.sc{display:block}.kc .sc{font-size:18px;line-height:1.45;color:#f7f3ea}
+#setbox .setr{white-space:normal;align-items:flex-start;padding-top:10px;line-height:1.45}
+.slotc{background:var(--gray);border-radius:12px;padding:8px 12px 12px;margin:10px 0}
+.slotc .gorow{padding:4px 0}.slotc .gorow .sn{flex:1 1 140px;font-weight:700}.slotc .gorow .sn .sample{margin-left:8px;font-weight:400}
+.slotc>select{margin-top:8px}
+.settell{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.settell p{margin:0 0 8px;line-height:1.5}
+.warnt{color:var(--red);font-weight:700}.son{color:light-dark(#2e7d32,#86d48a);font-weight:700;font-size:14px}
+
+/* 12/30 不同時段 */
+.ptg{display:block;font-weight:700;color:var(--ink)!important}
+.offcat .item{opacity:.62}.offcat .item svg,.offcat .item img{filter:grayscale(.8)}.offcat .ptg{opacity:1}
+.offcat>.sample{margin:-4px 0 10px}
+#partbox select{width:auto;max-width:100%;min-height:44px;margin-top:8px}#partbox input[type=time]{width:auto;min-height:44px}#partbox .gh{margin-bottom:8px}#partSum{margin-left:8px}
+#partNow{margin:8px 0;font-weight:700}
+.rfc .sw{white-space:normal;overflow-wrap:anywhere;min-width:0}
