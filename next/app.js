@@ -147,7 +147,7 @@ const I18N = {
     '店家的接單畫面現在沒有開，線上點餐可能沒人看到。請直接到櫃台點餐。': 'The shop is not watching online orders right now. Please order at the counter.',
     '店家目前暫停線上接單，可以先看菜單，請稍後再點或直接找店員。': 'Online ordering is paused. You can browse the menu, or order with the staff.',
     '搜尋餐點，例如 牛肉麵': 'Search, e.g. beef noodles', '隱私權政策': 'Privacy', '服務條款': 'Terms', '大字': 'Large text',
-    '套餐剛收起來，已改成單點': 'The set is no longer offered. Changed to the dish only.', '這樣現在不能點，請他改一下': 'Not available right now. Ask them to change it.', '找朋友一起點': 'Order together', '每個人用自己的手機，一起送出': 'Everyone uses their own phone, one order', '一起點中 · {n} 人': 'Ordering together · {n}', '各點各的，最後一個人按送出': 'Pick your own, then one person sends', '邀請朋友': 'Invite', '和朋友一起點': 'Order together', '朋友用手機相機掃這個，就會跟你點在同一張單。': 'Friends scan this with their camera to join your order.', '把連結傳給朋友': 'Share the link', '你的稱呼（朋友和店員看得到）': 'Your name (friends and staff can see it)', '例如 小美': 'e.g. Amy', '（你）': ' (you)', '每個人各點各的。都點好之後，其中一個人按送出就好，結帳時看得到每個人多少錢。': 'Everyone picks their own. When ready, one person sends the order. The cashier can see each person\'s total.', '不一起點了': 'Leave', '朋友點的': 'Friends\' items', '我點的': 'My items', '你還沒點，從菜單挑一樣吧。': 'Nothing yet. Pick something from the menu.', '✓ 點好了': '✓ ready', '還在選': 'still choosing', '這次不算{n}': 'Leave {n} out', '還沒有朋友加入，按「邀請朋友」給他們掃。': 'No friends yet. Tap Invite and let them scan.', '✓ 已經跟大家說你點好了': '✓ Your friends know you are ready', '我點好了，讓朋友送出': 'I\'m ready, a friend will send', '確定，現在就送出': 'Yes, send now', '大家一起送出': 'Send for everyone', '{n} 還在選，現在就一起送出嗎？確定的話再按一次': '{n} still choosing. Tap again to send now.', '朋友剛剛改了點的東西，請看一下再送出': 'A friend just changed something. Please check, then send.', '朋友已經送出了': 'A friend already sent it', '一次最多送 60 樣，請分兩次送': 'Up to 60 lines per order. Please send in two orders.', '第 {n} 位': 'Guest {n}', '{n} 加入了': '{n} joined', '這個一起點的連結已經結束了': 'This shared order has ended', '你已經不在一起點裡了，自己點的還在購物車': 'You are no longer in the shared order. Your items are still in your cart.', '這一桌已經有 {n} 支手機一起點了，請用其中一支點': 'This order already has {n} phones. Please use one of them.', '點太多了，請先送出一次再繼續': 'Too many items. Please send this order first.', '沒有成功，請檢查網路再試一次': 'That did not work. Check your connection and try again.', '{no} 送出去了。你後來加的還在購物車，可以再送一次': '{no} was sent. What you added later is still in your cart.', '大家的單送出去了，單號 {no}': 'Order sent for everyone: {no}', '已經改成自己點，你點的還在購物車': 'You are ordering alone now. Your items are still in your cart.', '已經跟大家說了': 'Friends notified', '{n} 的先不算了，他點的還在他的手機裡': '{n} is left out. Their items stay on their phone.', '連結已複製，貼給朋友就可以': 'Link copied', '複製這個連結給朋友': 'Copy this link for your friends',
+    '這張單改成 {t} 號桌了': 'This order is now for table {t}', '這張單改成外帶了': 'This order is now takeout', '正在跟朋友的手機同步，請等一下再按': 'Syncing with your friends. Please try again in a moment.', '套餐剛收起來，已改成單點': 'The set is no longer offered. Changed to the dish only.', '這樣現在不能點，請他改一下': 'Not available right now. Ask them to change it.', '找朋友一起點': 'Order together', '每個人用自己的手機，一起送出': 'Everyone uses their own phone, one order', '一起點中 · {n} 人': 'Ordering together · {n}', '各點各的，最後一個人按送出': 'Pick your own, then one person sends', '邀請朋友': 'Invite', '和朋友一起點': 'Order together', '朋友用手機相機掃這個，就會跟你點在同一張單。': 'Friends scan this with their camera to join your order.', '把連結傳給朋友': 'Share the link', '你的稱呼（朋友和店員看得到）': 'Your name (friends and staff can see it)', '例如 小美': 'e.g. Amy', '（你）': ' (you)', '每個人各點各的。都點好之後，其中一個人按送出就好，結帳時看得到每個人多少錢。': 'Everyone picks their own. When ready, one person sends the order. The cashier can see each person\'s total.', '不一起點了': 'Leave', '朋友點的': 'Friends\' items', '我點的': 'My items', '你還沒點，從菜單挑一樣吧。': 'Nothing yet. Pick something from the menu.', '✓ 點好了': '✓ ready', '還在選': 'still choosing', '這次不算{n}': 'Leave {n} out', '還沒有朋友加入，按「邀請朋友」給他們掃。': 'No friends yet. Tap Invite and let them scan.', '✓ 已經跟大家說你點好了': '✓ Your friends know you are ready', '我點好了，讓朋友送出': 'I\'m ready, a friend will send', '確定，現在就送出': 'Yes, send now', '大家一起送出': 'Send for everyone', '{n} 還在選，現在就一起送出嗎？確定的話再按一次': '{n} still choosing. Tap again to send now.', '朋友剛剛改了點的東西，請看一下再送出': 'A friend just changed something. Please check, then send.', '朋友已經送出了': 'A friend already sent it', '一次最多送 60 樣，請分兩次送': 'Up to 60 lines per order. Please send in two orders.', '第 {n} 位': 'Guest {n}', '{n} 加入了': '{n} joined', '這個一起點的連結已經結束了': 'This shared order has ended', '你已經不在一起點裡了，自己點的還在購物車': 'You are no longer in the shared order. Your items are still in your cart.', '這一桌已經有 {n} 支手機一起點了，請用其中一支點': 'This order already has {n} phones. Please use one of them.', '點太多了，請先送出一次再繼續': 'Too many items. Please send this order first.', '沒有成功，請檢查網路再試一次': 'That did not work. Check your connection and try again.', '{no} 送出去了。你後來加的還在購物車，可以再送一次': '{no} was sent. What you added later is still in your cart.', '大家的單送出去了，單號 {no}': 'Order sent for everyone: {no}', '已經改成自己點，你點的還在購物車': 'You are ordering alone now. Your items are still in your cart.', '已經跟大家說了': 'Friends notified', '{n} 的先不算了，他點的還在他的手機裡': '{n} is left out. Their items stay on their phone.', '連結已複製，貼給朋友就可以': 'Link copied', '複製這個連結給朋友': 'Copy this link for your friends',
     '其他時段才有': 'Served at other times', '想點的話，在購物車把取餐時間改到供應時間就可以。': 'To order these, change the pickup time in your cart.', '這個時間沒有供應（{t}）': 'Not served at this time ({t})', '{n} 只在 {t} 供應，請改取餐時間或移除': '{n} is only served {t}. Change the pickup time or remove it.', '{n} 只在 {t} 供應，請先移除': '{n} is only served {t}. Please remove it.', '現在沒有': 'not now', '{n} 現在不是供應時間，沒有放進來': '{n} is not served right now and was not added',
     '熱銷': 'Popular', '本店熱銷': 'Best sellers', '近 30 天實際銷量': 'last 30 days', '今日售完': 'Sold out today', '剩 {n} 份': '{n} left', '只剩 {n} 份': 'Only {n} left', '只剩 {n} 份，請減少數量': 'Only {n} left, please reduce the quantity', '「{n}」只剩 {k} 份，請減少數量': 'Only {k} of "{n}" left, please reduce the quantity', '賣出 {q} 份': '{q} sold',
     '找不到「{q}」，換個關鍵字試試。': 'Nothing found for "{q}".', '店家還沒有放菜單。': 'The menu is not ready yet.',
@@ -190,7 +190,7 @@ const I18N = {
     '店家的接單畫面現在沒有開，線上點餐可能沒人看到。請直接到櫃台點餐。': '現在お店はオンライン注文を確認していません。カウンターでご注文ください。',
     '店家目前暫停線上接單，可以先看菜單，請稍後再點或直接找店員。': 'オンライン注文を一時停止中です。メニューはご覧いただけます。店員にご注文ください。',
     '搜尋餐點，例如 牛肉麵': '検索（例：牛肉麺）', '隱私權政策': 'プライバシー', '服務條款': '利用規約', '大字': '大きい文字',
-    '套餐剛收起來，已改成單點': 'セットの提供が終了したため、単品に変更しました', '這樣現在不能點，請他改一下': '今は注文できません。本人に変更してもらってください', '找朋友一起點': 'みんなで注文', '每個人用自己的手機，一起送出': 'それぞれのスマホで選んで、まとめて注文', '一起點中 · {n} 人': 'みんなで注文中 · {n}人', '各點各的，最後一個人按送出': '各自選んで、最後に1人が送信', '邀請朋友': '招待', '和朋友一起點': 'みんなで注文', '朋友用手機相機掃這個，就會跟你點在同一張單。': '友だちがカメラで読み取ると、同じ注文に参加できます。', '把連結傳給朋友': 'リンクを送る', '你的稱呼（朋友和店員看得到）': 'お名前（友だちと店員に表示されます）', '例如 小美': '例：ゆき', '（你）': '（あなた）', '每個人各點各的。都點好之後，其中一個人按送出就好，結帳時看得到每個人多少錢。': 'それぞれ選び終わったら、1人が送信してください。会計時に1人ずつの金額が分かります。', '不一起點了': 'やめる', '朋友點的': '友だちの注文', '我點的': '自分の注文', '你還沒點，從菜單挑一樣吧。': 'まだ何も選ばれていません。', '✓ 點好了': '✓ 選び終わりました', '還在選': '選んでいます', '這次不算{n}': '{n}を今回は除く', '還沒有朋友加入，按「邀請朋友」給他們掃。': 'まだ誰も参加していません。「招待」で読み取ってもらってください。', '✓ 已經跟大家說你點好了': '✓ 選び終わったことを伝えました', '我點好了，讓朋友送出': '選び終わりました（送信は友だち）', '確定，現在就送出': 'はい、今すぐ送信', '大家一起送出': 'まとめて注文する', '{n} 還在選，現在就一起送出嗎？確定的話再按一次': '{n}がまだ選んでいます。送信する場合はもう一度押してください', '朋友剛剛改了點的東西，請看一下再送出': '友だちが内容を変更しました。確認してから送信してください', '朋友已經送出了': '友だちがすでに送信しました', '一次最多送 60 樣，請分兩次送': '1回60品までです。2回に分けてください', '第 {n} 位': '{n}人目', '{n} 加入了': '{n}が参加しました', '這個一起點的連結已經結束了': 'この共同注文は終了しました', '你已經不在一起點裡了，自己點的還在購物車': '共同注文から外れました。自分の分はカートに残っています', '這一桌已經有 {n} 支手機一起點了，請用其中一支點': 'すでに{n}台が参加しています。どれか1台でご注文ください', '點太多了，請先送出一次再繼續': '品数が多すぎます。先に一度送信してください', '沒有成功，請檢查網路再試一次': 'うまくいきませんでした。通信を確認してもう一度お試しください', '{no} 送出去了。你後來加的還在購物車，可以再送一次': '{no}を送信しました。後から追加した分はカートに残っています', '大家的單送出去了，單號 {no}': 'みんなの注文を送信しました：{no}', '已經改成自己點，你點的還在購物車': '1人での注文に戻りました。カートはそのままです', '已經跟大家說了': '伝えました', '{n} 的先不算了，他點的還在他的手機裡': '{n}を除きました。選んだ内容は本人のスマホに残っています', '連結已複製，貼給朋友就可以': 'リンクをコピーしました', '複製這個連結給朋友': 'このリンクをコピーしてください',
+    '這張單改成 {t} 號桌了': 'この注文は{t}番テーブルに変わりました', '這張單改成外帶了': 'この注文は持ち帰りに変わりました', '正在跟朋友的手機同步，請等一下再按': '友だちの端末と同期中です。少し待ってからもう一度押してください', '套餐剛收起來，已改成單點': 'セットの提供が終了したため、単品に変更しました', '這樣現在不能點，請他改一下': '今は注文できません。本人に変更してもらってください', '找朋友一起點': 'みんなで注文', '每個人用自己的手機，一起送出': 'それぞれのスマホで選んで、まとめて注文', '一起點中 · {n} 人': 'みんなで注文中 · {n}人', '各點各的，最後一個人按送出': '各自選んで、最後に1人が送信', '邀請朋友': '招待', '和朋友一起點': 'みんなで注文', '朋友用手機相機掃這個，就會跟你點在同一張單。': '友だちがカメラで読み取ると、同じ注文に参加できます。', '把連結傳給朋友': 'リンクを送る', '你的稱呼（朋友和店員看得到）': 'お名前（友だちと店員に表示されます）', '例如 小美': '例：ゆき', '（你）': '（あなた）', '每個人各點各的。都點好之後，其中一個人按送出就好，結帳時看得到每個人多少錢。': 'それぞれ選び終わったら、1人が送信してください。会計時に1人ずつの金額が分かります。', '不一起點了': 'やめる', '朋友點的': '友だちの注文', '我點的': '自分の注文', '你還沒點，從菜單挑一樣吧。': 'まだ何も選ばれていません。', '✓ 點好了': '✓ 選び終わりました', '還在選': '選んでいます', '這次不算{n}': '{n}を今回は除く', '還沒有朋友加入，按「邀請朋友」給他們掃。': 'まだ誰も参加していません。「招待」で読み取ってもらってください。', '✓ 已經跟大家說你點好了': '✓ 選び終わったことを伝えました', '我點好了，讓朋友送出': '選び終わりました（送信は友だち）', '確定，現在就送出': 'はい、今すぐ送信', '大家一起送出': 'まとめて注文する', '{n} 還在選，現在就一起送出嗎？確定的話再按一次': '{n}がまだ選んでいます。送信する場合はもう一度押してください', '朋友剛剛改了點的東西，請看一下再送出': '友だちが内容を変更しました。確認してから送信してください', '朋友已經送出了': '友だちがすでに送信しました', '一次最多送 60 樣，請分兩次送': '1回60品までです。2回に分けてください', '第 {n} 位': '{n}人目', '{n} 加入了': '{n}が参加しました', '這個一起點的連結已經結束了': 'この共同注文は終了しました', '你已經不在一起點裡了，自己點的還在購物車': '共同注文から外れました。自分の分はカートに残っています', '這一桌已經有 {n} 支手機一起點了，請用其中一支點': 'すでに{n}台が参加しています。どれか1台でご注文ください', '點太多了，請先送出一次再繼續': '品数が多すぎます。先に一度送信してください', '沒有成功，請檢查網路再試一次': 'うまくいきませんでした。通信を確認してもう一度お試しください', '{no} 送出去了。你後來加的還在購物車，可以再送一次': '{no}を送信しました。後から追加した分はカートに残っています', '大家的單送出去了，單號 {no}': 'みんなの注文を送信しました：{no}', '已經改成自己點，你點的還在購物車': '1人での注文に戻りました。カートはそのままです', '已經跟大家說了': '伝えました', '{n} 的先不算了，他點的還在他的手機裡': '{n}を除きました。選んだ内容は本人のスマホに残っています', '連結已複製，貼給朋友就可以': 'リンクをコピーしました', '複製這個連結給朋友': 'このリンクをコピーしてください',
     '其他時段才有': '他の時間帯のメニュー', '想點的話，在購物車把取餐時間改到供應時間就可以。': 'ご注文はカートで受取時間を変更してください。', '這個時間沒有供應（{t}）': 'この時間は提供していません（{t}）', '{n} 只在 {t} 供應，請改取餐時間或移除': '{n}は{t}のみの提供です。受取時間を変えるか削除してください', '{n} 只在 {t} 供應，請先移除': '{n}は{t}のみの提供です。削除してください', '現在沒有': '時間外', '{n} 現在不是供應時間，沒有放進來': '{n}は現在提供時間外のため追加していません',
     '熱銷': '人気', '本店熱銷': '人気メニュー', '近 30 天實際銷量': '直近 30 日', '今日售完': '本日完売', '剩 {n} 份': '残り{n}', '只剩 {n} 份': '残り{n}点です', '只剩 {n} 份，請減少數量': '残り{n}点です。数量を減らしてください', '「{n}」只剩 {k} 份，請減少數量': '「{n}」は残り{k}点です。数量を減らしてください', '賣出 {q} 份': '{q} 食',
     '找不到「{q}」，換個關鍵字試試。': '「{q}」は見つかりませんでした。', '店家還沒有放菜單。': 'メニューは準備中です。',
@@ -562,10 +562,17 @@ function tabParse(c) {
   } catch (e) { return { r: 0, l: [] }; }
 }
 const tabOthers = () => inTab() ? [...TAB.M.values()].filter(p => p.k !== S.tab.k).sort((a, b) => a.n < b.n ? -1 : a.n > b.n ? 1 : a.k < b.k ? -1 : 1) : [];
-function tabCalc() { OTH = STORE ? tabOthers().flatMap(p => { Object.assign(p, tabParse(p.c)); return p.l.map(l => ({ ...l, w: p.n, wk: p.k.slice(0, 6) })); }) : []; }
+/* 同名的後面加號碼，結帳才分得出是誰的：P＝[[編號, 稱呼]…] */
+const uniqN = P => { const M = new Map(), U = new Set(); P.forEach(([k, n]) => { if (M.has(k)) return; let v = n, i = 1; while (U.has(v)) v = `${n.slice(0, 9)} ${++i}`; U.add(v); M.set(k, v); }); return M; };
+function tabCalc() {
+  const O = tabOthers(); if (inTab()) { const N = uniqN([...O.map(p => [p.k, p.n]), [S.tab.k, S.tab.n]].sort((a, b) => a[0] < b[0] ? -1 : 1)); O.forEach(p => { p.w = N.get(p.k); }); TAB.me = N.get(S.tab.k); }
+  OTH = STORE ? O.flatMap(p => { Object.assign(p, tabParse(p.c)); return p.l.map(l => ({ ...l, w: p.w, wk: p.k.slice(0, 6) })); }) : [];
+}
+/* 還沒被別人用掉的「第幾位」 */
+const freeN = () => { const U = tabOthers().map(p => p.n); let i = 1; while (U.includes(T('第 {n} 位', { n: i }))) i++; return T('第 {n} 位', { n: i }); };
 function tabDraw() { tabCalc(); renderTabbar(); partTick(); softCart(); if ($('#grp').classList.contains('open') && document.activeElement?.id !== 'gname') drawGrp(); }
 function tabOpen(code) {
-  TAB?.un.forEach(f => f()); OTH = []; tabAsk = 0; const me = TAB = { code, doc: null, M: new Map(), un: [], seen: false, sent: '', end: 0 }, on = f => x => { if (TAB === me) f(x); };
+  TAB?.un.forEach(f => f()); OTH = []; tabAsk = 0; const me = TAB = { code, doc: null, M: new Map(), un: [], seen: false, sent: '', end: 0, quiet: 0 }, on = f => x => { if (TAB === me) f(x); };
   me.un.push(tref(code).onSnapshot(on(d => { if (!d.exists) { if (!d.metadata.fromCache) tabLeave(T('這個一起點的連結已經結束了')); return; } me.doc = d.data(); tabDoc(); }), () => { }));
   me.un.push(tref(code).collection('m').onSnapshot(on(sn => {
     const old = me.M; me.M = new Map(sn.docs.map(d => { const x = d.data(); return [d.id, { k: d.id, n: String(x.n || '').slice(0, 12), c: String(x.c || '') }]; }));
@@ -573,15 +580,17 @@ function tabOpen(code) {
     if (mine && !mine.metadata.hasPendingWrites) me.seen = true; else if (!mine && me.seen && live && !me.end) return tabLeave(T('你已經不在一起點裡了，自己點的還在購物車'));
     if (!mine && live && !me.seen) {
       if (me.M.size >= TAB_MAX) return tabLeave(T('這一桌已經有 {n} 支手機一起點了，請用其中一支點', { n: TAB_MAX }));
-      if (!S.tab.n) { const used = [...me.M.values()].map(p => p.n); let i = 1; while (used.includes(T('第 {n} 位', { n: i }))) i++; S.tab.n = S.nick || T('第 {n} 位', { n: i }); }
+      if (!S.tab.n) { S.tab.n = S.nick || freeN(); if (!S.nick) S.tab.df = 1; }
       me.ok = 1; saveC();
     }
-    tabMerge(old); tabDraw();
+    if (S.tab.df && tabOthers().some(p => p.n === S.tab.n && p.k < S.tab.k)) { S.tab.n = freeN(); saveC(); } /* 同時掃進來撞到同一個號碼：編號大的往後補 */
+    if (mine && live && !me.syn) { me.syn = 1; const x = mine.data(); me.sent = `${x.n}|${x.c}`; tabPush(); } /* 加完菜馬上重新整理，來不及傳的補傳 */
+    tabCalc(); tabMerge(old); tabDraw();
   }), () => { }));
   renderTabbar();
 }
 /* 有人加入時說一聲 */
-function tabMerge(old) { if (!old.size) return; const nw = tabOthers().filter(p => !old.has(p.k)); if (nw.length) toast(T('{n} 加入了', { n: nw.map(p => p.n).join('、') })); }
+function tabMerge(old) { if (!old.size || Date.now() < TAB.quiet) return; const nw = tabOthers().filter(p => !old.has(p.k)); if (nw.length) toast(T('{n} 加入了', { n: nw.map(p => p.w).join('、') })); }
 /* 自己的購物車有變就傳上去（半秒內的連續動作只傳一次） */
 function tabPush() {
   if (!inTab() || !(TAB.ok || TAB.seen)) return; const c = JSON.stringify({ l: JSON.parse(tabMine()), r: tabReady() ? 1 : 0 }), sig = S.tab.n + '|' + c, me = TAB; if (sig === me.sent) return clearTimeout(tabT);
@@ -592,32 +601,59 @@ function tabMode() { if (inTab() && TAB.doc && !TAB.doc.oid && (TAB.doc.mode !==
 function tabDoc() {
   const d = TAB.doc; if (d.oid) { if (!SENDING) tabClosed(d); return; }
   if (d.t && Date.now() - toMs(d.t) > TAB_MS) return tabLeave(T('這個一起點的連結已經結束了'));
-  if (d.mode !== S.mode || (d.mode === 'dine' && d.table && d.table !== S.table)) { S.mode = d.mode === 'take' ? 'take' : 'dine'; if (S.mode === 'dine') S.table = d.table; saveC(); renderHeroC(); partTick(); softCart(); }
+  if (d.mode !== S.mode || (d.mode === 'dine' && d.table && d.table !== S.table)) { S.mode = d.mode === 'take' ? 'take' : 'dine'; if (S.mode === 'dine') S.table = d.table; saveC(); renderHeroC(); partTick(); softCart(); if (TAB.dl) toast(S.mode === 'dine' ? T('這張單改成 {t} 號桌了', { t: S.table }) : T('這張單改成外帶了')); }
+  TAB.dl = 1;
 }
+let tabNew = false;
 async function tabStart() {
-  if (S.tab || PAUSED()) return; const code = rid(20);
-  try { await tref(code).set({ t: FV.serverTimestamp(), mode: S.mode, table: String(S.table).slice(0, 6) }); } catch (e) { console.error(e); return toast(T('沒有成功，請檢查網路再試一次')); }
+  if (S.tab || tabNew || PAUSED()) return; const code = rid(20); tabNew = true; let ok = false;
+  if (navigator.onLine !== false) try { ok = await Promise.race([tref(code).set({ t: FV.serverTimestamp(), mode: S.mode, table: String(S.table).slice(0, 6) }).then(() => true), nap(8000)]); } catch (e) { console.error(e); }
+  tabNew = false; if (!ok) return toast(T('沒有成功，請檢查網路再試一次')); if (S.tab) return;
   S.tab = { code, k: rid(16), n: S.nick || '', at: Date.now() }; tabG(code); saveC(); tabOpen(code); drawGrp(); hide(); show('#grp');
 }
 function tabLeave(msg, del) {
-  const c = S.tab, me = TAB; clearTimeout(tabT); me?.un.forEach(f => f()); TAB = null; OTH = []; S.tab = null; tabAsk = 0; tabG(''); saveC();
-  if (del && c) mref(c.code, c.k).delete().catch(() => { });
+  const c = S.tab, me = TAB; clearTimeout(tabT); me?.un.forEach(f => f()); TAB = null; OTH = []; S.tab = null; tabAsk = 0; tabG(''); if (del && c) S.tx = { code: c.code, k: c.k }; saveC();
+  if (del) tabDrop();
   if ($('#grp').classList.contains('open')) hide(); renderTabbar(); renderMenu(); softCart(); if (msg) toast(msg);
 }
-/* 有人按了送出：自己點的有進那張單的就清掉，沒趕上的留著 */
+/* 有人按了送出：自己點的有進那張單的就清掉，沒趕上的留著。
+   跟自己傳上去的那份（m）比，它在送出後就不能再改，正好是送出去的內容；店員之後改單也不影響。讀不到就等一下再讀，不先換到下一輪 */
+async function tabSent(c, oid) {
+  const [x, m] = await Promise.all([db.doc(`stores/${SID}/orders/${oid}`).get({ source: 'server' }), mref(c.code, c.k).get({ source: 'server' })]);
+  if (m.metadata.hasPendingWrites) throw new Error('pending');
+  const o = x.exists ? x.data() : null, k6 = c.k.slice(0, 6); let L = [];
+  if (o && m.exists && (o.lines || []).some(l => l.wk === k6)) try { L = JSON.parse(m.data().c).l || []; } catch (e) { }
+  const me = S.pend?.id === oid && S.pend.m; if (me) L = JSON.parse(me); /* 是這支手機送的，只是送完就斷線或關掉了 */
+  return { o: m.exists || me ? o : null, L };
+}
+function tabTake(oid, { o, L }) {
+  const fix = l => stFix(chOk(l) ? l : { ...l, ch: defCh(B(l.id)) }), key = l => stab([l.id, l.ch, l.nt || '', l.st || 0]), got = [], left = [];
+  const W = L.filter(y => B(y?.i)).map(y => ({ s: key(fix({ id: y.i, q: 1, nt: y.nt, ch: y.c || {}, ...(y.st ? { st: y.st } : {}) })), q: +y.q || 0 }));
+  S.cart.forEach(l => { const s = key(l); let q = l.q; W.forEach(x => { if (x.s === s && x.q > 0 && q > 0) { const n = Math.min(q, x.q); x.q -= n; q -= n; } }); if (q < l.q) got.push({ ...l, q: l.q - q }); if (q > 0) left.push({ ...l, q }); });
+  S.cart = left; if (got.length) S.last = lastOf(got);
+  const k3 = tail3(o), no = k3 || o.no; if (!S.mine.some(m => m.id === oid)) { S.mine = [{ id: oid, no: String(o.no), ...(k3 ? { k3 } : {}), mode: o.mode, pickL: o.pickL, table: o.table, day: o.day }, ...S.mine].slice(0, 5); trk[oid] = o.st; }
+  ding(); if (!left.length && !$('#opt').classList.contains('open')) hide(); toast(left.length ? T('{no} 送出去了。你後來加的還在購物車，可以再送一次', { no }) : T('大家的單送出去了，單號 {no}', { no }));
+}
+const nap = ms => new Promise(r => setTimeout(r, ms));
 async function tabClosed(d) {
-  const me = TAB; if (me.end) return; me.end = 1; let o = null; try { const x = await db.doc(`stores/${SID}/orders/${d.oid}`).get(); o = x.exists ? x.data() : null; } catch (e) { }
-  if (TAB !== me) return;
-  if (o && me.seen) {
-    const k6 = S.tab.k.slice(0, 6), L = (o.lines || []).filter(l => l.wk === k6).map(l => ({ s: stab([l.i, l.c, l.o]), q: l.q })), got = [], left = [];
-    S.cart.forEach(l => { const s = stab([l.id, l.ch, lineO(l)]); let q = l.q; L.forEach(x => { if (x.s === s && x.q > 0 && q > 0) { const n = Math.min(q, x.q); x.q -= n; q -= n; } }); if (q < l.q) got.push({ ...l, q: l.q - q }); if (q > 0) left.push({ ...l, q }); });
-    S.cart = left; if (got.length) S.last = lastOf(got);
-    const k3 = tail3(o); if (!S.mine.some(m => m.id === d.oid)) { S.mine = [{ id: d.oid, no: String(o.no), ...(k3 ? { k3 } : {}), mode: o.mode, pickL: o.pickL, table: o.table, day: o.day }, ...S.mine].slice(0, 5); trk[d.oid] = o.st; }
-    ding(); if (!left.length && !$('#opt').classList.contains('open')) hide(); toast(left.length ? T('{no} 送出去了。你後來加的還在購物車，可以再送一次', { no: k3 || o.no }) : T('大家的單送出去了，單號 {no}', { no: k3 || o.no }));
-  }
+  const me = TAB; if (me.end) return; me.end = 1; let r = null;
+  for (let w = 1000; !r; w = Math.min(15000, w * 2)) { try { r = await tabSent(S.tab, d.oid); } catch (e) { await nap(w); } if (TAB !== me) return; }
+  if (r.o) tabTake(d.oid, r);
   tabNext(d.nx); renderMenu(); renderCart(); renderMine();
 }
-function tabNext(nx) { if (!okTab(nx)) return tabLeave(''); S.tab = { ...S.tab, code: nx, rl: '', at: Date.now() }; tabG(nx); saveC(); tabOpen(nx); }
+/* 離開或換桌：把自己從那一組拿掉，東西才不會兩邊都算；如果那組其實已經送出，有進那張單的就從購物車清掉 */
+let tabDropping = false;
+async function tabDrop() {
+  const c = S.tx; if (!c || tabDropping) return; tabDropping = true;
+  try {
+    let gone = false; try { await mref(c.code, c.k).delete(); gone = true; } catch (e) { if (e.code !== 'permission-denied') throw e; }
+    const d = gone ? null : (await tref(c.code).get({ source: 'server' })).data();
+    if (d?.oid) { const r = await tabSent(c, d.oid); if (r.o) { tabTake(d.oid, r); renderMenu(); renderCart(); renderMine(); } }
+    if (S.tx === c) S.tx = null; saveC();
+  } catch (e) { console.error(e); setTimeout(tabDrop, 8000); }
+  tabDropping = false; if (S.tx && S.tx !== c) tabDrop();
+}
+function tabNext(nx) { if (!okTab(nx)) return tabLeave(''); S.tab = { ...S.tab, code: nx, rl: '', at: Date.now() }; tabG(nx); saveC(); tabOpen(nx); TAB.quiet = Date.now() + 8000; /* 大家陸續換到下一輪，不要說誰加入了，才看得到「送出去了」 */ }
 function renderTabbar() {
   const el = $('#tabbar'); if (!el || !STORE) return; if (POS || (PAUSED() && !inTab())) { el.innerHTML = ''; return; }
   const n = inTab() ? Math.max(1, TAB.M.size) : 0;
@@ -630,14 +666,14 @@ function drawGrp() {
     <p class="sample" style="margin:0">${T('朋友用手機相機掃這個，就會跟你點在同一張單。')}</p><div class="gqr">${qrSvg(tabUrl())}</div>
     <button class="btn" data-tabshare>${T('把連結傳給朋友')}</button>
     <label for="gname">${T('你的稱呼（朋友和店員看得到）')}</label><input id="gname" maxlength="12" autocomplete="off" value="${esc(S.tab.n)}" placeholder="${T('例如 小美')}">
-    <ul class="gl"><li><b>${esc(S.tab.n)}${T('（你）')}</b><span>$${whoSumC(S.cart)}</span></li>${O.map(p => `<li><b>${esc(p.n)}</b><span>$${whoSumC(p.l || [])}</span></li>`).join('')}</ul>
+    <ul class="gl"><li><b>${esc(TAB?.me || S.tab.n)}${T('（你）')}</b><span>$${whoSumC(S.cart)}</span></li>${O.map(p => `<li><b>${esc(p.w || p.n)}</b><span>$${whoSumC(p.l || [])}</span></li>`).join('')}</ul>
     <p class="sample">${T('每個人各點各的。都點好之後，其中一個人按送出就好，結帳時看得到每個人多少錢。')}</p>
     <div class="row2"><button class="btn ghost" data-tableave>${T('不一起點了')}</button><button class="btn" data-close>${T('繼續點餐')}</button></div>`;
 }
 /* 購物車裡別人點的 */
 function tabCart() {
   if (!inTab()) return ''; const O = tabOthers();
-  return `<div class="tabc"><div class="mh"><b>${T('朋友點的')}</b><button class="lnk" data-grp>${T('邀請朋友')}</button></div>${O.map(p => `<div class="tabp"><div class="tph"><b>${esc(p.n)}</b><small class="${p.r ? 'yes' : ''}">${p.r ? T('✓ 點好了') : T('還在選')}</small><span>$${whoSumC(p.l || [])}</span></div>${(p.l || []).map(l => { const o = optTxtL(l), bad = lineBad(l); return `<div class="oline"><span>${esc(TX(B(l.id).n))} ×${l.q}${o ? `<small>${oH(o, 1, !!l.st)}</small>` : ''}${l.nt ? `<small>${T('備註')}：${esc(l.nt)}</small>` : ''}${bad ? `<small class="need">${T('這樣現在不能點，請他改一下')}</small>` : ''}</span><span>$${unit(l) * l.q}</span></div>`; }).join('')}<button class="lnk red" data-tabkick="${esc(p.k)}">${T('這次不算{n}', { n: esc(p.n) })}</button></div>`).join('') || `<p class="sample">${T('還沒有朋友加入，按「邀請朋友」給他們掃。')}</p>`}</div>`;
+  return `<div class="tabc"><div class="mh"><b>${T('朋友點的')}</b><button class="lnk" data-grp>${T('邀請朋友')}</button></div>${O.map(p => `<div class="tabp"><div class="tph"><b>${esc(p.w || p.n)}</b><small class="${p.r ? 'yes' : ''}">${p.r ? T('✓ 點好了') : T('還在選')}</small><span>$${whoSumC(p.l || [])}</span></div>${(p.l || []).map(l => { const o = optTxtL(l), bad = lineBad(l); return `<div class="oline"><span>${esc(TX(B(l.id).n))} ×${l.q}${o ? `<small>${oH(o, 1, !!l.st)}</small>` : ''}${l.nt ? `<small>${T('備註')}：${esc(l.nt)}</small>` : ''}${bad ? `<small class="need">${T('這樣現在不能點，請他改一下')}</small>` : ''}</span><span>$${unit(l) * l.q}</span></div>`; }).join('')}<button class="lnk red" data-tabkick="${esc(p.k)}">${T('這次不算{n}', { n: esc(p.w || p.n) })}</button></div>`).join('') || `<p class="sample">${T('還沒有朋友加入，按「邀請朋友」給他們掃。')}</p>`}</div>`;
 }
 /* 這一行現在為什麼不能送（空字串＝可以） */
 const lineBad = l => { const m = B(l.id); return goneC(m) ? outNow(m) ? T('剛賣完了，請移除') : T('這個時間沒有供應（{t}）', { t: esc(partTxt(m)) }) : outPick(l) ? T('「{o}」賣完了，請按修改', { o: esc(TX(outPick(l))) }) : overIn(l) ? overIn(l) === l.id ? T('只剩 {n} 份，請減少數量', { n: leftOf(l.id) }) : T('「{n}」只剩 {k} 份，請減少數量', { n: esc(TX(B(overIn(l)).n)), k: leftOf(overIn(l)) }) : missing(l).length ? T('還沒選{g}，請按修改', { g: esc(missing(l).map(g => TX(g.n)).join('、')) }) : ''; };
@@ -859,7 +895,7 @@ let SENDING = false, SERR = '';
 async function send() {
   if (SENDING) return;
   const err = { set textContent(v) { SERR = v; const e = $('#err'); if (e) e.textContent = v; } }; SERR = '';
-  if (!allC().length || PAUSED()) return; const who = l => l.w ? l.w + '：' : '', AL = allC();
+  if (!allC().length || PAUSED()) return; if (S.tab && TAB && (TAB.end || !TAB.doc || !(TAB.ok || TAB.seen))) { err.textContent = T('正在跟朋友的手機同步，請等一下再按'); return; } const who = l => l.w ? l.w + '：' : '', AL = allC();
   /* 店家剛改價、畫面還沒重畫：先讓客人看到新的金額，再按一次才送 */
   const repriced = () => { if (total() === cartShown) return false; err.textContent = inTab() ? T('朋友剛剛改了點的東西，請看一下再送出') : T('價格剛剛改了，請看一下新的金額，沒問題再按送出'); cartLate = false; renderCart(); return true; };
   if (repriced()) return;
@@ -888,7 +924,7 @@ async function send() {
     }
   }
   /* 還有朋友沒按「點好了」：先問一次，免得送太快 */
-  { const slow = tabOthers().filter(p => !p.r); if (slow.length && !(tabAsk && Date.now() - tabAsk < 20000)) { tabAsk = Date.now(); err.textContent = T('{n} 還在選，現在就一起送出嗎？確定的話再按一次', { n: slow.map(p => p.n).join('、') }); return renderCart(); } }
+  { const slow = tabOthers().filter(p => !p.r); if (slow.length && !(tabAsk && Date.now() - tabAsk < 20000)) { tabAsk = Date.now(); err.textContent = T('{n} 還在選，現在就一起送出嗎？確定的話再按一次', { n: slow.map(p => p.w || p.n).join('、') }); return renderCart(); } }
   let lp = '';
   if (LOY() && S.lon) {
     const ph = S.mode === 'take' ? S.phone : S.lphone;
@@ -900,7 +936,7 @@ async function send() {
   const base = {
     mode: S.mode, table: S.mode === 'dine' ? String(S.table).slice(0, 6) : '', pickL: asap ? '最快 ' + pk : pk,
     name: S.mode === 'take' ? S.name.trim().slice(0, 30) : '', phone: S.mode === 'take' ? S.phone.trim().slice(0, 20) : '', note: S.note.trim().slice(0, 60), st: 0, day,
-    lines: allC().map(l => ({ i: l.id, c: l.ch, n: B(l.id).n, o: lineO(l), ...(OTH.length ? { w: (l.w ?? S.tab.n).slice(0, 12), wk: l.wk || S.tab.k.slice(0, 6) } : {}), q: l.q, s: unit(l) * l.q, up: l.up ? 1 : 0, ...(setOf(l) ? { st: l.st.id, sub: setP(l).map(x => ({ g: x.g, i: x.i, n: x.m.n, c: x.ch })) } : {}) })),
+    lines: allC().map(l => ({ i: l.id, c: l.ch, n: B(l.id).n, o: lineO(l), ...(OTH.length ? { w: (l.w ?? (TAB?.me || S.tab.n)).slice(0, 12), wk: l.wk || S.tab.k.slice(0, 6) } : {}), q: l.q, s: unit(l) * l.q, up: l.up ? 1 : 0, ...(setOf(l) ? { st: l.st.id, sub: setP(l).map(x => ({ g: x.g, i: x.i, n: x.m.n, c: x.ch })) } : {}) })),
     total: total()
   };
   if (lp) base.lp = lp;
@@ -908,7 +944,7 @@ async function send() {
   if (navigator.onLine === false) { err.textContent = T('網路好像斷了，請確認連線後再按一次'); return; }
   /* 防重複下單：同一份購物車重送時用同一個訂單編號，已經送到就不會再多一張 */
   const sig = JSON.stringify([base.mode, base.table, asap ? '最快' : base.pickL, base.note, base.lines.map(l => [l.i, l.c, l.q, l.o, l.wk || 0]), inTab() ? S.tab.code : 0]);
-  if (!S.pend || S.pend.sig !== sig || Date.now() - S.pend.at > 15 * 60000) { S.pend = { id: db.collection(`stores/${SID}/orders`).doc().id, sig, at: Date.now() }; saveC(); }
+  if (!S.pend || S.pend.sig !== sig || Date.now() - S.pend.at > 15 * 60000) { S.pend = { id: db.collection(`stores/${SID}/orders`).doc().id, sig, at: Date.now(), ...(inTab() ? { m: tabMine() } : {}) }; saveC(); }
   SENDING = true; { const b = $('#send'); if (b) { b.disabled = true; b.textContent = T('送出中…'); } }
   const cref = db.doc(`stores/${SID}/counters/${day}`), oref = db.doc(`stores/${SID}/orders/${S.pend.id}`);
   let no = '', short = null, tabBad = ''; const tb = inTab() ? { code: TAB.code, nx: base.mode === 'dine' ? rid(20) : '', O: tabOthers().map(p => ({ k: p.k, raw: tabRaw(p) })) } : null;
@@ -996,7 +1032,7 @@ function bindCustomer() {
     if (t.hasAttribute('data-grp')) { if (!inTab()) return; drawGrp(); hide(); return show('#grp'); }
     if (t.hasAttribute('data-tableave')) return tabLeave(T('已經改成自己點，你點的還在購物車'), true);
     if (t.hasAttribute('data-tabok')) { S.tab.rl = tabMine(); saveC(); toast(T('已經跟大家說了')); return renderCart(); }
-    if (ds.tabkick) { const p = TAB?.M.get(ds.tabkick); if (p) mref(TAB.code, p.k).delete().then(() => toast(T('{n} 的先不算了，他點的還在他的手機裡', { n: p.n }))).catch(() => toast(T('沒有成功，請檢查網路再試一次'))); return; }
+    if (ds.tabkick) { const p = TAB?.M.get(ds.tabkick); if (p) mref(TAB.code, p.k).delete().then(() => toast(T('{n} 的先不算了，他點的還在他的手機裡', { n: p.w || p.n }))).catch(() => toast(T('沒有成功，請檢查網路再試一次'))); return; }
     if (t.hasAttribute('data-tabshare')) { const url = tabUrl(), title = `${STORE.name}｜${T('和朋友一起點')}`; if (navigator.share) return navigator.share({ title, url }).catch(() => { }); return (navigator.clipboard?.writeText(url) || Promise.reject()).then(() => toast(T('連結已複製，貼給朋友就可以'))).catch(() => prompt(T('複製這個連結給朋友'), url)); }
     if (ds.mode) { S.mode = ds.mode; saveC(); tabMode(); renderHeroC(); partTick(); renderCart(); if (!POS && S.mode === 'take' && +STORE.cap > 0 && Date.now() - hbPolled > 30000) pollHb(); return; }
     if (t.hasAttribute('data-close')) return hide();
@@ -1037,7 +1073,7 @@ function bindCustomer() {
   document.addEventListener('change', e => {
     const t = e.target;
     if (t.id === 'table') { S.table = t.value; saveC(); tabMode(); renderHeroC(); }
-    if (t.id === 'gname' && S.tab) { const v = t.value.trim().slice(0, 12); if (v) { S.nick = S.tab.n = v; saveC(); } t.value = S.tab.n; }
+    if (t.id === 'gname' && S.tab) { const v = t.value.trim().slice(0, 12); if (v) { if (v !== S.tab.n) delete S.tab.df; if (!S.tab.df) S.nick = v; S.tab.n = v; saveC(); } t.value = S.tab.n; }
     if (t.id === 'pick') { S.pick = t.value; saveC(); renderHeroC(); partTick(true); }
     if (t.id === 'posPaid') { S.paid = t.checked; saveC(); }
     if (t.id === 'lon') { S.lon = t.checked; saveC(); renderCart(); if (S.lon && S.mode === 'dine') $('#lphone')?.focus(); }
@@ -1048,8 +1084,10 @@ function bindCustomer() {
 function bootCustomer() {
   try { const l = JSON.parse(localStorage.getItem(CK)); if (l && Array.isArray(l.cart)) S = { ...S, ...l }; } catch (e) { }
   const g0 = Q.get('g'), t0 = Q.get('t');
-  if (!POS && okTab(g0)) S.tab = { code: g0, k: S.tab?.k || rid(16), n: S.nick || (S.tab?.code === g0 ? S.tab.n : ''), at: Date.now() };
+  const tab0 = S.tab;
+  if (!POS && okTab(g0)) S.tab = { code: g0, k: S.tab?.k || rid(16), n: S.nick || (S.tab?.code === g0 ? S.tab.n : ''), ...(S.tab?.code === g0 && S.tab.df ? { df: 1 } : {}), at: Date.now() };
   else if (S.tab && (POS || !(Date.now() - S.tab.at < TAB_MS) || (t0 && t0 !== S.table))) S.tab = null; /* 換桌掃新的 QR，就是新的一桌 */
+  if (tab0?.code && tab0.code !== S.tab?.code) S.tx = { code: tab0.code, k: tab0.k }; /* 舊的那組不要再算他的 */
   const tq = Q.get('t'); if (tq && !POS) { S.table = String(tq).replace(/[^\w-]/g, '').slice(0, 6) || '1'; S.mode = 'dine'; saveC(); }
   else if (!POS) { S.mode = 'take'; saveC(); } /* 沒有桌號的連結（社群、外帶 QR）一律先當外帶 */
   document.body.classList.add('cust');
@@ -1066,6 +1104,7 @@ function bootCustomer() {
     S.cart = S.cart.filter(l => B(l.id)).map(l => stFix(chOk(l) ? l : { ...l, ch: defCh(B(l.id)) }));
     if (D && D.st && B(D.id) && !setOf(D) && $('#opt').classList.contains('open')) { D.nt = $('#inote')?.value || ''; D = stFix(D); drawItem(); toast(T('套餐剛收起來，已改成單點')); }
     if (first && S.tab) tabOpen(S.tab.code); else tabCalc();
+    if (first && S.tx) setTimeout(tabDrop, 0);
     only('#shop'); renderHeroC(); renderTabbar(); renderMenu(); softCart(); renderMine(); watchLoy();
     loadPics(() => { renderMenu(); softCart(); });
     if (first) { first = false; bindCustomer(); let pz = null; setInterval(() => { renderHeroC(); partTick(); if (pz !== null && pz !== PAUSED()) softCart(); pz = PAUSED(); }, 15000); pollHb().then(() => CLK).then(renderHeroC); setInterval(() => { if (document.visibilityState !== 'hidden' && Date.now() - hbPolled > (offlineNow() || BUSY() ? 20000 : 120000)) pollHb(); }, 10000); /* 顯示「店家沒開」時 20 秒讀一次，平常 2 分鐘 */ document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - hbPolled > 60000) pollHb(); }); }
@@ -1175,7 +1214,7 @@ function calcWait() {
   return { m, n, auto };
 }
 let WV = null, lastHbW = 0, hbT = 0, ORDREADY = false, POSL = null, LOW = '';
-const lnW = l => l.w ? `<i class="who">${esc(l.w)}</i>` : '';
+const lnW = (l, N) => l.w ? `<i class="who">${esc(N?.get(l.wk || l.w) || l.w)}</i>` : '';
 const lnO = l => l.o ? ` <small>${oH(l.o, l.q, !!l.sub?.length)}</small>` : '';
 const loStr = () => { const l = LIM(); return l && (OWNV ? ORDREADY : POSL) ? Object.keys(l.q).filter(i => B(i)).map(i => i + ':' + leftOf(i)).join(',') : ''; };
 /* 把計數器裡「賣掉幾份」對齊真正的訂單（取消、改數量、恢復之後，每 2 分鐘也順便對一次）。
@@ -1855,17 +1894,18 @@ const payAmt = o => { const c = checkOrder(o); return c && !priceOld(o) ? c.exp 
 const owe = o => !o.paid || o.pa == null ? 0 : o.st === 4 ? -o.pa : o.total - o.pa; /* pa＝收款時這張單的金額；之後改單才會有差額，改菜單價格不影響 */
 const oweTxt = o => { const d = owe(o); return d > 0 ? `已收 $${o.pa}，改單後要補收 $${d}` : d < 0 ? (o.st === 4 ? `已收 $${o.pa}，訂單取消了，要退 $${-d}` : `已收 $${o.pa}，改單後要退 $${-d}`) : ''; };
 /* 一起點的單：每個人各多少錢，讓客人分開付 */
-const whoSum = L => { const m = new Map(); L.forEach(o => o.lines.forEach(l => m.set(l.w || '', (m.get(l.w || '') || 0) + l.s))); return m.size > 1 || (m.size && !m.has('')) ? `<p class="whos">分開付：${[...m].map(([k, v]) => `<span>${k ? esc(k) : '沒寫名字'} <b>$${v}</b></span>`).join('')}</p>` : ''; };
-function mergeLines(L, all) { const m = {}; L.forEach(o => o.lines.forEach(l => { const w = all ? '' : l.w || '', k = l.n + '|' + (l.o || '') + '|' + w; if (!m[k]) m[k] = { n: l.n, o: l.o, q: 0, s: 0, ...(l.sub ? { sub: l.sub } : {}), ...(w ? { w } : {}) }; m[k].q += l.q; m[k].s += l.s; })); return Object.values(m); }
+const whoN = L => uniqN(L.flatMap(o => o.lines.filter(l => l.w).map(l => [l.wk || l.w, l.w])));
+const whoSum = (L, N) => { const m = new Map(); L.forEach(o => o.lines.forEach(l => { const w = l.w ? N.get(l.wk || l.w) : ''; m.set(w, (m.get(w) || 0) + l.s); })); return m.size > 1 || (m.size && !m.has('')) ? `<p class="whos">分開付：${[...m].map(([k, v]) => `<span>${k ? esc(k) : '沒寫名字'} <b>$${v}</b></span>`).join('')}</p>` : ''; };
+function mergeLines(L, all) { const m = {}; L.forEach(o => o.lines.forEach(l => { const w = all ? '' : l.w || '', k = l.n + '|' + (l.o || '') + '|' + (w && (l.wk || w)); if (!m[k]) m[k] = { n: l.n, o: l.o, q: 0, s: 0, ...(l.sub ? { sub: l.sub } : {}), ...(w ? { w, wk: l.wk } : {}) }; m[k].q += l.q; m[k].s += l.s; })); return Object.values(m); }
 function renderPay() {
   const el = $('#paylist'); if (!el) return; setTimeout(renderClose, 0);
   const U = ORD.filter(o => o.st !== 4 && !o.paid && o.day <= curDay);
   const tb = {}; U.filter(o => o.mode === 'dine').forEach(o => { (tb[o.table] = tb[o.table] || []).push(o); });
   const keys = Object.keys(tb).sort((a, b) => (+a || 0) - (+b || 0) || a.localeCompare(b));
-  const lis = L => L.map(l => `<li><span>${lnW(l)}${esc(l.n)} ×${l.q}${lnO(l)}</span><span>$${l.s}</span></li>`).join('');
-  const card = (title, L, act) => { const sum = L.reduce((a, o) => a + payAmt(o), 0), bad = L.some(o => checkOrder(o) && !priceOld(o)); return `<article class="pc"><div class="pch"><b>${title}</b><span class="sample">${L.length > 1 ? `${L.length} 張單：${L.map(o => esc(o.no)).join('、')}。併桌的客人可以一張一張收` : esc(L[0].no)}</span></div>${L.length === 1 ? twinP(L[0], U) : ''}
-    ${L.length > 1 ? L.slice().sort((a, b) => a.t - b.t).map(o => `<div class="pso"><div class="psh"><b>${esc(o.no)}</b><span class="sample">${hm(o.t)} 下單</span><button class="btn ghost sm" data-payo="${esc(o.id)}">只收這張 $${payAmt(o)}</button></div><ul>${lis(o.lines)}</ul></div>`).join('') : `<ul>${lis(mergeLines(L))}</ul>`}
-    ${bad ? '' : whoSum(L)}
+  const lis = (L, N) => L.map(l => `<li><span>${lnW(l, N)}${esc(l.n)} ×${l.q}${lnO(l)}</span><span>$${l.s}</span></li>`).join('');
+  const card = (title, L, act) => { const sum = L.reduce((a, o) => a + payAmt(o), 0), bad = L.some(o => checkOrder(o) && !priceOld(o)), N = whoN(L); return `<article class="pc"><div class="pch"><b>${title}</b><span class="sample">${L.length > 1 ? `${L.length} 張單：${L.map(o => esc(o.no)).join('、')}。併桌的客人可以一張一張收` : esc(L[0].no)}</span></div>${L.length === 1 ? twinP(L[0], U) : ''}
+    ${L.length > 1 ? L.slice().sort((a, b) => a.t - b.t).map(o => `<div class="pso"><div class="psh"><b>${esc(o.no)}</b><span class="sample">${hm(o.t)} 下單</span><button class="btn ghost sm" data-payo="${esc(o.id)}">只收這張 $${payAmt(o)}</button></div><ul>${lis(o.lines, N)}</ul></div>`).join('') : `<ul>${lis(mergeLines(L), N)}</ul>`}
+    ${bad ? '' : whoSum(L, N)}
     ${bad ? '<div class="warn">裡面有金額不符的單，下面的金額已經照目前菜單重算。</div>' : ''}
     <div class="pcf"><b>$${sum}</b><button class="btn sm" ${act}>${L.length > 1 ? '整桌一起收' : '收款'} $${sum}</button></div></article>`; };
   const D = ORD.filter(o => owe(o) && o.day <= curDay && o.day >= dayAdd(curDay, -1));
