@@ -563,7 +563,7 @@ function tabParse(c) {
 }
 const tabOthers = () => inTab() ? [...TAB.M.values()].filter(p => p.k !== S.tab.k).sort((a, b) => a.n < b.n ? -1 : a.n > b.n ? 1 : a.k < b.k ? -1 : 1) : [];
 /* 同名的後面加號碼，結帳才分得出是誰的：P＝[[編號, 稱呼]…] */
-const uniqN = P => { const M = new Map(), U = new Set(); P.forEach(([k, n]) => { if (M.has(k)) return; let v = n, i = 1; while (U.has(v)) v = `${n.slice(0, 9)} ${++i}`; U.add(v); M.set(k, v); }); return M; };
+const uniqN = P => { const M = new Map(), U = new Set(); P.forEach(([k, n]) => { if (M.has(k)) return; let v = n, i = 1; const b = n.replace(/ \d+$/, '').slice(0, 9); while (U.has(v)) v = `${b} ${++i}`; U.add(v); M.set(k, v); }); return M; };
 function tabCalc() {
   const O = tabOthers(); if (inTab()) { const N = uniqN([...O.map(p => [p.k, p.n]), [S.tab.k, S.tab.n]].sort((a, b) => a[0] < b[0] ? -1 : 1)); O.forEach(p => { p.w = N.get(p.k); }); TAB.me = N.get(S.tab.k); }
   OTH = STORE ? O.flatMap(p => { Object.assign(p, tabParse(p.c)); return p.l.map(l => ({ ...l, w: p.w, wk: p.k.slice(0, 6) })); }) : [];
@@ -1479,7 +1479,7 @@ function newSet() {
   const KIND = [['湯', /湯(?!麵|包|餃|圓|種)/], ['小菜', /小菜|菜|點心|炸物|滷味/], ['飲料', /飲|茶|咖啡|果汁/]], kind = c => KIND.findIndex(([, r]) => r.test(c.n)), cs = STORE.cats.filter(c => STORE.menu.some(m => m.c === c.id));
   const sl = KIND.map(([n], i) => ({ id: 'a' + i + uid36(), n, k: 1, o: STORE.menu.filter(m => cs.some(c => c.id === m.c && kind(c) === i)).slice(0, 6).map(m => ({ i: m.id, p: 0 })) })).filter(g => g.o.length);
   const mid = g => { const p = g.o.map(o => +B(o.i).p || 0).sort((a, b) => a - b); return p[p.length >> 1]; };
-  return { id: 's' + uid36(), n: '套餐' + (STORE.sets.length ? STORE.sets.length + 1 : ''), p: Math.round(sl.reduce((a, g) => a + mid(g), 0) * .8 / 5) * 5, on: 0, w: cs.filter(c => kind(c) < 0 && !/甜|酒|冰|加點|單點|其他/.test(c.n)).map(c => 'c:' + c.id), sl };
+  return { id: 's' + uid36(), n: '套餐' + (STORE.sets.length ? STORE.sets.length + 1 : ''), p: Math.max(0, Math.min(Math.round(sl.reduce((a, g) => a + mid(g), 0) * .8 / 5) * 5, Math.ceil(sl.reduce((a, g) => a + Math.min(...g.o.map(o => +B(o.i).p || 0)), 0) / 5) * 5 - 5)), /* 先估比分開點便宜的，才不會一打開就是紅字 */ on: 0, w: cs.filter(c => kind(c) < 0 && !/甜|酒|冰|加點|單點|其他/.test(c.n)).map(c => 'c:' + c.id), sl };
 }
 const setBy = id => STORE.sets.find(s => s.id === id), slBy = k => { const [a, b] = String(k).split('|'), s = setBy(a); return [s, s?.sl.find(g => g.id === b), String(k).split('|')[2]]; };
 /* 按鈕類的動作；有處理到就回傳 true */
@@ -1988,7 +1988,7 @@ function bootPos() {
 }
 /* 開店範本：店家只要改店名、價格、營業時間就能開始用 */
 const TPL = {
-  noodle: () => { const b = normStore({ menu: clone(DEFMENU) }); return { menu: b.menu.map(({ g, ...m }) => m), cats: b.cats, groups: b.groups, sets: [{ id: 's1', n: '套餐', p: 60, on: 0, w: ['c:noodle', 'c:rice'], sl: [{ id: 'a', n: '小菜', k: 1, o: [{ i: 's1', p: 0 }, { i: 's3', p: 0 }, { i: 's2', p: 0 }] }, { id: 'b', n: '飲料', k: 1, o: [{ i: 'd1', p: 0 }, { i: 'd2', p: 0 }] }] }] }; },
+  noodle: () => { const b = normStore({ menu: clone(DEFMENU) }); return { menu: b.menu.map(({ g, ...m }) => m), cats: b.cats, groups: b.groups, sets: [{ id: 's1', n: '套餐', p: 40, on: 0, w: ['c:noodle', 'c:rice'], sl: [{ id: 'a', n: '小菜', k: 1, o: [{ i: 's1', p: 0 }, { i: 's3', p: 0 }, { i: 's2', p: 0 }] }, { id: 'b', n: '飲料', k: 1, o: [{ i: 'd1', p: 0 }, { i: 'd2', p: 0 }] }] }] }; },
   snack: () => ({
     sets: [{ id: 's1', n: '套餐', p: 40, on: 0, w: ['c:bento', 'c:rice'], sl: [{ id: 'a', n: '湯', k: 1, o: [{ i: 't1', p: 0 }, { i: 't2', p: 0 }] }, { id: 'b', n: '飲料', k: 1, o: [{ i: 'd1', p: 0 }, { i: 'd2', p: 0 }] }] }],
     cats: [{ id: 'bento', n: '便當' }, { id: 'rice', n: '飯類' }, { id: 'side', n: '小菜' }, { id: 'soup', n: '湯品' }, { id: 'drink', n: '飲料' }],
