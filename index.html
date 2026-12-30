@@ -7,11 +7,13 @@
 <meta name="theme-color" content="#ffc93c">
 <link rel="icon" href="data:,">
 <title>線上點餐</title>
-<link rel="stylesheet" href="style.css?v=98bcb21c">
+<link rel="stylesheet" href="style.css?v=e9a6f609">
 </head>
 <body>
 <button id="sndtip" hidden>🔔 點這裡開啟新訂單提醒聲（手機瀏覽器要先點一下才會響）</button>
 <div id="netbar" role="alert" hidden>網路斷了：新訂單進不來，按的動作也存不了。請檢查 Wi-Fi 或手機網路，恢復後會自動補上。</div>
+<button id="newver" onclick="location.reload()" hidden>點點單有新版本，點這裡更新（不會影響訂單）</button>
+<div id="callbar" role="status" hidden></div>
 <div id="alert" role="alert" hidden><span id="alertT"></span><button id="alertB">知道了</button></div>
 <header class="hero">
   <div class="in">
@@ -78,6 +80,8 @@
     <div><b>集點卡，不用下載</b><p>客人勾選同意後輸入手機就能集點，出餐自動 +1。</p></div>
     <div><b>不會用手機也沒關係</b><p>桌卡上寫清楚可以直接跟店員點，店員幫他輸入。</p></div>
     <div><b>同桌一起點</b><p>每個人用自己的手機各點各的，一起送出變成一張單，結帳看得到每個人多少錢。</p></div>
+    <div><b>叫店員</b><p>要加水、要餐具，在手機上按一下，店家畫面會響，寫著是幾號桌。</p></div>
+    <div><b>素食、過敏原看得到</b><p>可以只看素食；選了自己過敏的東西，菜單會用紅字標出來。</p></div>
   </div></div>
   <div class="fgrp g3"><h4>老闆更好管</h4><div class="feat">
     <div><b>範本開店，改幾項就能用</b><p>麵店、小吃便當範本已經放好菜單和選項，後台清單帶你一步步完成。</p></div>
@@ -88,6 +92,7 @@
     <div><b>不抽成、個資有保護</b><p>訂單金額不抽成；外帶電話約 90 天自動刪除。</p></div>
     <div><b>套餐</b><p>例如加 40 元配湯和小菜，客人自己挑。每一樣都會扣份數，廚房一樣一樣看得清楚。</p></div>
     <div><b>不同時段自動換菜單</b><p>早餐、午餐、宵夜賣的不一樣，時間到自動換，不用自己開關。</p></div>
+    <div><b>打折、招待</b><p>打九折、送一盤小菜，結帳時按一下。關帳看得到折了多少、是誰按的。</p></div>
   </div></div>
 
   <h3 class="lh">怎麼開始</h3>
@@ -208,6 +213,7 @@
       <div id="again"></div>
       <div id="tabbar"></div>
       <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="搜尋餐點，例如 牛肉麵" data-ip="搜尋餐點，例如 牛肉麵" aria-label="搜尋餐點"></div>
+      <div id="diet"></div>
       <div id="menu"></div>
     </main>
     <aside id="cart" class="sheet" aria-label="購物車"></aside>
@@ -259,6 +265,10 @@
       <div class="orgask" id="orgAsk" role="status" hidden></div>
       <p class="sample">只會填空著的菜。我們只看菜名、介紹和選項猜，會漏掉也會猜錯，請往下檢查一遍。沒有的寫「無」，就不會再提醒。每道菜產地不同，可以分開填；同一道菜有兩國以上，用量多的寫前面，例如「澳洲、美國」。</p>
       <div id="orglist"></div>
+    </details>
+    <details class="box" id="dietbox"><summary>素食、過敏原標示<span class="sample" id="dietSum"></span></summary>
+      <p class="sample">標好之後，客人可以按「只看素食」，也可以選自己過敏的東西，菜單會用紅字標出來。紙本菜單也會印。這裡完全照你標的顯示，我們不會猜；標之前請先看醬料和湯頭的成分。</p>
+      <div id="dietlist"></div>
     </details>
     <details class="box" id="i18nbox"><summary>外文菜單（English／日本語）</summary>
       <p class="sample">外國客人的手機會自動顯示英文或日文，客人也可以在菜單上方自己切換。格子裡的灰字是沒填時會用的內建翻譯；想改就直接打字，改完會自動存。送到廚房的單一律是中文。</p>
@@ -314,6 +324,11 @@
       <label class="sw"><input type="radio" name="flow" value="confirm">店員按「接單」才送進廚房（防止離開店的人用桌上的 QR 亂點）</label>
       <label class="sw"><input type="radio" name="flow" value="pay">客人先到櫃台付款，收款後才送進廚房（最安全）</label>
       <p class="sample">點了就會存，不用按儲存。店員自己用「店員點餐」輸入的單，一律直接送進廚房。</p></div>
+    <div class="box flowbox"><h3>客人叫店員</h3>
+      <label class="sw"><input type="radio" name="bell" value="1">可以按「加水、餐具」「請店員過來」</label>
+      <label class="sw"><input type="radio" name="bell" value="2">再加「我要結帳」（在桌邊結帳的店）</label>
+      <label class="sw"><input type="radio" name="bell" value="0">不開放</label>
+      <p class="sample">內用的客人送出訂單後才看得到。按了後台和店員點餐會響，廚房畫面也會顯示是幾號桌。點了就會存。</p></div>
     <div class="setf">
       <div><label for="set-name">店名</label><input id="set-name" maxlength="40"></div>
       <div><label for="set-open">開始營業（結束比開始早＝跨夜）</label><input id="set-open" placeholder="11:00"></div>
@@ -331,7 +346,8 @@
     <div class="box" id="staffbox"><h3>店員帳號</h3>
       <p class="sample">填店員的 Gmail，他用自己的 Google 帳號登入這家店的後台、廚房或店員點餐就能用。店員可以接單、收款、取消、暫停接單、設定剩幾份和幫客人兌換點數；不能改菜單和店家資料，也看不到營業報表和關帳。誰取消、誰退款都會留下帳號。</p>
       <div class="addrow"><input id="staffin" type="email" maxlength="80" placeholder="店員的 Gmail" aria-label="店員的 Gmail"><button class="btn ghost sm" id="staffadd">加入店員</button></div>
-      <div id="stafflist"></div></div>
+      <div id="stafflist"></div>
+      <label class="sw"><input type="checkbox" id="sdc">店員也可以打折和招待（關帳時看得到是誰按的）</label></div>
     <h3 style="margin:20px 0 4px">這家店的網址</h3><div id="links"></div>
   </div>
 </section>
@@ -377,6 +393,6 @@
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=98bcb21c"></script>
+<script src="app.js?v=e9a6f609"></script>
 </body>
 </html>
