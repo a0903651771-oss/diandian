@@ -767,3 +767,19 @@ body.pos #alert{top:auto;bottom:calc(88px + env(safe-area-inset-bottom,0px));lef
 #partbox select{width:auto;max-width:100%;min-height:44px;margin-top:8px}#partbox input[type=time]{width:auto;min-height:44px}#partbox .gh{margin-bottom:8px}#partSum{margin-left:8px}
 #partNow{margin:8px 0;font-weight:700}
 .rfc .sw{white-space:normal;overflow-wrap:anywhere;min-width:0}
+
+/* 12/30 多人一起點 */
+.tabb{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:0 0 12px;padding:10px 14px;border:1.5px dashed var(--line);border-radius:14px;background:var(--card);text-align:left;min-height:56px}
+.tabb small{display:block;color:var(--mut);font-size:13px;font-weight:400}.tabb i{font-style:normal;font-weight:700;color:var(--red);white-space:nowrap}
+.tabb.on{border-style:solid;border-color:var(--yel);background:var(--soft)}
+.gqr{width:min(62vw,230px);margin:14px auto;background:#fff;border-radius:14px;padding:8px}.gqr svg{display:block;width:100%;height:auto}
+#grp label{display:block;margin:14px 0 4px;font-weight:700}
+.gl{list-style:none;margin:12px 0;padding:0}.gl li{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.mine1{font-weight:900;margin:12px 0 0}.mine1 small{font-weight:400;color:var(--mut);margin-left:8px}
+.tabc{background:var(--gray);border-radius:14px;padding:10px 12px;margin:12px 0}.tabc .mh{display:flex;justify-content:space-between;align-items:center}
+.tabp{border-top:1px solid var(--line);padding:8px 0}.tph{display:flex;gap:8px;align-items:baseline}.tph span{margin-left:auto;font-weight:700}.tph small{color:var(--mut)}.tph small.yes{color:light-dark(#2e7d32,#86d48a);font-weight:700}
+.oline{display:flex;justify-content:space-between;gap:12px;font-size:15px;padding:3px 0}.oline small{display:block;color:var(--mut);font-size:13px}.oline small.need{color:var(--red)}
+.tabp>.lnk{font-size:13px;min-height:32px;padding:0}
+.tabok{margin:0 0 8px}
+.who{font-style:normal;font-size:12px;font-weight:700;background:var(--soft);border-radius:6px;padding:1px 6px;margin-right:6px}
+.whos{margin:8px 0 0;font-size:14px;display:flex;flex-wrap:wrap;gap:4px 14px}.whos span{white-space:nowrap}
