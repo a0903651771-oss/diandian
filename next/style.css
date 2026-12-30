@@ -800,3 +800,4 @@ html:has(body.boss){scroll-padding-top:calc(72px + var(--cb,0px))}
 small.need.al1,.og.need,.chip small.need{color:var(--red);font-weight:700}
 #dietbox h4{margin:14px 0 6px;font-size:15px}#dietbox .dcat{margin:10px 0 4px;color:var(--mut);font-size:14px}#dietbox .chip small{margin-left:6px}#dietSum{margin-left:8px}
 #stafflist~.sw{white-space:normal;align-items:flex-start}#stafflist~.sw input{margin-top:3px}
+#newver{position:sticky;top:0;z-index:48;display:block;width:100%;min-height:48px;border:0;background:#ffe2a8;color:#5c3900;font-weight:900;font-size:16px;cursor:pointer}#newver[hidden]{display:none}
