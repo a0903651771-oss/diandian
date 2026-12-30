@@ -1722,7 +1722,8 @@ const eqv = (a, b) => stab(a ?? null) === stab(b ?? null);
 function mergeObj(b, m, t) {
   const o = {}; new Set([...Object.keys(t), ...Object.keys(m)]).forEach(k => {
     let v = eqv(m[k], b[k]) ? t[k] : m[k];
-    if (['gs', 'w', 'c', 'm', 'rf', 'al'].includes(k) && Array.isArray(m[k]) && Array.isArray(t[k])) { const g0 = b[k] || []; v = eqv(t[k], g0) ? m[k] : [...t[k].filter(x => m[k].includes(x) || !g0.includes(x)), ...m[k].filter(x => !g0.includes(x) && !t[k].includes(x))]; }
+    if (k === 'al') { const g0 = b.al || [], A = m.al || [], C = t.al || [], L = [...C.filter(x => A.includes(x) || !g0.includes(x)), ...A.filter(x => !g0.includes(x) && !C.includes(x))]; if (L.length) o.al = L; return; } /* 過敏原：沒有這一欄就當成一樣都沒標，兩台一拿掉一標上也不會漏 */
+    if (['gs', 'w', 'c', 'm', 'rf'].includes(k) && Array.isArray(m[k]) && Array.isArray(t[k])) { const g0 = b[k] || []; v = eqv(t[k], g0) ? m[k] : [...t[k].filter(x => m[k].includes(x) || !g0.includes(x)), ...m[k].filter(x => !g0.includes(x) && !t[k].includes(x))]; }
     if (k === 'sl' && [b.sl, m.sl, t.sl].every(Array.isArray)) v = mergeList(b.sl, m.sl, t.sl);
     if (k === 'o' && [b.o, m.o, t.o].every(Array.isArray)) { const by = L => L.map(x => ({ ...x, id: x.i })); v = [...b.o, ...m.o, ...t.o].some(x => x.i) ? mergeList(by(b.o), by(m.o), by(t.o)).map(({ id, ...x }) => x) : mergeOpts(b.o, m.o, t.o); } /* 套餐裡的菜用菜的編號比 */
     if (v !== undefined) o[k] = v;
