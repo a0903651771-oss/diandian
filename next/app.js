@@ -1902,7 +1902,7 @@ function bindOwner() {
     if (f === 'p') { const v = Math.round(+t.value); if (!(v >= 0)) { t.value = m.p; return; } t.value = v; return editMenu(() => { m.p = v; }, `${m.n} 改成 $${v}`); }
     if (f === 'beef' || f === 'pork') { const v = orgClean(t.value); t.value = v; if (v === (m[f] || '')) return; return editMenu(() => { m[f] = v; }, `${m.n} 的${f === 'beef' ? '牛肉' : '豬肉'}產地${v ? '改成 ' + v : '清掉了'}`); }
     if (f === 'out') return outSet(m, t.checked);
-    if (f === 'rec') if (f === 'rec' && t.checked) openRf = m.id; return editMenu(() => { m[f] = t.checked ? 1 : 0; }, f === 'rec' ? `${m.n} ${t.checked ? '加入' : '移出'}加購推薦` : `${m.n} ${t.checked ? '標成售完' : '恢復供應'}`);
+    if (f === 'rec') { if (t.checked) openRf = m.id; return editMenu(() => { m.rec = t.checked ? 1 : 0; }, `${m.n} ${t.checked ? '加入' : '移出'}加購推薦`); }
     if (f === 'c') return editMenu(() => { m.c = t.value; }, `${m.n} 移到「${STORE.cats.find(c => c.id === t.value)?.n || ''}」`);
     const v = t.value.trim(); if (f === 'n' && !v) { t.value = m.n; return; }
     t.value = v; return editMenu(() => { m[f] = v.slice(0, f === 'n' ? 40 : 80); }, `已修改 ${m.n}`);
