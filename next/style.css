@@ -739,3 +739,6 @@ body.pos #alert{top:auto;bottom:calc(88px + env(safe-area-inset-bottom,0px));lef
 .orgin{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;margin:8px 0}.orgin label{margin:0}
 .orow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:4px 0}.orow.th{font-weight:700;font-size:14px}
 .orow input.need{border-color:var(--red)}
+
+/* 推薦給誰 */
+.rfp{display:block}.rfc{display:flex;flex-wrap:wrap;gap:2px 16px;padding:6px 0;border-top:1px solid var(--line)}
