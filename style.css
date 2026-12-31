@@ -786,7 +786,7 @@ body.pos #alert{top:auto;bottom:calc(88px + env(safe-area-inset-bottom,0px));lef
 
 /* 12/30 叫店員、折扣、素食 */
 body.boss .hero{top:var(--cb,0px)}
-html:has(body.boss){scroll-padding-top:calc(72px + var(--cb,0px))}
+html:has(body.boss){scroll-padding-top:calc(var(--hh,64px) + 12px + var(--cb,0px))}
 #callbar{position:sticky;top:var(--tp,0px);z-index:45;display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;background:#1d4f91;color:#fff;padding:8px 14px;font-weight:700}
 #callbar[hidden]{display:none}
 .cl1{display:inline-flex;align-items:center;gap:8px;font-size:17px}.cl1 b{font-size:19px}.cl1 small{opacity:.85;font-weight:400}.cl1 .btn{background:#fff;color:#1d4f91;min-height:44px}
@@ -801,3 +801,7 @@ small.need.al1,.og.need,.chip small.need{color:var(--red);font-weight:700}
 #dietbox h4{margin:14px 0 6px;font-size:15px}#dietbox .dcat{margin:10px 0 4px;color:var(--mut);font-size:14px}#dietbox .chip small{margin-left:6px}#dietSum{margin-left:8px}
 #stafflist~.sw{white-space:normal;align-items:flex-start}#stafflist~.sw input{margin-top:3px}
 #newver{position:sticky;top:0;z-index:48;display:block;width:100%;min-height:48px;border:0;background:#ffe2a8;color:#5c3900;font-weight:900;font-size:16px;cursor:pointer}#newver[hidden]{display:none}
+#featlist{list-style:none;margin:8px 0 0;padding:0}#featlist li{display:flex;gap:8px 12px;align-items:center;padding:10px 0;border-top:1px dashed var(--line);flex-wrap:wrap}#featlist li>div{flex:1 1 220px;display:flex;flex-direction:column}#featlist .btn{width:auto;min-height:44px}
+.fst{font-size:14px;font-weight:700;color:var(--mut)}.fst.on{color:light-dark(#1f6b2a,#a9e6ae)}#featSum{margin-left:8px}
+.flash{outline:3px solid #ffc93c;outline-offset:3px;transition:outline-color .6s}
+#featC{color:inherit;font-weight:700}

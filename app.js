@@ -943,10 +943,11 @@ async function verCheck() {
 }
 function stackTop() {
   const h = q => { const e = $(q); return e && !e.hidden ? e.offsetHeight : 0; }, a = Math.max(h('#sndtip'), h('#netbar'), h('#newver')), st = document.documentElement.style;
+  const hr = document.body.classList.contains('boss') && document.querySelector('.hero'); if (hr) st.setProperty('--hh', hr.offsetHeight + 'px'); /* 跳到某一區時，標題不要被上面固定的分頁列蓋住 */
   st.setProperty('--tp', a + 'px'); st.setProperty('--cb', a + h('#callbar') + 'px');
 }
 addEventListener('resize', () => { renderCalls(); stackTop(); });
-if (window.ResizeObserver) { const ro = new ResizeObserver(stackTop); ['#sndtip', '#netbar', '#newver', '#callbar'].forEach(q => $(q) && ro.observe($(q))); }
+if (window.ResizeObserver) { const ro = new ResizeObserver(stackTop); ['#sndtip', '#netbar', '#newver', '#callbar', '.hero'].forEach(q => $(q) && ro.observe($(q))); }
 /* 店員點餐頁沒有讀訂單：有人叫店員時，只看那幾張單現在在幾號桌 */
 const callO = {};
 function watchCallO() {
@@ -1473,7 +1474,7 @@ function renderOwner() {
   pushWait();
   if (VIEW === 'kitchen') return renderKds();
   if (VIEW === 'board') return renderBoard();
-  renderOb();
+  renderOb(); renderFeat();
   const L = ORD, A = L.filter(o => o.st !== 4 && o.day === curDay);
   $('#snd').textContent = `提醒聲音：${sound ? '開' : '關'}`;
   const paused = STORE.accepting === false && !pauseOver();
@@ -1544,7 +1545,7 @@ function drawMenuAdmin() {
       ${m.rec && openRf === m.id ? rfPanel(m) : ''}
       ${openOpt === m.id ? `<div class="mopts">${STORE.groups.map(g => `<label class="sw"><input type="checkbox" data-mg="${id}|${g.id}"${(m.gs || []).includes(g.id) ? ' checked' : ''}>${esc(g.n)} <span class="sample">${esc(g.o.map(o => o.n).join('/'))}</span></label>`).join('') || '<span class="sample">先在上面「客人要選的項目」建立選項</span>'}</div>` : ''}</div>`; }).join('')}</div>`;
   }).join('') || '<p class="none">還沒有菜色，從上面新增第一道。</p>';
-  renderI18n(); renderOrg(); renderDietBox(); renderSets(); renderParts();
+  renderFeat(); renderI18n(); renderOrg(); renderDietBox(); renderSets(); renderParts();
 }
 /* 不同時段的菜單 */
 const partOpen = p => { const a = toMin(p.f); let b = toMin(p.t); if (b <= a) b += 1440; for (let wd = 0; wd < 7; wd++) if (daySegs(wd).some(([x, y]) => (a < y && b > x) || (a + 1440 < y && b + 1440 > x))) return true; return false; };
@@ -1663,6 +1664,7 @@ document.addEventListener('input', setMark); document.addEventListener('change',
 const setSaving = loy => { const was = [...SETD].filter(([k]) => k.startsWith('loy-') === loy); if (netOff()) { const m = '現在沒有連線，恢復後會自動儲存，先不要關掉這一頁', h = $(loy ? '#loyHint' : '#setHint'); h.textContent = m; h.hidden = false; toast(m); }
   return () => { $(loy ? '#loyHint' : '#setHint').textContent = SETMSG; was.forEach(([k, n]) => { if (SETD.get(k) === n) SETD.delete(k); }); setHint(); renderSettings(); }; }; /* 存的時候又改的，還是算沒存 */
 function renderSettings() {
+  renderFeat();
   const put = (id, v) => { const e = $('#' + id); if (e && document.activeElement !== e && !SETD.has(id)) e.value = v; };
   ['name', 'open', 'close', 'addr', 'tel', 'tables'].forEach(k => put('set-' + k, STORE[k] ?? ''));
   put('set-prep', Math.round(+STORE.prep) || 8); put('set-cap', +STORE.cap || 0);
@@ -1672,6 +1674,7 @@ function renderSettings() {
   document.querySelectorAll('input[name=bell]').forEach(r => { r.checked = +r.value === BELL(); }); $('#sdc').checked = +STORE.cfg?.sdc === 1;
   const l = STORE.loy || {}; if (!SETD.has('loy-on')) $('#loy-on').checked = !!l.on;
   put('loy-need', Math.round(+l.need) || 10); put('loy-gift', l.gift || '小菜一份');
+  $('#featC').href = link(SID, +STORE.tables > 0 ? '&t=1' : '');
   $('#links').innerHTML = [['客人點餐（外帶、社群貼文用）', link(SID)], ['店家後台', link(SID, '&v=admin&openExternalBrowser=1')], ['廚房出餐畫面', link(SID, '&v=kitchen&openExternalBrowser=1')], ['取餐叫號螢幕（放在櫃台或電視）', link(SID, '&v=board&openExternalBrowser=1')], ['店員點餐', link(SID, '&v=pos&openExternalBrowser=1')]].map(([n, u]) => `<div class="lk"><span>${n}</span><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></div>`).join('');
 }
 function qrSvg(text) { const qr = qrcode(0, 'M'); qr.addData(text); qr.make(); return qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
@@ -1722,7 +1725,7 @@ const eqv = (a, b) => stab(a ?? null) === stab(b ?? null);
 function mergeObj(b, m, t) {
   const o = {}; new Set([...Object.keys(t), ...Object.keys(m)]).forEach(k => {
     let v = eqv(m[k], b[k]) ? t[k] : m[k];
-    if (k === 'al') { const g0 = b.al || [], A = m.al || [], C = t.al || [], L = [...C.filter(x => A.includes(x) || !g0.includes(x)), ...A.filter(x => !g0.includes(x) && !C.includes(x))]; if (L.length) o.al = L; return; } /* 過敏原：沒有這一欄就當成一樣都沒標，兩台一拿掉一標上也不會漏 */
+    if (k === 'al') { const g = x => Array.isArray(x?.al) ? x.al : [], g0 = g(b), A = g(m), C = g(t), L = [...C.filter(x => A.includes(x) || !g0.includes(x)), ...A.filter(x => !g0.includes(x) && !C.includes(x))]; if (L.length) o.al = L; return; } /* 過敏原：沒有這一欄就當成一樣都沒標，兩台一拿掉一標上也不會漏 */
     if (['gs', 'w', 'c', 'm', 'rf'].includes(k) && Array.isArray(m[k]) && Array.isArray(t[k])) { const g0 = b[k] || []; v = eqv(t[k], g0) ? m[k] : [...t[k].filter(x => m[k].includes(x) || !g0.includes(x)), ...m[k].filter(x => !g0.includes(x) && !t[k].includes(x))]; }
     if (k === 'sl' && [b.sl, m.sl, t.sl].every(Array.isArray)) v = mergeList(b.sl, m.sl, t.sl);
     if (k === 'o' && [b.o, m.o, t.o].every(Array.isArray)) { const by = L => L.map(x => ({ ...x, id: x.i })); v = [...b.o, ...m.o, ...t.o].some(x => x.i) ? mergeList(by(b.o), by(m.o), by(t.o)).map(({ id, ...x }) => x) : mergeOpts(b.o, m.o, t.o); } /* 套餐裡的菜用菜的編號比 */
@@ -2155,6 +2158,32 @@ const TPL = {
   }),
   blank: () => ({ menu: [], cats: [{ id: 'c1', n: '主餐' }, { id: 'c2', n: '小菜' }, { id: 'c3', n: '飲料' }], groups: [] })
 };
+/* 功能一覽：開了沒、客人會看到什麼、去哪裡設定（很多功能要店家先設好，客人那邊才會出現） */
+const FEAT = [
+  ['推薦加購', '客人點完會問「要不要加點」。在每道菜勾「推薦加購」。', 'menu', 'mlist', () => { const n = STORE.menu.filter(m => m.rec).length; return n ? `推薦 ${n} 道` : ''; }],
+  ['套餐', '點主餐時可以加價配湯、小菜或飲料。', 'menu', 'setbox', () => { const n = STORE.sets.filter(s => s.on && !setWhy(s)).length; return n ? `開放 ${n} 組` : ''; }],
+  ['不同時段的菜單', '早餐、午餐、宵夜賣的不一樣，時間到自動換。', 'menu', 'partbox', () => { const n = STORE.parts.filter(p => STORE.menu.some(m => partsOf(m).includes(p))).length; return n ? `設好 ${n} 個時段` : ''; }],
+  ['素食、過敏原標示', '客人可以按「只看素食」「我有過敏」。標了才會出現按鈕。', 'menu', 'dietbox', () => { const n = STORE.menu.filter(m => vgOf(m) || alOf(m).length).length, k = STORE.groups.reduce((a, g) => a + (STORE.menu.some(m => (m.gs || []).includes(g.id)) ? g.o.filter(o => oAl(o).length || o.nv).length : 0), 0); return n || k ? `標了 ${[n ? n + ' 道' : '', k ? k + ' 個加料' : ''].filter(Boolean).join('、')}` : ''; }],
+  ['牛肉、豬肉產地', '寫在菜的下面，紙本菜單也會印。', 'menu', 'orgbox', () => { const n = STORE.menu.filter(m => MEAT.some(([k]) => orgOf(m, k))).length; return n ? `填了 ${n} 道` : ''; }],
+  ['今天剩幾份、售完', '賣完自動不能點，客人看得到剩幾份。', 'menu', 'stockbox', () => { const n = Object.keys(LIM()?.q || {}).length; return n ? `今天設了 ${n} 樣` : '今天沒有設'; }],
+  ['集點卡', '客人留手機就能集點，不用下載 App。', 'loy', 'sec-loy', () => LOY() ? `集 ${LOY().need} 點送${LOY().gift}` : ''],
+  ['叫店員', '內用的客人送出訂單後，可以按「加水、餐具」「請店員過來」。', 'set', 'bellbox', () => +STORE.tables > 0 ? ['', '開著', '開著，也可以叫結帳'][BELL()] : '只做外帶，用不到'],
+  ['店員帳號', '店員用自己的 Google 帳號接單、收款，看不到報表。', 'set', 'staffbox', () => ACL?.staff?.length ? `${ACL.staff.length} 位店員` : ''],
+  ['外帶太忙自動停', '待做的單太多時，先停外帶線上單，做完會自己恢復。', 'set', 'set-cap', () => +STORE.cap > 0 ? `超過 ${+STORE.cap} 張就停` : ''],
+  ['同桌一起點', '每個人用自己的手機點，一起送出，結帳可以分開付。內用和外帶都有。', '', '', () => '不用設定'],
+  ['打折、招待', '在訂單或結帳按「折扣、招待」。', '', '', () => +STORE.cfg?.sdc === 1 ? '店員也可以用' : '老闆可以用']
+];
+let FEATH = '';
+function renderFeat() {
+  const el = $('#featlist'); if (!el || STAFF || !STORE) return; const L = FEAT.map(f => [...f, f[4]()]), off = L.filter(f => !f[5]).length;
+  $('#featSum').textContent = off ? `還有 ${off} 個沒開` : '都開了'; const h = [...L.filter(f => !f[5]), ...L.filter(f => f[5])].map(([t, d, tab, id, , s]) => `<li><div><b>${t}</b><span class="sample">${d}</span></div><span class="fst${s && !/沒有設|用不到/.test(s) ? ' on' : ''}">${s ? esc(s) : '還沒設定'}</span>${tab ? `<button class="btn ghost sm" data-feat="${tab}|${id}">${s && !/沒有設/.test(s) ? '去改' : '去設定'}</button>` : ''}</li>`).join('');
+  if (h !== FEATH || !el.firstChild) { FEATH = h; el.innerHTML = h; }
+}
+function featGo(tab, id) {
+  setTab(tab); const e = document.getElementById(id); if (!e) return; if (e.tagName === 'DETAILS') e.open = true;
+  const to = () => e.scrollIntoView({ block: id === 'set-cap' ? 'center' : 'start' }); [250, 600, 1200].forEach(ms => setTimeout(() => { const y = e.getBoundingClientRect().top, b = document.querySelector('.hero').getBoundingClientRect().bottom; if (y < b && y > b - 150) to(); }, ms)); /* 上面剛好多出一條提醒、標題被蓋住時，再對齊一次 */
+  requestAnimationFrame(() => { to(); e.classList.add('flash'); setTimeout(() => e.classList.remove('flash'), 1800); if (id === 'set-cap') e.focus({ preventScroll: true }); });
+}
 /* 後台的「開店準備」清單：做完的項目記在 stores.ob（只是提醒，不影響接單） */
 const OB = [
   { k: 'info', t: '填地址和電話', d: '客人看得到，也方便外帶客人找到店。', go: '#sec-set', done: () => !!(STORE.addr && STORE.tel) },
@@ -2346,6 +2375,7 @@ function bindOwner() {
     if (ds.orgall != null) { const L = orgOther(); if (ds.orgall && L.length) orgPut(L); orgAsk = null; return renderOrg(); }
     if (ds.paper) return printPaper(ds.paper);
     if (t.id === 'printQr') { $('#qrprint').className = ''; $('#qrprint').innerHTML = $('#qrs').innerHTML; obMark('qr'); renderOb(); return window.print(); }
+    if (ds.feat) return featGo(...ds.feat.split('|'));
     if (ds.ob) { obMark(ds.ob); renderOb(); return toast('好，這項完成了'); }
     if (t.id === 'copyAll') { const txt = [['時間', '單號', '方式', '顧客', '品項', '金額', '狀態'], ...ORD.map(rowCells)].map(r => r.join('\t')).join('\n'); navigator.clipboard?.writeText(txt).then(() => toast('已複製，可直接貼到試算表'), () => toast('這裡不能複製')); return; }
     if (t.id === 'csvAll') {
@@ -2465,7 +2495,7 @@ async function loyAct(a) {
   renderLoyAdmin();
 }
 /* 老闆在「店家資料」管理店員名單 */
-function renderStaff() { const el = $('#stafflist'); if (!el || !ACL) return; el.innerHTML = ACL.staff.map(m => `<div class="lk"><span>${esc(m)}</span><button class="lnk red" data-staffdel="${esc(m)}">移除</button></div>`).join('') || '<p class="sample">還沒有店員帳號。</p>'; }
+function renderStaff() { const el = $('#stafflist'); if (!el || !ACL) return; renderFeat(); el.innerHTML = ACL.staff.map(m => `<div class="lk"><span>${esc(m)}</span><button class="lnk red" data-staffdel="${esc(m)}">移除</button></div>`).join('') || '<p class="sample">還沒有店員帳號。</p>'; }
 async function saveStaff(add, del) {
   const v = String(add || del || '').trim().toLowerCase();
   if (add != null) { if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return toast('請填店員的 Gmail，例如 name@gmail.com'); if (ACL.owners.includes(v)) return toast('這個信箱已經是店主了'); if (ACL.staff.includes(v)) return toast('這個信箱已經加過了'); if (ACL.staff.length >= 20) return toast('店員最多 20 位'); }
