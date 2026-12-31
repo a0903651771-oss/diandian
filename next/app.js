@@ -2163,11 +2163,11 @@ const FEAT = [
   ['推薦加購', '客人點完會問「要不要加點」。在每道菜勾「推薦加購」。', 'menu', 'mlist', () => { const n = STORE.menu.filter(m => m.rec).length; return n ? `推薦 ${n} 道` : ''; }],
   ['套餐', '點主餐時可以加價配湯、小菜或飲料。', 'menu', 'setbox', () => { const n = STORE.sets.filter(s => s.on && !setWhy(s)).length; return n ? `開放 ${n} 組` : ''; }],
   ['不同時段的菜單', '早餐、午餐、宵夜賣的不一樣，時間到自動換。', 'menu', 'partbox', () => { const n = STORE.parts.filter(p => STORE.menu.some(m => partsOf(m).includes(p))).length; return n ? `設好 ${n} 個時段` : ''; }],
-  ['素食、過敏原標示', '客人可以按「只看素食」「我有過敏」。標了才會出現按鈕。', 'menu', 'dietbox', () => { const n = STORE.menu.filter(m => vgOf(m) || alOf(m).length).length; return n ? `標了 ${n} 道` : ''; }],
+  ['素食、過敏原標示', '客人可以按「只看素食」「我有過敏」。標了才會出現按鈕。', 'menu', 'dietbox', () => { const n = STORE.menu.filter(m => vgOf(m) || alOf(m).length).length, k = STORE.groups.reduce((a, g) => a + (STORE.menu.some(m => (m.gs || []).includes(g.id)) ? g.o.filter(o => oAl(o).length || o.nv).length : 0), 0); return n || k ? `標了 ${[n ? n + ' 道' : '', k ? k + ' 個加料' : ''].filter(Boolean).join('、')}` : ''; }],
   ['牛肉、豬肉產地', '寫在菜的下面，紙本菜單也會印。', 'menu', 'orgbox', () => { const n = STORE.menu.filter(m => MEAT.some(([k]) => orgOf(m, k))).length; return n ? `填了 ${n} 道` : ''; }],
-  ['今天剩幾份、售完', '賣完自動不能點，客人看得到剩幾份。', 'menu', 'stockbox', () => { const n = Object.keys(LIM()?.q || {}).length; return n ? `今天設了 ${n} 樣` : ''; }],
+  ['今天剩幾份、售完', '賣完自動不能點，客人看得到剩幾份。', 'menu', 'stockbox', () => { const n = Object.keys(LIM()?.q || {}).length; return n ? `今天設了 ${n} 樣` : '今天沒有設'; }],
   ['集點卡', '客人留手機就能集點，不用下載 App。', 'loy', 'sec-loy', () => LOY() ? `集 ${LOY().need} 點送${LOY().gift}` : ''],
-  ['叫店員', '內用的客人送出訂單後，可以按「加水、餐具」「請店員過來」。', 'set', 'bellbox', () => ['', '開著', '開著，也可以叫結帳'][BELL()]],
+  ['叫店員', '內用的客人送出訂單後，可以按「加水、餐具」「請店員過來」。', 'set', 'bellbox', () => +STORE.tables > 0 ? ['', '開著', '開著，也可以叫結帳'][BELL()] : '只做外帶，用不到'],
   ['店員帳號', '店員用自己的 Google 帳號接單、收款，看不到報表。', 'set', 'staffbox', () => ACL?.staff?.length ? `${ACL.staff.length} 位店員` : ''],
   ['外帶太忙自動停', '待做的單太多時，先停外帶線上單，做完會自己恢復。', 'set', 'set-cap', () => +STORE.cap > 0 ? `超過 ${+STORE.cap} 張就停` : ''],
   ['同桌一起點', '每個人用自己的手機點，一起送出，結帳可以分開付。內用和外帶都有。', '', '', () => '不用設定'],
@@ -2176,12 +2176,12 @@ const FEAT = [
 let FEATH = '';
 function renderFeat() {
   const el = $('#featlist'); if (!el || STAFF || !STORE) return; const L = FEAT.map(f => [...f, f[4]()]), off = L.filter(f => !f[5]).length;
-  $('#featSum').textContent = off ? `還有 ${off} 個沒開` : '都開了'; const h = [...L.filter(f => !f[5]), ...L.filter(f => f[5])].map(([t, d, tab, id, , s]) => `<li><div><b>${t}</b><span class="sample">${d}</span></div><span class="fst${s ? ' on' : ''}">${s ? esc(s) : '還沒設定'}</span>${tab ? `<button class="btn ghost sm" data-feat="${tab}|${id}">${s ? '去改' : '去設定'}</button>` : ''}</li>`).join('');
+  $('#featSum').textContent = off ? `還有 ${off} 個沒開` : '都開了'; const h = [...L.filter(f => !f[5]), ...L.filter(f => f[5])].map(([t, d, tab, id, , s]) => `<li><div><b>${t}</b><span class="sample">${d}</span></div><span class="fst${s && !/沒有設|用不到/.test(s) ? ' on' : ''}">${s ? esc(s) : '還沒設定'}</span>${tab ? `<button class="btn ghost sm" data-feat="${tab}|${id}">${s && !/沒有設/.test(s) ? '去改' : '去設定'}</button>` : ''}</li>`).join('');
   if (h !== FEATH || !el.firstChild) { FEATH = h; el.innerHTML = h; }
 }
 function featGo(tab, id) {
   setTab(tab); const e = document.getElementById(id); if (!e) return; if (e.tagName === 'DETAILS') e.open = true;
-  const to = () => e.scrollIntoView({ block: id === 'set-cap' ? 'center' : 'start' }); setTimeout(to, 250); /* 上面剛好多出一條提醒時，再對齊一次 */
+  const to = () => e.scrollIntoView({ block: id === 'set-cap' ? 'center' : 'start' }); [250, 600, 1200].forEach(ms => setTimeout(() => { const y = e.getBoundingClientRect().top, b = document.querySelector('.hero').getBoundingClientRect().bottom; if (y < b && y > b - 150) to(); }, ms)); /* 上面剛好多出一條提醒、標題被蓋住時，再對齊一次 */
   requestAnimationFrame(() => { to(); e.classList.add('flash'); setTimeout(() => e.classList.remove('flash'), 1800); if (id === 'set-cap') e.focus({ preventScroll: true }); });
 }
 /* 後台的「開店準備」清單：做完的項目記在 stores.ob（只是提醒，不影響接單） */
