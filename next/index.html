@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffc93c">
 <link rel="icon" href="data:,">
 <title>線上點餐</title>
-<link rel="stylesheet" href="style.css?v=873a5dc8">
+<link rel="stylesheet" href="style.css?v=d6e5f91e">
 </head>
 <body>
 <button id="sndtip" hidden>🔔 點這裡開啟新訂單提醒聲（手機瀏覽器要先點一下才會響）</button>
@@ -223,7 +223,7 @@
 
 <section id="store" hidden>
   <div class="bar2"><span class="sample" id="live">連線中…</span><span class="acts"><a class="btn sm" id="posLink">＋ 店員點餐</a><button class="btn sm" id="acc"></button><span id="accOpts" class="acts" hidden><span class="sample">暫停多久？</span><button class="btn sm" data-pause="30">30 分鐘</button><button class="btn sm" data-pause="60">1 小時</button><button class="btn ghost sm" data-pause="0">我自己恢復</button></span><button class="btn ghost sm" id="snd"></button><button class="btn ghost sm" id="signout">登出</button></span></div>
-  <div class="sec obox" id="obox" data-tab="orders" hidden><h2>開店準備</h2><p class="sample" id="obsum"></p><ol id="oblist"></ol></div>
+  <div class="sec obox" id="obox" data-tab="orders" hidden><h2>開店準備</h2><p class="sample" id="obsum"></p><ol id="oblist"></ol><p style="margin:10px 0 0"><button class="lnk" data-feat="set|featbox">看看還有哪些功能可以開</button></p></div>
   <div class="stats" id="stats" data-tab="orders"></div>
   <div class="st" id="sec-orders" data-tab="orders"><h2>今日訂單</h2><p class="sample" id="flowNote"></p><div class="ocards" id="ocards"></div></div>
   <div class="st sec" id="sec-pay" data-tab="pay"><h2>還沒收款</h2><p class="sample">同一桌的單會合在一起算。客人結帳時按「收款」；按錯了可以按下方跳出的「復原」。</p><div class="pmrow"><span class="lab">收款方式</span><span class="chips" id="pmSeg"></span></div><div class="pcards" id="paylist"></div>
@@ -319,12 +319,16 @@
       <p class="sample warn" id="pmOrg" hidden></p><p class="sample" id="pmHint" role="status" hidden></p>
       <div class="tools"><label for="pmLang">菜名旁邊加外文</label><select id="pmLang"><option value="">只印中文</option><option value="en">加英文</option><option value="ja">加日文</option></select><button class="btn" data-paper="list">列印菜單</button><button class="btn ghost" data-paper="slip">列印劃單</button></div></div></div>
   <div class="sec" id="sec-set" data-tab="set"><h2>店家資料</h2>
+    <details class="box" id="featbox"><summary>功能一覽<span class="sample" id="featSum"></span></summary>
+      <p class="sample">有些功能要先設好，客人那邊才會出現。設好之後可以<a id="featC" target="_blank" rel="noopener">打開客人的畫面</a>看看。</p>
+      <ul id="featlist"></ul>
+    </details>
     <div class="box flowbox"><h3>客人掃碼下單後</h3>
       <label class="sw"><input type="radio" name="flow" value="auto">直接送進廚房（最快，適合客人一定在店裡的小店）</label>
       <label class="sw"><input type="radio" name="flow" value="confirm">店員按「接單」才送進廚房（防止離開店的人用桌上的 QR 亂點）</label>
       <label class="sw"><input type="radio" name="flow" value="pay">客人先到櫃台付款，收款後才送進廚房（最安全）</label>
       <p class="sample">點了就會存，不用按儲存。店員自己用「店員點餐」輸入的單，一律直接送進廚房。</p></div>
-    <div class="box flowbox"><h3>客人叫店員</h3>
+    <div class="box flowbox" id="bellbox"><h3>客人叫店員</h3>
       <label class="sw"><input type="radio" name="bell" value="1">可以按「加水、餐具」「請店員過來」</label>
       <label class="sw"><input type="radio" name="bell" value="2">再加「我要結帳」（在桌邊結帳的店）</label>
       <label class="sw"><input type="radio" name="bell" value="0">不開放</label>
@@ -393,6 +397,6 @@
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=873a5dc8"></script>
+<script src="app.js?v=d6e5f91e"></script>
 </body>
 </html>
