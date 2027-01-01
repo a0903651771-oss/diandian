@@ -32,7 +32,19 @@ const WDN = '日一二三四五六';
 function tpParts(d = new Date()) { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23' }).formatToParts(d); const g = t => (p.find(x => x.type === t) || {}).value; return { min: (+g('hour') % 24) * 60 + (+g('minute') || 0), wd: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(g('weekday')) }; }
 const okHM = v => /^\d{1,2}:\d{2}$/.test(String(v || ''));
 /* 某個星期幾的營業時段（分鐘），結束比開始早就是跨夜 */
-function daySegs(wd) {
+/* 特別休假：stores.cfg.hol＝[{ f:'2027-02-05', t:'2027-02-09' }]，那幾天當成公休 */
+const okDay = v => /^20\d\d-\d\d-\d\d$/.test(v) && !isNaN(dayStart(v)) && tzDay(dayStart(v)) === v;
+const holL = () => (Array.isArray(STORE?.cfg?.hol) ? STORE.cfg.hol : []).filter(h => h && okDay(h.f) && okDay(h.t) && h.f <= h.t).slice(0, 40).sort((a, b) => a.f < b.f ? -1 : 1);
+const holOn = d => holL().find(h => h.f <= d && d <= h.t);
+const wdOf = d => new Date(d + 'T12:00:00Z').getUTCDay();
+/* 休完之後第一個有營業的日子（避開每週公休和接著的休假） */
+const reopen = d => { for (let i = 1; i < 120; i++) { const x = dayAdd(d, i); if (!holOn(x) && !(STORE.off || []).includes(wdOf(x))) return x; } return ''; };
+const dayT = d => { const w = wdOf(d), m = `${+d.slice(5, 7)}/${+d.slice(8, 10)}`; return LANG === 'en' ? `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][w]} ${m}` : LANG === 'ja' ? `${m}（${'日月火水木金土'[w]}）` : `${m}（${WDN[w]}）`; };
+const holT = h => { const r = reopen(h.t), a = h.f === h.t ? dayT(h.f) : `${dayT(h.f)}${LANG === 'en' ? ' – ' : '～'}${dayT(h.t)}`; return T('{a}休息', { a }) + (r ? T('，{c}開始營業', { c: dayT(r) }) : ''); };
+/* 客人和後台要看到的：正在休的，或 14 天內要休的 */
+const holNext = () => { const t = tzDay(), e = dayAdd(t, 14); return holL().find(h => h.t >= t && h.f <= e); };
+function daySegs(wd, day) {
+  if (day && holOn(day)) return [];
   wd = ((wd % 7) + 7) % 7; if ((STORE.off || []).includes(wd)) return [];
   return [[STORE.open, STORE.close], [STORE.open2, STORE.close2]].filter(([a, b]) => okHM(a) && okHM(b)).map(([a, b]) => { const x = toMin(a); let y = toMin(b); if (y <= x) y += 1440; return [x, y]; });
 }
@@ -42,7 +54,7 @@ let SDC = null;
 function sday() {
   const t = nowS(); if (SDC && SDC.s === STORE && t - SDC.t < 5000 && t >= SDC.t) return SDC.d;
   const d = new Date(t), c = tzDay(d), { min, wd } = tpParts(d);
-  const v = STORE && min < 780 && daySegs(wd - 1).some(([, y]) => y > 1440 && min < y - 1440 + 60) ? dayAdd(c, -1) : c;
+  const v = STORE && min < 780 && daySegs(wd - 1, dayAdd(c, -1)).some(([, y]) => y > 1440 && min < y - 1440 + 60) ? dayAdd(c, -1) : c;
   SDC = { s: STORE, t, d: v }; return v;
 }
 /* 每道菜今天剩幾份：stores.lim = { d:哪一天, c:用哪天的計數器, q:{菜:今天總共可賣幾份，-1＝售完}, l:{菜:設定當下剩幾份}, t }
@@ -102,7 +114,7 @@ let SMC = null;
 function serveAt() {
   const t = nowS(); if (SMC && SMC.s === STORE && SMC.m === S.mode && SMC.p === S.pick && t - SMC.t < 5000 && t >= SMC.t) return SMC.r;
   let r = { min: tpParts(new Date(t)).min, pick: false };
-  if (S.mode === 'take') { const L = slots(), v = L.includes(S.pick) ? S.pick : L[0], k = v && v.match(/(\d{1,2}):(\d{2})/); if (k) r = { min: +k[1] * 60 + +k[2], pick: true }; }
+  if (S.mode === 'take') { fixPick(); const L = slots(), v = L.includes(S.pick) ? S.pick : L[0], k = v && v.match(/(\d{1,2}):(\d{2})/); if (k) r = { min: +k[1] * 60 + +k[2], pick: true }; }
   SMC = { s: STORE, m: S.mode, p: S.pick, t, r }; return r;
 }
 const offP = (m, more = 0) => { const P = partsOf(m); if (!P.length) return false; const { min, pick } = serveAt(); return !P.some(p => inPart(p, min, pick ? 0 : more, pick)); };
@@ -152,7 +164,7 @@ let LANG = 'zh';
 if (SID && !VIEW) { try { const s = localStorage.getItem('dd-lang'); if (LANGS.includes(s)) LANG = s; else { const ls = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'zh']; if (!ls.some(l => /^zh/i.test(l))) LANG = ls.some(l => /^ja/i.test(l)) ? 'ja' : 'en'; } } catch (e) { } }
 const I18N = {
   en: {
-    '營業中': 'Open now', '休息中': 'Closed', '休息中，外帶可先預約': 'Closed · takeout pre-orders OK', '・每週{d}公休': ' · Closed every {d}',
+    '營業中': 'Open now', '休息中': 'Closed', '休息中，外帶可先預約': 'Closed · takeout pre-orders OK', '・每週{d}公休': ' · Closed every {d}', '{a}休息': 'Closed {a}', '，{c}開始營業': ', open again {c}',
     '內用': 'Dine in', '外帶自取': 'Takeout', '內用 · {n} 號桌': 'Dine in · Table {n}', '外帶自取 · 今天和明天都沒有可取餐的時間': 'Takeout · no pickup times today or tomorrow',
     '外帶自取 · 預約 {t} 取餐': 'Takeout · pickup at {t}', '外帶自取 · 最快 {t} 可取餐': 'Takeout · ready from {t}', '現場': 'Now', '明天': 'Tomorrow', '最快 {t}': 'Earliest {t}',
     '現在點，大約 {m} 分鐘可以好': 'Order now, ready in about {m} min', '（前面還有 {n} 張單）': ' ({n} orders ahead)',
@@ -185,7 +197,7 @@ const I18N = {
     '「{n}」還沒選{g}，請按「修改」選好': 'Please choose {g} for "{n}" (tap Edit)', '「{n}」的「{o}」今天賣完了，請按「修改」改選': '"{o}" for "{n}" is sold out today (tap Edit)',
     '店家的接單畫面現在沒有開，線上點餐送不到。請直接到櫃台點餐。': 'The shop is not receiving online orders right now. Please order at the counter.',
     '店家現在沒有營業，內用要在營業時間才能點。': 'The shop is closed. Dine-in orders only during opening hours.', '今天和明天都沒有可以取餐的時間。': 'No pickup times today or tomorrow.',
-    '請填取餐人的稱呼': 'Please enter your name', '請填正確的手機號碼': 'Please enter a valid mobile number', '集點要填正確的手機號碼，或取消勾選集點': 'Enter a valid number for stamps, or untick stamps',
+    '請填取餐人的稱呼': 'Please enter your name', '請重新選取餐時間': 'Choose a pickup time', '外帶自取 · 請重新選取餐時間': 'Takeout · please choose a pickup time', '你選的取餐時間（{t}）現在不能選了，請重新選取餐時間。': 'Your pickup time ({t}) is no longer available. Please choose another.', '最快的取餐時間變成 {t} 了，可以的話請再按一次送出。': 'The earliest pickup is now {t}. If that works, tap send again.', '請填正確的手機號碼': 'Please enter a valid mobile number', '集點要填正確的手機號碼，或取消勾選集點': 'Enter a valid number for stamps, or untick stamps',
     '送出中…': 'Sending…', '店家剛剛暫停接單了。': 'The shop just paused ordering.', '送出失敗，請再按一次，或直接跟店員點餐': 'Could not send. Try again, or order with the staff.',
     '電話後三碼 · 單號 {no}': 'Last 3 digits of your phone · Order {no}', '可以來拿了，報電話後三碼 {no} 就可以': 'Ready! Give the last 3 digits of your phone, {no}, at the counter', '請在 {t} 到店取餐，報電話後三碼 {no} 就可以': 'Pick up at {t}. Give the last 3 digits of your phone, {no}.', '請到櫃台付款並報電話後三碼 {no}，付款後廚房才會開始做。': 'Please pay at the counter and give the last 3 digits of your phone, {no}. We start cooking after payment.',
     '訂單已送出': 'Order placed', '{t} 號桌，餐點做好會直接送到桌邊': 'Table {t}. We will bring the food to you.', '請在 {t} 到店取餐，報單號 {no} 就可以': 'Pick up at {t}. Show number {no}.',
@@ -195,7 +207,7 @@ const I18N = {
     '價格為新台幣，菜名翻譯僅供參考。': 'Prices in NT$. Translations are for reference.', '店員確認後才會開始做': 'we start cooking once the staff confirms', '網路好像斷了，請確認連線後再按一次': 'You seem to be offline. Check your connection and try again.', '先到櫃台付款，付款後才開始做': 'pay at the counter first; we start cooking after payment', '店員確認後，廚房才會開始做。': 'The kitchen starts once the staff confirms your order.', '請到櫃台付款並報單號 {no}，付款後廚房才會開始做。': 'Please pay at the counter and show number {no}. We start cooking after payment.', '等店員確認': 'Waiting for the staff to confirm', '請到櫃台付款，付款後開始做': 'Please pay at the counter; we start after payment'
   },
   ja: {
-    '營業中': '営業中', '休息中': '準備中', '休息中，外帶可先預約': '準備中・持ち帰りの予約可', '・每週{d}公休': '・定休日 {d}曜',
+    '營業中': '営業中', '休息中': '準備中', '休息中，外帶可先預約': '準備中・持ち帰りの予約可', '・每週{d}公休': '・定休日 {d}曜', '{a}休息': '{a}休業', '，{c}開始營業': '、{c}より営業',
     '內用': '店内', '外帶自取': '持ち帰り', '內用 · {n} 號桌': '店内 · {n}番テーブル', '外帶自取 · 今天和明天都沒有可取餐的時間': '持ち帰り · 今日と明日は受取時間がありません',
     '外帶自取 · 預約 {t} 取餐': '持ち帰り · {t} 受取', '外帶自取 · 最快 {t} 可取餐': '持ち帰り · 最短 {t} 受取', '現場': '今すぐ', '明天': '明日', '最快 {t}': '最短 {t}',
     '現在點，大約 {m} 分鐘可以好': '今注文すると約 {m} 分でできます', '（前面還有 {n} 張單）': '（前に {n} 件）',
@@ -228,7 +240,7 @@ const I18N = {
     '「{n}」還沒選{g}，請按「修改」選好': '「{n}」の{g}を選んでください（変更）', '「{n}」的「{o}」今天賣完了，請按「修改」改選': '「{n}」の「{o}」は本日完売です（変更）',
     '店家的接單畫面現在沒有開，線上點餐送不到。請直接到櫃台點餐。': '現在オンライン注文を受け付けていません。カウンターでご注文ください。',
     '店家現在沒有營業，內用要在營業時間才能點。': '営業時間外です。店内のご注文は営業時間中のみです。', '今天和明天都沒有可以取餐的時間。': '今日と明日は受取時間がありません。',
-    '請填取餐人的稱呼': 'お名前を入力してください', '請填正確的手機號碼': '正しい携帯番号を入力してください', '集點要填正確的手機號碼，或取消勾選集點': 'スタンプには正しい番号が必要です',
+    '請填取餐人的稱呼': 'お名前を入力してください', '請重新選取餐時間': '受け取り時間を選び直してください', '外帶自取 · 請重新選取餐時間': 'お持ち帰り・受け取り時間を選び直してください', '你選的取餐時間（{t}）現在不能選了，請重新選取餐時間。': 'お選びの受け取り時間（{t}）は選べなくなりました。もう一度お選びください。', '最快的取餐時間變成 {t} 了，可以的話請再按一次送出。': '最短の受け取り時間が {t} になりました。よろしければもう一度送信してください。', '請填正確的手機號碼': '正しい携帯番号を入力してください', '集點要填正確的手機號碼，或取消勾選集點': 'スタンプには正しい番号が必要です',
     '送出中…': '送信中…', '店家剛剛暫停接單了。': 'たった今注文が停止されました。', '送出失敗，請再按一次，或直接跟店員點餐': '送信できませんでした。もう一度押すか、店員にご注文ください。',
     '電話後三碼 · 單號 {no}': '電話番号の下3桁 · 注文番号 {no}', '可以來拿了，報電話後三碼 {no} 就可以': 'できあがりました。電話番号の下3桁 {no} をお伝えください', '請在 {t} 到店取餐，報電話後三碼 {no} 就可以': '{t} にお越しください。電話番号の下3桁 {no} をお伝えください', '請到櫃台付款並報電話後三碼 {no}，付款後廚房才會開始做。': 'レジで電話番号の下3桁 {no} をお伝えしてお支払いください。お支払い後に調理を始めます。',
     '訂單已送出': '注文を送信しました', '{t} 號桌，餐點做好會直接送到桌邊': '{t}番テーブル。できあがったらお席へお持ちします', '請在 {t} 到店取餐，報單號 {no} 就可以': '{t} にお越しください。番号 {no} をお伝えください',
@@ -495,12 +507,12 @@ function hero(name, sub1, sub2) {
 }
 function isOpen(d = new Date()) {
   const { min, wd } = tpParts(d);
-  return daySegs(wd).some(([a, b]) => min >= a && min < b) || daySegs(wd - 1).some(([a, b]) => b > 1440 && min < b - 1440);
+  const c = tzDay(d); return daySegs(wd, c).some(([a, b]) => min >= a && min < b) || daySegs(wd - 1, dayAdd(c, -1)).some(([a, b]) => b > 1440 && min < b - 1440);
 }
 /* 外帶可以選的取餐時間：今天和明天的營業時段內，開門 15 分鐘後到打烊，每 15 分鐘一格 */
 function slots() {
-  const { min, wd } = tpParts(), win = [];
-  [-1, 0, 1].forEach(k => daySegs(wd + k).forEach(([a, b]) => win.push([a + 1440 * k + 15, b + 1440 * k])));
+  const { min, wd } = tpParts(), win = [], c = tzDay();
+  [-1, 0, 1].forEach(k => daySegs(wd + k, dayAdd(c, k)).forEach(([a, b]) => win.push([a + 1440 * k + 15, b + 1440 * k])));
   const out = []; const lead = Math.max(20, (!POS && waitNow()?.m) || 0); for (let t = Math.ceil((min + lead) / 15) * 15; t < 2880 && (t < 1440 || out.length < 24); t += 15) { if (win.some(([a, b]) => t >= a && t <= b)) { const m = t % 1440; out.push((t >= 1440 ? '明天 ' : '') + pad(Math.floor(m / 60)) + ':' + pad(m % 60)); } }
   return out;
 }
@@ -508,6 +520,7 @@ const slotDay = v => String(v).startsWith('明天') ? dayAdd(tzDay(), 1) : tzDay
 function storeHero() {
   hero(STORE.name, hoursTxt(), [STORE.addr, STORE.tel].filter(Boolean).join(' · '));
   const o = isOpen(); $('#open').className = 'stat' + (o ? '' : ' off'); $('#open span').textContent = o ? T('營業中') : (slots().length ? T('休息中，外帶可先預約') : T('休息中'));
+  const e = $('#hol'); if (e) { const h = POS ? null : holNext(); e.hidden = !h; e.className = h && h.f <= tzDay() && !isOpen() ? 'now' : ''; e.textContent = h ? holT(h) : ''; }
 }
 
 /* =====================================================================
@@ -694,13 +707,23 @@ const lineBad = l => { const m = B(l.id); return goneC(m) ? outNow(m) ? T('剛�
 const lineO = l => [optTxt(l), l.nt ? '備註：' + l.nt : ''].filter(Boolean).join('、').slice(0, 400);
 const lastOf = L => ({ at: Date.now(), L: L.map(l => ({ id: l.id, n: B(l.id)?.n || '', o: chL(B(l.id), l.ch).join('、'), q: l.q, ch: clone(l.ch), nt: l.nt || '', ...(setOf(l) ? { st: clone(l.st) } : {}) })) });
 /* 店員點餐（?v=pos）：同一套點餐畫面，但不擋營業時間、不用填電話，外帶可以選「現場」 */
-const pickList = () => POS ? ['現場', ...slots()] : slots();
+const pickList = () => { fixPick(); return POS ? ['現場', ...slots()] : slots(); };
+/* 選的取餐時間連日期一起記（S.pickD）：過了午夜「明天 12:00」要變成「12:00」，日期過了就當沒選過 */
+function fixPick() {
+  if (!S.pick || S.pick === '現場') return; const k = String(S.pick).match(/(\d{1,2}:\d{2})$/), c = tzDay();
+  if (!k || !S.pickD || S.pickD < c) { S.pick = ''; S.pickD = ''; return; }
+  S.pick = (S.pickD > c ? '明天 ' : '') + k[1];
+}
+/* 自己選過的時間現在不能選了（店家排休假、時間過了）：不要默默換成別的時間，請他重選 */
+const pickGone = s => S.mode === 'take' && !!S.pick && !s.includes(S.pick);
+let pkDay = ''; /* 客人在購物車看到的取餐是哪一天 */
 const pickLabel = v => v === '現場' ? T('現場') : String(v).startsWith('最快 ') ? T('最快 {t}', { t: String(v).slice(3) }) : String(v).startsWith('明天') ? T('明天') + ' ' + String(v).slice(3) : v;
 const optTxtL = l => { const m = B(l.id); return m ? [...chL(m, l.ch).map(TX), setTxtL(l)].filter(Boolean).join(LANG === 'en' ? ', ' : '、') : ''; };
 function modeLine() {
   if (S.mode === 'dine') return T('內用 · {n} 號桌', { n: esc(S.table) });
   if (POS) return `外帶 · ${S.pick && pickList().includes(S.pick) ? esc(pickLabel(S.pick)) : '現場'}`;
   const s = slots(); if (!s.length) return T('外帶自取 · 今天和明天都沒有可取餐的時間');
+  fixPick(); if (pickGone(s)) return T('外帶自取 · 請重新選取餐時間');
   return S.pick && s.includes(S.pick) ? T('外帶自取 · 預約 {t} 取餐', { t: esc(pickLabel(S.pick)) }) : T('外帶自取 · 最快 {t} 可取餐', { t: esc(pickLabel(s[0])) });
 }
 function applyStatic() {
@@ -773,9 +796,10 @@ function renderCart() {
   const n = count(), t = total(), s = pickList(), paused = PAUSED(), prevErr = n && !paused ? SERR : ''; /* 店家資料更新時保留錯誤訊息 */
   cartShown = t; $('#bar').hidden = !n;
   $('#barbtn').innerHTML = `<span class="n">${n}</span><span>${T('查看購物車')}</span><span>$${t}</span>`;
+  if (!n || S.mode !== 'take') pkDay = ''; else if (!pkDay && s.length) pkDay = slotDay(s.includes(S.pick) ? S.pick : s[0]);
   const who = S.mode === 'dine'
     ? `<label for="table">${T('桌號')}</label><select id="table">${Array.from({ length: Math.max(1, STORE.tables || 1) }, (_, i) => `<option${String(i + 1) === S.table ? ' selected' : ''}>${i + 1}</option>`).join('')}</select>`
-    : `<label for="pick">${T('取餐時間')}</label><select id="pick">${s.map((x, i) => `<option value="${esc(x)}"${x === S.pick ? ' selected' : ''}>${i || POS ? esc(pickLabel(x)) : T('最快 {t}', { t: esc(pickLabel(x)) })}</option>`).join('')}</select>
+    : `<label for="pick">${T('取餐時間')}</label><select id="pick">${pickGone(s) ? `<option value="" selected disabled>${T('請重新選取餐時間')}</option>` : ''}${s.map((x, i) => `<option value="${esc(x)}"${x === S.pick ? ' selected' : ''}>${i || POS ? esc(pickLabel(x)) : T('最快 {t}', { t: esc(pickLabel(x)) })}</option>`).join('')}</select>
       <label for="cname">${T('取餐人')}</label><input id="cname" autocomplete="name" maxlength="30" placeholder="${POS ? '可不填' : T('例如 王先生')}" value="${esc(S.name)}">
       <label for="cphone">${T('手機')}</label><input id="cphone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="${POS ? '可不填' : '0912-345-678'}" value="${esc(S.phone)}">
       <p class="sample privacy">${T('手機只用來通知你取餐，不會拿來發廣告，90 天後自動刪除。')}</p>`;
@@ -996,7 +1020,7 @@ async function send() {
   if (!POS) {
     if (!POS && (Date.now() - hbPolled > 60000 || offlineNow())) { await pollHb(); if (SENDING) return; if (BUSY()) { err.textContent = busyTxt(); renderHeroC(); return; } }
     if (offlineNow()) { err.textContent = T('店家的接單畫面現在沒有開，線上點餐送不到。請直接到櫃台點餐。'); return; }
-    if (S.mode === 'dine' && !isOpen()) { err.textContent = T('店家現在沒有營業，內用要在營業時間才能點。'); return; }
+    if (S.mode === 'dine' && !isOpen()) { const h = holOn(tzDay()); err.textContent = h ? holT(h) : T('店家現在沒有營業，內用要在營業時間才能點。'); return; }
     if (S.mode === 'take' && !slots().length) { err.textContent = T('今天和明天都沒有可以取餐的時間。'); return; }
     if (S.mode === 'take') {
       if (!S.name.trim()) { err.textContent = T('請填取餐人的稱呼'); $('#cname')?.focus(); return; }
@@ -1012,6 +1036,11 @@ async function send() {
     try { lp = await lkey(ph); } catch (e) { console.error(e); lp = ''; }
   }
   if (repriced()) return;
+  if (S.mode === 'take') {
+    const s = pickList(), ask = m => { err.textContent = m; renderCart(); renderHeroC(); $('#pick')?.focus(); };
+    if (pickGone(s)) return ask(T('你選的取餐時間（{t}）現在不能選了，請重新選取餐時間。', { t: pickLabel(S.pick) }));
+    const d = s.length ? slotDay(S.pick || s[0]) : ''; if (!POS && d && pkDay && d !== pkDay) { pkDay = d; return ask(T('最快的取餐時間變成 {t} 了，可以的話請再按一次送出。', { t: pickLabel(S.pick || s[0]) })); }
+  }
   const s = pickList(), pk = S.mode === 'take' ? (S.pick && s.includes(S.pick) ? S.pick : s[0]) : '', asap = !POS && S.mode === 'take' && pk === s[0] && !String(pk).startsWith('明天') && isOpen(new Date(nowS())), /* 營業中選「最快」才算現做；開門前選的照預約時間 */ day = S.mode === 'take' ? slotDay(pk) : tzDay(), w = POS ? null : waitNow();
   const base = {
     mode: S.mode, table: S.mode === 'dine' ? String(S.table).slice(0, 6) : '', pickL: asap ? '最快 ' + pk : pk,
@@ -1077,7 +1106,7 @@ async function send() {
   const o = { ...base, ...(exPick != null ? { pickL: exPick } : {}), no, id: oref.id }; /* 之前那次其實有存到：照資料庫裡的取餐時間顯示 */
   const k3 = tail3(o);
   if (!POS && S.cart.length) S.last = lastOf(S.cart); /* 只存在客人自己的手機 */
-  S.cart = []; S.note = '';
+  S.cart = []; S.note = ''; S.pick = ''; S.pickD = ''; /* 下一張單從「最快」開始，不沿用上一張選的時間 */
   if (tb && S.tab) { let nx = tb.nx; if (exPick != null) try { nx = (await tref(tb.code).get()).data()?.nx || ''; } catch (e) { } tabNext(nx); }
   if (POS) {
     S.name = ''; S.phone = ''; S.lphone = ''; S.lon = false; S.paid = false; saveC();
@@ -1158,7 +1187,7 @@ function bindCustomer() {
     const t = e.target;
     if (t.id === 'table') { S.table = t.value; saveC(); tabMode(); renderHeroC(); }
     if (t.id === 'gname' && S.tab) { const v = t.value.trim().slice(0, 12); if (v) { if (v !== S.tab.n) delete S.tab.df; if (!S.tab.df) S.nick = v; S.tab.n = v; saveC(); } t.value = S.tab.n; }
-    if (t.id === 'pick') { S.pick = t.value; saveC(); renderHeroC(); partTick(true); }
+    if (t.id === 'pick') { S.pick = !POS && t.value === slots()[0] && !t.value.startsWith('明天') ? '' : t.value; S.pickD = S.pick ? slotDay(t.value) : ''; pkDay = slotDay(t.value); $('#err').textContent = ''; $('#pick option[value=""]')?.remove(); saveC(); renderHeroC(); partTick(true); }
     if (t.id === 'posPaid') { S.paid = t.checked; saveC(); }
     if (t.id === 'lon') { S.lon = t.checked; saveC(); renderCart(); if (S.lon && S.mode === 'dine') $('#lphone')?.focus(); }
   });
@@ -1474,7 +1503,7 @@ function renderOwner() {
   pushWait();
   if (VIEW === 'kitchen') return renderKds();
   if (VIEW === 'board') return renderBoard();
-  renderOb(); renderFeat();
+  renderOb(); renderFeat(); renderHol();
   const L = ORD, A = L.filter(o => o.st !== 4 && o.day === curDay);
   $('#snd').textContent = `提醒聲音：${sound ? '開' : '關'}`;
   const paused = STORE.accepting === false && !pauseOver();
@@ -1664,7 +1693,7 @@ document.addEventListener('input', setMark); document.addEventListener('change',
 const setSaving = loy => { const was = [...SETD].filter(([k]) => k.startsWith('loy-') === loy); if (netOff()) { const m = '現在沒有連線，恢復後會自動儲存，先不要關掉這一頁', h = $(loy ? '#loyHint' : '#setHint'); h.textContent = m; h.hidden = false; toast(m); }
   return () => { $(loy ? '#loyHint' : '#setHint').textContent = SETMSG; was.forEach(([k, n]) => { if (SETD.get(k) === n) SETD.delete(k); }); setHint(); renderSettings(); }; }; /* 存的時候又改的，還是算沒存 */
 function renderSettings() {
-  renderFeat();
+  renderFeat(); renderHol();
   const put = (id, v) => { const e = $('#' + id); if (e && document.activeElement !== e && !SETD.has(id)) e.value = v; };
   ['name', 'open', 'close', 'addr', 'tel', 'tables'].forEach(k => put('set-' + k, STORE[k] ?? ''));
   put('set-prep', Math.round(+STORE.prep) || 8); put('set-cap', +STORE.cap || 0);
@@ -2163,11 +2192,12 @@ const FEAT = [
   ['推薦加購', '客人點完會問「要不要加點」。在每道菜勾「推薦加購」。', 'menu', 'mlist', () => { const n = STORE.menu.filter(m => m.rec).length; return n ? `推薦 ${n} 道` : ''; }],
   ['套餐', '點主餐時可以加價配湯、小菜或飲料。', 'menu', 'setbox', () => { const n = STORE.sets.filter(s => s.on && !setWhy(s)).length; return n ? `開放 ${n} 組` : ''; }],
   ['不同時段的菜單', '早餐、午餐、宵夜賣的不一樣，時間到自動換。', 'menu', 'partbox', () => { const n = STORE.parts.filter(p => STORE.menu.some(m => partsOf(m).includes(p))).length; return n ? `設好 ${n} 個時段` : ''; }],
-  ['素食、過敏原標示', '客人可以按「只看素食」「我有過敏」。標了才會出現按鈕。', 'menu', 'dietbox', () => { const n = STORE.menu.filter(m => vgOf(m) || alOf(m).length).length, k = STORE.groups.reduce((a, g) => a + (STORE.menu.some(m => (m.gs || []).includes(g.id)) ? g.o.filter(o => oAl(o).length || o.nv).length : 0), 0); return n || k ? `標了 ${[n ? n + ' 道' : '', k ? k + ' 個加料' : ''].filter(Boolean).join('、')}` : ''; }],
+  ['素食、過敏原標示', '客人可以按「只看素食」「我有過敏」。標了才會出現按鈕。', 'menu', 'dietbox', () => { const n = STORE.menu.filter(m => vgOf(m) || alOf(m).length).length, k = STORE.groups.reduce((a, g) => a + (STORE.menu.some(m => (m.gs || []).includes(g.id)) ? g.o.filter(o => oAl(o).length || (n && o.nv)).length : 0), 0); return n || k ? `標了 ${[n ? n + ' 道' : '', k ? k + ' 個加料' : ''].filter(Boolean).join('、')}` : ''; }],
   ['牛肉、豬肉產地', '寫在菜的下面，紙本菜單也會印。', 'menu', 'orgbox', () => { const n = STORE.menu.filter(m => MEAT.some(([k]) => orgOf(m, k))).length; return n ? `填了 ${n} 道` : ''; }],
   ['今天剩幾份、售完', '賣完自動不能點，客人看得到剩幾份。', 'menu', 'stockbox', () => { const n = Object.keys(LIM()?.q || {}).length; return n ? `今天設了 ${n} 樣` : '今天沒有設'; }],
   ['集點卡', '客人留手機就能集點，不用下載 App。', 'loy', 'sec-loy', () => LOY() ? `集 ${LOY().need} 點送${LOY().gift}` : ''],
   ['叫店員', '內用的客人送出訂單後，可以按「加水、餐具」「請店員過來」。', 'set', 'bellbox', () => +STORE.tables > 0 ? ['', '開著', '開著，也可以叫結帳'][BELL()] : '只做外帶，用不到'],
+  ['特別休假', '過年、臨時休息，先填哪幾天，客人那幾天不能點，會看到哪天開始營業。', 'set', 'holbox', () => { const n = holL().filter(h => h.t >= tzDay()).length; return n ? `排了 ${n} 段` : '沒有排'; }],
   ['店員帳號', '店員用自己的 Google 帳號接單、收款，看不到報表。', 'set', 'staffbox', () => ACL?.staff?.length ? `${ACL.staff.length} 位店員` : ''],
   ['外帶太忙自動停', '待做的單太多時，先停外帶線上單，做完會自己恢復。', 'set', 'set-cap', () => +STORE.cap > 0 ? `超過 ${+STORE.cap} 張就停` : ''],
   ['同桌一起點', '每個人用自己的手機點，一起送出，結帳可以分開付。內用和外帶都有。', '', '', () => '不用設定'],
@@ -2176,12 +2206,29 @@ const FEAT = [
 let FEATH = '';
 function renderFeat() {
   const el = $('#featlist'); if (!el || STAFF || !STORE) return; const L = FEAT.map(f => [...f, f[4]()]), off = L.filter(f => !f[5]).length;
-  $('#featSum').textContent = off ? `還有 ${off} 個沒開` : '都開了'; const h = [...L.filter(f => !f[5]), ...L.filter(f => f[5])].map(([t, d, tab, id, , s]) => `<li><div><b>${t}</b><span class="sample">${d}</span></div><span class="fst${s && !/沒有設|用不到/.test(s) ? ' on' : ''}">${s ? esc(s) : '還沒設定'}</span>${tab ? `<button class="btn ghost sm" data-feat="${tab}|${id}">${s && !/沒有設/.test(s) ? '去改' : '去設定'}</button>` : ''}</li>`).join('');
+  $('#featSum').textContent = off ? `還有 ${off} 個沒開` : '都開了'; const h = [...L.filter(f => !f[5]), ...L.filter(f => f[5])].map(([t, d, tab, id, , s]) => `<li><div><b>${t}</b><span class="sample">${d}</span></div><span class="fst${s && !/沒有設|沒有排|用不到/.test(s) ? ' on' : ''}">${s ? esc(s) : '還沒設定'}</span>${tab ? `<button class="btn ghost sm" data-feat="${tab}|${id}">${s && !/沒有設|沒有排/.test(s) ? '去改' : '去設定'}</button>` : ''}</li>`).join('');
   if (h !== FEATH || !el.firstChild) { FEATH = h; el.innerHTML = h; }
+}
+/* 特別休假：加一段、刪一段，兩台同時改也不會互蓋 */
+const holRef = () => db.doc('stores/' + SID), holSave = (op, msg) => holRef().update({ 'cfg.hol': op, updatedAt: FV.serverTimestamp() }).then(() => toast(msg)).catch(e => { console.error(e); toast(noPerm(e) || '沒存到，請檢查網路'); });
+function holAdd() {
+  const f = $('#holF').value, t = $('#holT').value || f, td = tzDay(); if (!okDay(f) || !okDay(t)) return toast('請選休假的日期'); if (t < f) return toast('結束的日期要在開始之後'); if (t < td) return toast('這幾天已經過了'); if (t > dayAdd(td, 400)) return toast('最多先排一年'); if (t > dayAdd(f, 60)) return toast('一次最多休 60 天');
+  const L = holL(); if (L.some(h => h.f <= t && f <= h.t)) return toast('跟已經排好的休假重疊了，請先刪掉原本那一段'); if (L.filter(h => h.t >= td).length >= 12) return toast('最多先排 12 段');
+  return holSave(FV.arrayUnion({ f, t }), `排好了：${holT({ f, t })}`).then(() => { $('#holF').value = ''; $('#holT').value = ''; });
+}
+/* 這張外帶單的取餐時間落在休假裡嗎；跨夜店休假第一天的凌晨還是前一天的生意，不算 */
+const holHit = o => { if (o.mode !== 'take' || o.st > 2 || !holOn(o.day)) return false; const k = String(o.pickL).match(/(\d{1,2}:\d{2})$/), m = k ? toMin(k[1]) : 1439; return !daySegs(wdOf(o.day) - 1, dayAdd(o.day, -1)).some(([, y]) => y > 1440 && m <= y - 1440); };
+function renderHol() {
+  const el = $('#hollist'); if (!el) return; const td = tzDay(), L = holL().filter(h => h.t >= td), now = !isOpen() && L.find(h => h.f <= td), nx = holNext();
+  ['#holF', '#holT'].forEach(q => { $(q).min = td; });
+  const h = L.map(h => `<div class="lk"><span>${esc(holT(h))}${now === h ? '（現在休假中）' : ''}</span><button class="lnk red" data-holdel="${h.f}|${h.t}">刪除</button></div>`).join('') || '<p class="sample">還沒有排休假。</p>'; if (el.innerHTML !== h) el.innerHTML = h;
+  const n = ORD.filter(holHit).length, w = $('#holWarn'); w.hidden = !n; w.textContent = n ? `休假的日子裡有 ${n} 張外帶單還沒交給客人，記得打電話跟客人說。` : '';
+  const e = $('#holNote'); e.hidden = !nx; if (nx) e.innerHTML = `<span>${now ? '今天休假，客人現在不能點餐。' : '快到休假了：'}${esc(holT(nx))}${n ? `。休假的日子裡有 ${n} 張外帶單還沒交給客人，記得打電話跟客人說` : ''}</span>${STAFF ? '' : '<button class="lnk" data-feat="set|holbox">去改</button>'}`;
 }
 function featGo(tab, id) {
   setTab(tab); const e = document.getElementById(id); if (!e) return; if (e.tagName === 'DETAILS') e.open = true;
-  const to = () => e.scrollIntoView({ block: id === 'set-cap' ? 'center' : 'start' }); [250, 600, 1200].forEach(ms => setTimeout(() => { const y = e.getBoundingClientRect().top, b = document.querySelector('.hero').getBoundingClientRect().bottom; if (y < b && y > b - 150) to(); }, ms)); /* 上面剛好多出一條提醒、標題被蓋住時，再對齊一次 */
+  let mv = false; ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(k => addEventListener(k, () => { mv = true; }, { once: true, passive: true })); /* 自己開始捲或打字，就不再拉回去 */
+  const to = () => e.scrollIntoView({ block: id === 'set-cap' ? 'center' : 'start' }); [250, 600, 1200].forEach(ms => setTimeout(() => { if (mv) return; const y = e.getBoundingClientRect().top, b = document.querySelector('.hero').getBoundingClientRect().bottom; if (y < b && y > b - 150) to(); }, ms)); /* 上面剛好多出一條提醒、標題被蓋住時，再對齊一次 */
   requestAnimationFrame(() => { to(); e.classList.add('flash'); setTimeout(() => e.classList.remove('flash'), 1800); if (id === 'set-cap') e.focus({ preventScroll: true }); });
 }
 /* 後台的「開店準備」清單：做完的項目記在 stores.ob（只是提醒，不影響接單） */
@@ -2375,6 +2422,8 @@ function bindOwner() {
     if (ds.orgall != null) { const L = orgOther(); if (ds.orgall && L.length) orgPut(L); orgAsk = null; return renderOrg(); }
     if (ds.paper) return printPaper(ds.paper);
     if (t.id === 'printQr') { $('#qrprint').className = ''; $('#qrprint').innerHTML = $('#qrs').innerHTML; obMark('qr'); renderOb(); return window.print(); }
+    if (t.id === 'holadd') return holAdd();
+    if (ds.holdel) { const [f, e] = ds.holdel.split('|'); return holSave(FV.arrayRemove(...STORE.cfg.hol.filter(h => h && h.f === f && h.t === e)), '已刪掉這段休假'); }
     if (ds.feat) return featGo(...ds.feat.split('|'));
     if (ds.ob) { obMark(ds.ob); renderOb(); return toast('好，這項完成了'); }
     if (t.id === 'copyAll') { const txt = [['時間', '單號', '方式', '顧客', '品項', '金額', '狀態'], ...ORD.map(rowCells)].map(r => r.join('\t')).join('\n'); navigator.clipboard?.writeText(txt).then(() => toast('已複製，可直接貼到試算表'), () => toast('這裡不能複製')); return; }
