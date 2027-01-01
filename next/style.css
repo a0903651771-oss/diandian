@@ -805,3 +805,6 @@ small.need.al1,.og.need,.chip small.need{color:var(--red);font-weight:700}
 .fst{font-size:14px;font-weight:700;color:var(--mut)}.fst.on{color:light-dark(#1f6b2a,#a9e6ae)}#featSum{margin-left:8px}
 .flash{outline:3px solid #ffc93c;outline-offset:3px;transition:outline-color .6s}
 #featC{color:inherit;font-weight:700}
+#hol{background:light-dark(#fff3cf,#3a3018);color:light-dark(#5c3900,#ffe2a8);text-align:center;font-weight:700;padding:12px 16px}#hol.now{background:#d7372b;color:#fff}#hol[hidden],#holNote[hidden]{display:none}
+#holbox label{display:inline-flex;align-items:center;gap:6px;margin:0}#holbox input{min-height:44px;width:auto}#holbox .addrow{flex-wrap:wrap}#holNote{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center}
+#holNote{background:light-dark(#fff3cf,#3a3018);color:light-dark(#5c3900,#ffe2a8);border-radius:14px;padding:12px 16px;font-weight:700;margin-bottom:12px}#holWarn:not([hidden]){color:light-dark(#b3261e,#ffb4ab);font-weight:700}#hollist .lk{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:12px}#hollist .lk button{flex:none}

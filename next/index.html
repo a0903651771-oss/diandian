@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffc93c">
 <link rel="icon" href="data:,">
 <title>線上點餐</title>
-<link rel="stylesheet" href="style.css?v=0753ebc7">
+<link rel="stylesheet" href="style.css?v=cfea5258">
 </head>
 <body>
 <button id="sndtip" hidden>🔔 點這裡開啟新訂單提醒聲（手機瀏覽器要先點一下才會響）</button>
@@ -204,6 +204,7 @@
   <div id="offline" hidden data-i="店家的接單畫面現在沒有開，線上點餐可能沒人看到。請直接到櫃台點餐。">店家的接單畫面現在沒有開，線上點餐可能沒人看到。請直接到櫃台點餐。</div>
   <p id="posPause" class="note" hidden>線上點餐暫停中，客人掃碼不能點；店員點餐照常可以送。</p>
 <div id="paused" hidden data-i="店家目前暫停線上接單，可以先看菜單，請稍後再點或直接找店員。">店家目前暫停線上接單，可以先看菜單，請稍後再點或直接找店員。</div>
+  <div id="hol" role="status" hidden></div>
   <div id="busy" role="status" hidden></div>
   <nav id="cats" class="scroll" aria-label="菜單分類"></nav>
   <div class="wrap">
@@ -224,6 +225,7 @@
 <section id="store" hidden>
   <div class="bar2"><span class="sample" id="live">連線中…</span><span class="acts"><a class="btn sm" id="posLink">＋ 店員點餐</a><button class="btn sm" id="acc"></button><span id="accOpts" class="acts" hidden><span class="sample">暫停多久？</span><button class="btn sm" data-pause="30">30 分鐘</button><button class="btn sm" data-pause="60">1 小時</button><button class="btn ghost sm" data-pause="0">我自己恢復</button></span><button class="btn ghost sm" id="snd"></button><button class="btn ghost sm" id="signout">登出</button></span></div>
   <div class="sec obox" id="obox" data-tab="orders" hidden><h2>開店準備</h2><p class="sample" id="obsum"></p><ol id="oblist"></ol><p style="margin:10px 0 0"><button class="lnk" data-feat="set|featbox">看看還有哪些功能可以開</button></p></div>
+  <p class="note" id="holNote" data-tab="orders" hidden></p>
   <div class="stats" id="stats" data-tab="orders"></div>
   <div class="st" id="sec-orders" data-tab="orders"><h2>今日訂單</h2><p class="sample" id="flowNote"></p><div class="ocards" id="ocards"></div></div>
   <div class="st sec" id="sec-pay" data-tab="pay"><h2>還沒收款</h2><p class="sample">同一桌的單會合在一起算。客人結帳時按「收款」；按錯了可以按下方跳出的「復原」。</p><div class="pmrow"><span class="lab">收款方式</span><span class="chips" id="pmSeg"></span></div><div class="pcards" id="paylist"></div>
@@ -347,6 +349,11 @@
       <div><label for="set-cap">待做超過幾張，先停外帶線上單（0＝不限）</label><input id="set-cap" type="number" min="0" max="99" inputmode="numeric"></div>
       <div><button class="btn" id="saveSet">儲存店家資料</button><p class="sample" id="setHint" role="status" hidden>有改過的地方還沒儲存</p></div>
     </div>
+    <div class="box" id="holbox"><h3>特別休假</h3>
+      <p class="sample">過年、店休旅遊或臨時有事，先填哪幾天休息。那幾天客人不能點餐（外帶也不能預約那幾天），兩週前就會在菜單最上面看到，也會寫哪天開始營業。店員點餐不受影響。</p>
+      <div class="addrow"><label>從 <input id="holF" type="date"></label><label>到 <input id="holT" type="date"></label><button class="btn ghost sm" id="holadd">排休假</button></div>
+      <p class="sample">只休一天的話，「到」可以不填。</p><p class="note" id="holWarn" role="status" hidden></p>
+      <div id="hollist"></div></div>
     <div class="box" id="staffbox"><h3>店員帳號</h3>
       <p class="sample">填店員的 Gmail，他用自己的 Google 帳號登入這家店的後台、廚房或店員點餐就能用。店員可以接單、收款、取消、暫停接單、設定剩幾份和幫客人兌換點數；不能改菜單和店家資料，也看不到營業報表和關帳。誰取消、誰退款都會留下帳號。</p>
       <div class="addrow"><input id="staffin" type="email" maxlength="80" placeholder="店員的 Gmail" aria-label="店員的 Gmail"><button class="btn ghost sm" id="staffadd">加入店員</button></div>
@@ -397,6 +404,6 @@
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=0753ebc7"></script>
+<script src="app.js?v=cfea5258"></script>
 </body>
 </html>
